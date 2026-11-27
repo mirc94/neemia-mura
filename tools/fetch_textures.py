@@ -11,10 +11,32 @@ from PIL import Image
 TEXTURES = {
     "ashlar": "large_sandstone_blocks",
     "rubble": "stone_wall_02",
-    "mudplaster": "patterned_clay_wall",
+    "mudplaster": "plastered_wall",
     "earth": "rocks_ground_02",
     "wood": "raw_plank_wall",
 }
+# Ritaglio (left, top, right, bottom) in pixel 1k: large_sandstone_blocks è una trimsheet,
+# si tengono solo le file di blocchi centrali che si ripetono in verticale.
+CROP = {"ashlar": (0, 205, 1024, 829)}
+# Colore medio da ottenere (RGB) e fattore di contrasto: pietra calcarea chiara di Gerusalemme,
+# intonaco di terra, terreno; il legno resta com'è.
+COLOR = {
+    "ashlar": ((182, 166, 140), 0.85),
+    "rubble": ((156, 140, 118), 1.35),
+    "mudplaster": ((176, 153, 120), 0.9),
+    "earth": ((146, 127, 98), 1.0),
+}
+
+
+def recolor(img, target, contrast):
+    import numpy as np
+    a = np.asarray(img).astype(np.float32)
+    m = a.reshape(-1, 3).mean(0)
+    lum = a.mean(2, keepdims=True)
+    lm = lum.mean()
+    # variazione di luminanza conservata (scalata), tinta media spostata sul target
+    out = (lum - lm) * contrast + np.array(target, np.float32) + (a - lum - (m - lm)) * 0.6
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 RES = "1k"
 MAPS = {"col": ["Diffuse", "diff"], "nrm": ["nor_gl"], "rgh": ["Rough", "rough"]}
 OUT = Path(__file__).resolve().parent.parent / "assets" / "textures"
@@ -45,6 +67,10 @@ def main():
             url = find_url(files, keys)
             img = Image.open(io.BytesIO(get(url)))
             img = img.convert("L") if suffix == "rgh" else img.convert("RGB")
+            if name in CROP:
+                img = img.crop(CROP[name])
+            if suffix == "col" and name in COLOR:
+                img = recolor(img, *COLOR[name])
             dest = OUT / f"{name}_{suffix}.jpg"
             img.save(dest, "JPEG", quality=88, optimize=True)
             print(f"{dest.name}: {img.size} <- {url}")

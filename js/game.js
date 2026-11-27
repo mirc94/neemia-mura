@@ -327,7 +327,9 @@ function shaftDir(px,py,pz,d,L){const mat=MX.shaft2||(MX.shaft2=new THREE.Shader
 
 /* ===== Texture fotografiche (assets/textures, generate da tools/gen_textures.py) ===== */
 const TLD=new THREE.TextureLoader();const PTX={};
-function ptex(name){if(PTX[name])return PTX[name];const L=(f,srgb)=>{const t=TLD.load(`assets/textures/${name}_${f}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};return PTX[name]={map:L('col',true),normalMap:L('nrm'),roughnessMap:L('rgh')};}
+/* scala delle texture Poly Haven rispetto alle UV metriche del gioco (1 unità UV = 2 m sulle pareti, 4 m sul terreno) */
+const TEXREP={ashlar:[.6,1],earth:[2,2]};
+function ptex(name){if(PTX[name])return PTX[name];const rp=TEXREP[name]||[1,1];const L=(f,srgb)=>{const t=TLD.load(`assets/textures/${name}_${f}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rp[0],rp[1]);t.anisotropy=ANISO;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};return PTX[name]={map:L('col',true),normalMap:L('nrm'),roughnessMap:L('rgh')};}
 function mPBR(name,tint='#ffffff',vc=false){const k='p'+name+tint+(vc?'v':'');return MX[k]||(MX[k]=new THREE.MeshStandardMaterial(Object.assign({color:tint,roughness:1,metalness:0,vertexColors:vc},ptex(name))));}
 const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const gauss=(v,c,w)=>Math.exp(-(((v-c)/w)**2));
