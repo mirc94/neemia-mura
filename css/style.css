@@ -1,0 +1,60 @@
+/* VOICE: avventura biblica sobria, da scriba: chiara, calma, senza effetti
+   IDEA: un rotolo e una lucerna sopra un cantiere di pietra
+   PICTURE: il mondo 3D a tutto schermo; i testi su tavolette di pietra scura
+   COLOUR and TYPE: pietra #1d1915, papiro #efe2c4, lapislazzuli #2f5d9e, oro #c8a04a; Alegreya + Alegreya Sans
+   LAYOUT: HUD agli angoli, prompt in basso al centro, pannelli centrati max 640px */
+:root{color-scheme:dark;--stone:#1d1915;--stone2:#2a241e;--pap:#efe2c4;--pap2:#cbbd9c;--lapis:#2f5d9e;--lapis2:#6f9be0;--gold:#c8a04a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--pap);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud{position:fixed;z-index:2;pointer-events:none}
+#tl{top:14px;left:14px;max-width:min(440px,70vw)}
+#tl .act{text-shadow:0 1px 3px #000,0 0 8px #000;font:700 13px "Alegreya Sans";letter-spacing:.02em;color:var(--gold)}
+#tl .obj{margin-top:4px;background:rgba(29,25,21,.82);border-left:3px solid var(--gold);padding:8px 12px;border-radius:0 8px 8px 0;font-size:15px}
+#tr{top:14px;right:14px;display:flex;gap:8px;pointer-events:auto}
+#inv{bottom:14px;left:14px;display:flex;flex-wrap:wrap;gap:6px;max-width:60vw}
+#inv span{background:rgba(29,25,21,.85);border:1px solid #5a4c3a;border-radius:999px;padding:4px 10px;font-size:13px}
+#prompt{bottom:70px;left:50%;transform:translateX(-50%);background:rgba(29,25,21,.9);border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-weight:500;display:none;white-space:nowrap}
+#prompt b{color:var(--gold)}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:rgba(24,19,14,.8);color:#f3e6c8;font:700 13px/1.2 "Alegreya Sans",sans-serif;padding:3px 9px;border-radius:5px;white-space:nowrap;display:none;will-change:transform}
+#cross{top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(239,226,196,.8)}
+#toast{top:84px;left:50%;transform:translateX(-50%);background:rgba(29,25,21,.95);border:1px solid #6b5a42;border-radius:8px;padding:8px 14px;display:none;max-width:min(560px,90vw);text-align:center}
+button{font:500 16px "Alegreya Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--gold);background:var(--gold);color:#1d1915;cursor:pointer}
+button.sec{background:transparent;color:var(--pap);border-color:#6b5a42}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--lapis2);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#tr button{min-height:38px;padding:6px 12px;font-size:14px;background:rgba(29,25,21,.85);color:var(--pap);border-color:#6b5a42}
+#ov{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,.55);padding:16px}
+#panel{width:min(640px,100%);max-height:88vh;overflow:auto;background:var(--stone);border:1px solid #5a4c3a;border-radius:12px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#panel h2{font:700 26px/1.1 Alegreya,serif;margin:0 0 10px;color:var(--pap)}
+#panel h3{font:700 18px Alegreya,serif;margin:16px 0 6px}
+.who{font:700 14px "Alegreya Sans";color:var(--gold);margin:0 0 4px}
+.line{font:500 19px/1.45 Alegreya,serif;margin:0}
+.ref,.small{font-size:13px;color:var(--pap2);margin:8px 0 0}
+.tnm{border-left:3px solid var(--lapis2);background:rgba(47,93,158,.18);padding:10px 12px;border-radius:0 8px 8px 0}
+.tnm span{display:block;font:700 12px "Alegreya Sans";color:var(--lapis2);margin-bottom:4px}
+.tnm p{margin:0;font:500 18px/1.4 Alegreya,serif;color:#dfe8f7}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+select,input{font:16px "Alegreya Sans";min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid #6b5a42;background:var(--stone2);color:var(--pap)}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--pap2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:center}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid #4a3f31;border-radius:8px;margin-top:8px;cursor:pointer;color:var(--pap);font-size:16px;flex-direction:row}
+.opt input{min-height:auto;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:40px;font-size:15px}
+.slot{min-height:44px;border:1px dashed #6b5a42;border-radius:8px;padding:8px 10px;margin-top:8px;color:var(--pap)}
+#rh{display:grid;grid-template-columns:repeat(6,46px);grid-template-rows:repeat(6,46px);gap:3px;background:#3a3128;padding:6px;border-radius:8px;width:max-content;position:relative}
+#rh .cell{background:#2a241e;border-radius:4px}
+#rh .pc{border-radius:6px;background:#8f7c62;border:2px solid transparent;cursor:pointer}
+#rh .pc.an{background:var(--lapis)}#rh .pc.sel{border-color:var(--gold)}
+#rh .exit{position:absolute;right:-14px;width:10px;height:46px;background:var(--gold);border-radius:3px}
+.sheet{font:600 17px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.25em;background:#e8dcc0;color:#3a2f22;border-radius:6px;padding:10px 12px;word-break:break-all}
+.sheet b{color:#b0201a}.sheet i{opacity:.25;font-style:normal}
+#start{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(120% 90% at 70% 20%,#3a2f22 0%,#1d1915 55%,#0e0c0a 100%)}
+#start .card{width:min(680px,100%)}
+#start h1{font:700 clamp(36px,6vw,56px)/1.03 Alegreya,serif;margin:0 0 8px;text-wrap:balance}
+#start p{color:var(--pap2);max-width:60ch}
+#start .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#start .acts button{min-height:40px;font-size:14px}
+kbd{font:600 13px ui-monospace,Menlo,monospace;background:#2a241e;border:1px solid #5a4c3a;border-radius:4px;padding:1px 6px;color:var(--pap)}
+@media(max-width:600px){#tl .obj{font-size:13px}#prompt{white-space:normal;max-width:90vw}#panel{padding:16px}.grid2{grid-template-columns:minmax(0,1fr)}}

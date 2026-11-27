@@ -1,0 +1,35 @@
+# Neemia e le mura di Gerusalemme
+
+Escape room 3D esplorabile nel browser. Il giocatore è uno scriba al servizio di Neemia e lo aiuta a ricostruire le mura di Gerusalemme, seguendo in ordine il racconto di Neemia 1:1–7:1 e l'inaugurazione di Neemia 12.
+
+Nomi, luoghi, date e riferimenti seguono la Traduzione del Nuovo Mondo (edizione per lo studio) e le pubblicazioni di jw.org. Le battute bibliche nel gioco sono ancora segnaposto da sostituire con il testo della TNM.
+
+## Giocare
+
+- Online: https://mirc94.github.io/neemia-mura/ (dopo aver attivato GitHub Pages)
+- Comandi: `W A S D` o frecce per muoversi, mouse per guardare, `E` per interagire, `J` diario e aiuti, `M` mappa, `Maiusc` per correre.
+- Il pulsante «Grafica» in alto a destra regola la qualità (alta, media, bassa).
+
+## Struttura
+
+| Percorso | Contenuto |
+| --- | --- |
+| `index.html` | Pagina, interfaccia e schermata iniziale |
+| `css/style.css` | Stile dell'interfaccia |
+| `js/game.js` | Motore, zone, personaggi, enigmi e testi |
+| `assets/` | Modelli 3D, texture e audio (da aggiungere) |
+| `vendor/three/` | Three.js r165 e i moduli di post-produzione usati (licenza MIT) |
+
+## Provare in locale
+
+Il gioco usa moduli JavaScript, quindi va aperto da un piccolo server, non con doppio clic sul file:
+
+```
+python3 -m http.server 8000
+```
+
+poi aprire http://localhost:8000.
+
+## Pubblicazione
+
+Ogni modifica sul ramo `main` viene pubblicata automaticamente su GitHub Pages dal workflow in `.github/workflows/pages.yml`.
