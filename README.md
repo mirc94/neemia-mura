@@ -17,8 +17,9 @@ Nomi, luoghi, date e riferimenti seguono la Traduzione del Nuovo Mondo (edizione
 | `index.html` | Pagina, interfaccia e schermata iniziale |
 | `css/style.css` | Stile dell'interfaccia |
 | `js/game.js` | Motore, zone, personaggi, enigmi e testi |
-| `assets/` | Modelli 3D, texture e audio (da aggiungere) |
-| `vendor/three/` | Three.js r165 e i moduli di post-produzione usati (licenza MIT) |
+| `assets/textures/` | Texture di pietra, pietrame, terra, intonaco di fango, legno e legno carbonizzato (colore, rilievo, ruvidità) |
+| `tools/gen_textures.py` | Script che genera le texture: `python3 tools/gen_textures.py` (richiede numpy, Pillow, scipy) |
+| `vendor/three/` | Three.js r165 e solo i moduli usati: post-produzione, cielo, unione di geometrie (licenza MIT) |
 
 ## Provare in locale
 
