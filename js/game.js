@@ -330,7 +330,20 @@ const TLD=new THREE.TextureLoader();const PTX={};
 /* scala delle texture Poly Haven rispetto alle UV metriche del gioco (1 unità UV = 2 m sulle pareti, 4 m sul terreno) */
 const TEXREP={ashlar:[.6,1],earth:[2,2]};
 function ptex(name){if(PTX[name])return PTX[name];const rp=TEXREP[name]||[1,1];const L=(f,srgb)=>{const t=TLD.load(`assets/textures/${name}_${f}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rp[0],rp[1]);t.anisotropy=ANISO;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};return PTX[name]={map:L('col',true),normalMap:L('nrm'),roughnessMap:L('rgh')};}
-function mPBR(name,tint='#ffffff',vc=false){const k='p'+name+tint+(vc?'v':'');return MX[k]||(MX[k]=new THREE.MeshStandardMaterial(Object.assign({color:tint,roughness:1,metalness:0,vertexColors:vc},ptex(name))));}
+/* anti-ripetizione: due campionamenti (ruotato e scalato) mescolati con rumore a bassa frequenza */
+const ANTITILE=new Set(['earth']);
+function antiTile(m){m.customProgramCacheKey=()=>'antitile';m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
+ vec2 uvB=mat2(.8,-.6,.6,.8)*vMapUv*.71+vec2(.37,.71);
+ float nz=.5+.5*sin(vMapUv.x*.53+sin(vMapUv.y*.41)*2.)*cos(vMapUv.y*.47+sin(vMapUv.x*.29)*2.);
+ vec4 sampledDiffuseColor=mix(texture2D(map,vMapUv),texture2D(map,uvB),smoothstep(.3,.7,nz));
+ diffuseColor*=sampledDiffuseColor;
+#endif`).replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;
+#ifdef USE_ROUGHNESSMAP
+ vec2 uvR=mat2(.8,-.6,.6,.8)*vRoughnessMapUv*.71+vec2(.37,.71);
+ float nr=.5+.5*sin(vRoughnessMapUv.x*.53+sin(vRoughnessMapUv.y*.41)*2.)*cos(vRoughnessMapUv.y*.47+sin(vRoughnessMapUv.x*.29)*2.);
+ roughnessFactor*=mix(texture2D(roughnessMap,vRoughnessMapUv).g,texture2D(roughnessMap,uvR).g,smoothstep(.3,.7,nr));
+#endif`);};return m;}
+function mPBR(name,tint='#ffffff',vc=false){const k='p'+name+tint+(vc?'v':'');if(MX[k])return MX[k];const m=new THREE.MeshStandardMaterial(Object.assign({color:tint,roughness:1,metalness:0,vertexColors:vc},ptex(name)));return MX[k]=ANTITILE.has(name)?antiTile(m):m;}
 const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const gauss=(v,c,w)=>Math.exp(-(((v-c)/w)**2));
 const hill=(x,z,cx,cz,r,h)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
