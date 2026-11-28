@@ -8,6 +8,8 @@ Nomi, luoghi, date e riferimenti seguono la Traduzione del Nuovo Mondo (edizione
 
 - Online: https://mirc94.github.io/neemia-mura/ (dopo aver attivato GitHub Pages)
 - Comandi: `W A S D` o frecce per muoversi, mouse per guardare, `E` per interagire, `J` diario e aiuti, `M` mappa, `Maiusc` per correre.
+- Su telefono e tablet: levetta in basso a sinistra per camminare (spinta fino in fondo per correre), dito sulla scena per guardare, pulsante «Usa» o tocco sulla scena per interagire.
+- La partita si salva da sola sul dispositivo; nella schermata iniziale compare «Continua la partita».
 - Il pulsante «Grafica» in alto a destra regola la qualità (alta, media, bassa).
 
 ## Struttura

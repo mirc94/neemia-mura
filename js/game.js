@@ -21,6 +21,10 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- stato ---------- */
 const S={f:{},inv:[],obj:null,hl:0,zone:null,ui:false,visited:{},started:false};
+/* comandi touch: levetta (J) e trascinamento per guardare */
+const TOUCH=matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&'ontouchstart' in window);
+const J={on:false,x:0,y:0,m:0,id:null};let lastTouch=0;
+if(TOUCH)document.body.classList.add('touch');
 const MONTHS=["nisàn","iyyàr","sivàn","tammùz","ab","elul","tishrì","heshvàn","chislèv","tevèt","shevàt","adàr"];
 
 /* ---------- testi ---------- */
@@ -50,7 +54,7 @@ const ACTS={A:"Atto I · Fortezza di Susa · giorno",C:"Atto II · Mura sud · n
 
 /* ---------- UI ---------- */
 const ov=$('#ov'),panel=$('#panel');
-function openPanel(html){panel.innerHTML=html;ov.style.display='flex';S.ui=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in keys)keys[k]=false;const b=panel.querySelector('button');b&&b.focus();}
+function openPanel(html){panel.innerHTML=html;ov.style.display='flex';S.ui=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in keys)keys[k]=false;J.on=false;J.x=J.y=J.m=0;J.id=null;const jk=document.getElementById('joyK');if(jk)jk.style.transform='';const b=panel.querySelector('button');b&&b.focus();}
 function closePanel(){ov.style.display='none';S.ui=false;}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800);}
 function renderLine(l){if(l.tnm)return `<p class="who">${esc(l.who)}</p><div class="tnm"><span>TNM ${esc(l.tnm)} · testo da incollare</span><p>[${esc(l.t)}]</p></div>`;return `<p class="who">${esc(l.who||'Narratore')}</p><p class="line">${esc(l.t)}</p>${l.ref?`<p class="ref">${esc(l.ref)}</p>`:''}`;}
@@ -79,7 +83,7 @@ const composer=new EffectComposer(R);composer.addPass(new RenderPass(scene,cam))
 const gtao=new GTAOPass(scene,cam,innerWidth,innerHeight);gtao.blendIntensity=.85;gtao.updateGtaoMaterial({radius:.6,distanceExponent:1.5,thickness:1.2,scale:1});composer.addPass(gtao);
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.35,.5,.95);composer.addPass(bloom);
 composer.addPass(new OutputPass());const smaa=new SMAAPass(innerWidth,innerHeight);composer.addPass(smaa);
-let Q='alta';try{Q=localStorage.getItem('neemiaQ')||'alta'}catch(e){}
+let Q=TOUCH?'media':'alta';try{Q=localStorage.getItem('neemiaQ')||Q}catch(e){}
 function resize(){R.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 function applyQ(){const pr=Q==='bassa'?1:Math.min(devicePixelRatio,Q==='alta'?1.5:1.2);R.setPixelRatio(pr);composer.setPixelRatio(pr);gtao.enabled=Q==='alta';bloom.enabled=Q!=='bassa';smaa.enabled=Q!=='bassa';
  const sh=Q!=='bassa';if(R.shadowMap.enabled!==sh){R.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});}
@@ -124,17 +128,31 @@ const P={x:0,z:0,yaw:0,pitch:0};const keys={};
 addEventListener('keydown',e=>{if(!S.started)return;if(S.ui){if(e.code==='Escape'){}return;}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyJ')diary();if(e.code==='KeyM')mapPanel();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 let drag=false;
-canvas.addEventListener('mousedown',e=>{if(S.ui)return;drag=true;if(document.pointerLockElement===canvas){interact();return;}try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();p&&p.catch&&p.catch(()=>{});}catch(err){}});
+canvas.addEventListener('mousedown',e=>{if(S.ui||performance.now()-lastTouch<900)return;drag=true;if(document.pointerLockElement===canvas){interact();return;}try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();p&&p.catch&&p.catch(()=>{});}catch(err){}});
 addEventListener('mouseup',()=>drag=false);
 addEventListener('mousemove',e=>{if(S.ui)return;if(document.pointerLockElement===canvas||drag){P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));}});
 function hit(x,z){const r=.38;for(const c of cols)if(x+r>c.x0&&x-r<c.x1&&z+r>c.z0&&z-r<c.z1)return true;return false;}
+/* touch: levetta in basso a sinistra, dito sulla scena per guardare, tocco breve = usa */
+{const joy=document.getElementById('joy'),knob=document.getElementById('joyK');const R=50;
+ const setJ=e=>{const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}J.x=dx/R;J.y=dy/R;J.m=Math.min(1,d/R);knob.style.transform=`translate(${dx}px,${dy}px)`;};
+ joy.addEventListener('pointerdown',e=>{if(S.ui)return;e.preventDefault();lastTouch=performance.now();J.on=true;J.id=e.pointerId;try{joy.setPointerCapture(e.pointerId)}catch(_){}setJ(e);});
+ joy.addEventListener('pointermove',e=>{if(J.on&&e.pointerId===J.id)setJ(e);});
+ const endJ=e=>{if(e.pointerId!==J.id)return;J.on=false;J.x=J.y=J.m=0;J.id=null;knob.style.transform='';};
+ joy.addEventListener('pointerup',endJ);joy.addEventListener('pointercancel',endJ);
+ const look={id:null,x:0,y:0,sx:0,sy:0,t:0};
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||S.ui||look.id!==null)return;lastTouch=performance.now();look.id=e.pointerId;look.x=look.sx=e.clientX;look.y=look.sy=e.clientY;look.t=performance.now();});
+ canvas.addEventListener('pointermove',e=>{if(e.pointerId!==look.id||S.ui)return;P.yaw-=(e.clientX-look.x)*.0055;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(e.clientY-look.y)*.0055));look.x=e.clientX;look.y=e.clientY;});
+ const endL=e=>{if(e.pointerId!==look.id)return;lastTouch=performance.now();const tap=performance.now()-look.t<280&&Math.hypot(e.clientX-look.sx,e.clientY-look.sy)<12;look.id=null;if(tap&&e.type==='pointerup')interact();};
+ canvas.addEventListener('pointerup',endL);canvas.addEventListener('pointercancel',endL);
+ document.getElementById('bUse').addEventListener('pointerdown',e=>{e.preventDefault();lastTouch=performance.now();interact();});
+ if(TOUCH){$('#bDiary').textContent='Diario';$('#bMap').textContent='Mappa';}}
 let near=null;
 function interact(){if(near&&!S.ui)near.fn();}
-function update(dt){if(!S.ui&&S.started){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);const s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight?7:4.2)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;
+function update(dt){if(!S.ui&&S.started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(J.on){f=Math.max(-1,Math.min(1,f-J.y));s=Math.max(-1,Math.min(1,s+J.x));}if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight||J.m>.94?7:4.2)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;
  for(const t of triggers)if(t.test(P.x,P.z)&&!t.busy){t.busy=true;t.fn(()=>{t.busy=false;});}}
  cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);lantern.position.set(P.x-Math.sin(P.yaw)*.4+Math.cos(P.yaw)*.25,1.85,P.z-Math.cos(P.yaw)*.4-Math.sin(P.yaw)*.25);sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
  near=null;let best=2.7;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const o of inter){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(d<1.1||(dx*fx+dz*fz)/d>.35)){best=d;near=o;}}
- const pr=$('#prompt');if(near&&!S.ui){pr.innerHTML=`<b>E</b> · ${esc(near.name)}`;pr.style.display='block';}else pr.style.display='none';}
+ const pr=$('#prompt');if(near&&!S.ui){pr.innerHTML=`<b>${TOUCH?'Usa':'E'}</b> · ${esc(near.name)}`;pr.style.display='block';}else pr.style.display='none';document.body.classList.toggle('near',!!(near&&!S.ui));}
 let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;flick.forEach((f,i)=>{f.l.intensity=f.b*(.86+.1*Math.sin(tt*11+i*1.7)+.06*Math.sin(tt*23+i));});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(Q==='bassa')R.render(scene,cam);else composer.render(dt);drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 
 /* ---------- zone ---------- */
@@ -669,5 +687,19 @@ function preset(n){const F=S.f;if(n>=2){Object.assign(F,{h0:1,h1:1,h2:1,h3:1,e1:
 function begin(n){if(!MODELS_OK){document.body.style.cursor='progress';MODELS_READY.then(()=>{document.body.style.cursor='';begin(n);});return;}$('#start').style.display='none';S.started=true;preset(n);
  if(n===1)loadZone('A',()=>say([G('','Neemia e le mura di Gerusalemme · Un racconto dal libro di Neemia, capitoli 1–7 e 12'),N('Susa, la fortezza del re Artasèrse. È il mese di chislèv, nel 20° anno. Sei uno scriba al servizio di Neemia.','Ne 1:1'),N('Oggi sono arrivati alcuni uomini da Giuda. Con loro c\'è Hanàni, fratello di Neemia.','Ne 1:2')]));
  else if(n===5)loadZone('D');else loadZone({2:'C',3:'D',4:'E'}[n],{2:introC,3:introD,4:introE}[n]);}
+/* ---------- salvataggio automatico sul dispositivo ---------- */
+const SAVE_KEY='neemiaSave1';
+function saveGame(){if(!S.started||!S.zone)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,t:Date.now(),f:S.f,inv:S.inv,visited:S.visited,zone:S.zone,obj:S.obj,x:P.x,z:P.z,yaw:P.yaw}));}catch(e){}}
+function readSave(){try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return sv&&sv.v===1&&sv.zone?sv:null;}catch(e){return null;}}
+setInterval(()=>{if(!S.ui)saveGame();},4000);
+addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
+function continueGame(sv){if(!MODELS_OK){document.body.style.cursor='progress';MODELS_READY.then(()=>{document.body.style.cursor='';continueGame(sv);});return;}
+ $('#start').style.display='none';S.started=true;Object.assign(S.f,sv.f);(sv.inv||[]).forEach(addInv);Object.assign(S.visited,sv.visited||{});
+ loadZone(sv.zone);if(sv.obj)setObj(sv.obj);if(typeof sv.x==='number'&&!hit(sv.x,sv.z))place(sv.x,sv.z,sv.yaw||0);toast('Partita ripresa da dove l\'avevi lasciata.');}
+{const sv=readSave();if(sv){const n=['e1','e2','e3','e4','e5','e6','e7','e8','e9','e10','e11','e12'].filter(k=>sv.f&&sv.f[k]).length;
+ const act=ACTS[sv.zone==='D'&&sv.f&&sv.f.act4?'D2':sv.zone]||'';const d=new Date(sv.t);
+ $('#contInfo').textContent=`${act} · enigmi risolti: ${n} di 12 · salvata il ${d.toLocaleDateString('it-IT')} alle ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
+ $('#contRow').style.display='';$('#bCont').onclick=()=>continueGame(sv);
+ $('#bReset').onclick=()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}$('#contRow').style.display='none';};}}
 $('#bStart').onclick=()=>begin(1);document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>begin(+b.dataset.a));
 }
