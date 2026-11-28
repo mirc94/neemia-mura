@@ -13,7 +13,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const MDL={};const MODEL_IDS=['namaqualand_boulder_02','namaqualand_boulder_03','namaqualand_boulder_05','wild_rooibos_bush','wicker_basket_02','wooden_bowl_01','food_pomegranate_01','wooden_stool_02','wooden_table_02'];
 /* massi sudafricani rossastri -> calcare grigio-beige della Giudea */
 function stoneTone(m){m.customProgramCacheKey=()=>'stonetone';m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))),diffuseColor.rgb,.3)*vec3(1.32,1.24,1.08);');};}
-let MODELS_OK=false;const MODELS_READY=(()=>{const L=new GLTFLoader();return Promise.all(MODEL_IDS.map(id=>new Promise(res=>L.load(`assets/models/${id}.glb`,g=>{g.scene.updateMatrixWorld(true);const parts=[];g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);const mat=o.material;if(mat.transparent){mat.transparent=false;mat.alphaTest=.5;mat.depthWrite=true;}if(id.startsWith('namaqualand'))stoneTone(mat);if(id==='wild_rooibos_bush')mat.color.setRGB(3.1,3.2,2.6);parts.push({geo,mat});}});MDL[id]=parts;res();},undefined,()=>res())))).then(()=>{MODELS_OK=true;});})();
+let MODELS_OK=false;const MODELS_READY=(()=>{const L=new GLTFLoader();return Promise.all(MODEL_IDS.map(id=>new Promise(res=>L.load(`assets/models/${id}.glb`,g=>{g.scene.updateMatrixWorld(true);const parts=[];g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);const mat=o.material;if(mat.transparent){mat.transparent=false;mat.alphaTest=.5;mat.depthWrite=true;}if(id.startsWith('namaqualand'))stoneTone(mat);if(id==='wild_rooibos_bush')mat.color.setRGB(4.4,4.5,3.6);parts.push({geo,mat});}});MDL[id]=parts;res();},undefined,()=>res())))).then(()=>{MODELS_OK=true;});})();
 window.__neemiaOK=true;
 {
 const $=s=>document.querySelector(s);
@@ -382,7 +382,7 @@ function birds(cx,cz,n=8){if(Q==='bassa')return;const mat=MX.bird||(MX.bird=new 
  const wg=GEO.wing||(GEO.wing=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.12,0,0,.14,.55,.02,-.02],3));g.computeVertexNormals();return g;})());
  const r=rng(Math.abs(cx*7+cz)|0||3);for(let i=0;i<n;i++){const b=new THREE.Group();const L=new THREE.Mesh(wg,mat),Rw=new THREE.Mesh(wg,mat);Rw.scale.x=-1;b.add(L,Rw);const body=new THREE.Mesh(GEO.bbody||(GEO.bbody=new THREE.ConeGeometry(.06,.34,5)),mat);body.rotation.x=Math.PI/2;b.add(body);b.scale.setScalar(1.6);world.add(b);
   BIRDS.push({b,L,Rw,cx:cx+(r()-.5)*20,cz:cz+(r()-.5)*20,rad:18+r()*30,h:24+r()*16,sp:(.12+r()*.1)*(r()<.5?1:-1),ph:r()*6.28,fl:7+r()*3});}}
-function animAtmo(dt,tt){for(const s2 of PSYS)s2.update(dt,tt);for(const B of BIRDS){const a=B.ph+tt*B.sp;const x=B.cx+Math.cos(a)*B.rad,z=B.cz+Math.sin(a)*B.rad,y=B.h+Math.sin(tt*.4+B.ph)*2;B.b.position.set(x,y,z);B.b.rotation.y=-a+(B.sp>0?Math.PI:0);
+function animAtmo(dt,tt){OLV_T.value=tt;for(const s2 of PSYS)s2.update(dt,tt);for(const B of BIRDS){const a=B.ph+tt*B.sp;const x=B.cx+Math.cos(a)*B.rad,z=B.cz+Math.sin(a)*B.rad,y=B.h+Math.sin(tt*.4+B.ph)*2;B.b.position.set(x,y,z);B.b.rotation.y=-a+(B.sp>0?Math.PI:0);
  const f=Math.sin(tt*B.fl+B.ph),glide=Math.sin(tt*.5+B.ph)>.3;const w=glide?.08:f*.55;B.L.rotation.z=w;B.Rw.rotation.z=-w;}}
 /* ===== Scriptorium / archivio di Susa ===== */
 const mOld=()=>mPBR('finewood','#b8977a');
@@ -478,12 +478,52 @@ function terrain(cx,cz,tint,hf){TH=hf;const S2=440,seg=220;const g=new THREE.Pla
 /* ulivi, rocce e cespugli (istanziati) */
 function rng2(seed){return rng(seed);}
 function scatter(n,seed,area,avoid,minH=-99){const r=rng(seed),out=[];let k=0;while(out.length<n&&k<n*30){k++;const x=area[0]+r()*(area[1]-area[0]),z=area[2]+r()*(area[3]-area[2]);if(avoid&&rectDist(x,z,avoid)<2)continue;const y=TH(x,z);if(y<minH)continue;out.push({x,z,y,r:r(),r2:r(),r3:r()});}return out;}
-function olives(list){if(!list.length)return;const tg=GEO.trunk||(GEO.trunk=(()=>{const g=new THREE.CylinderGeometry(.2,.4,2.2,7,4);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+Math.sin(y*2.1)*.12);p.setZ(i,p.getZ(i)+Math.cos(y*1.7)*.1);}g.computeVertexNormals();g.translate(0,1.2,0);return g;})());
- const fg=GEO.leaf||(GEO.leaf=lumpy(3,.2,3.1,1.7));const T=new THREE.InstancedMesh(tg,mPBR('bark','#b4a894'),list.length);const F=new THREE.InstancedMesh(fg,mStd('olive',{color:'#ffffff',roughness:.95}),list.length*8);
- const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3(),c=new THREE.Color();const LC=['#7a8462','#8a9272','#6b7558','#949b7c'];let k=0;
- list.forEach((o,i)=>{const sc=.8+o.r*.7;e.set((o.r2-.5)*.15,o.r3*6.3,(o.r-.5)*.15);q.setFromEuler(e);p.set(o.x,o.y-.1,o.z);s.set(sc,sc,sc);m.compose(p,q,s);T.setMatrixAt(i,m);
-  for(const [dx,dy,dz,rr] of [[0,2.7,0,.95],[1.05,2.25,.35,.78],[-.95,2.35,-.5,.82],[.3,2.05,-1.05,.72],[-.4,3.15,.55,.7],[.75,3.0,-.5,.66],[-1.0,2.0,.7,.68],[.2,2.2,1.0,.74]]){p.set(o.x+dx*sc,o.y+dy*sc,o.z+dz*sc);e.set(0,o.r*6,0);q.setFromEuler(e);s.set(rr*sc*1.05,rr*sc*.95,rr*sc*1.0);m.compose(p,q,s);F.setMatrixAt(k,m);c.set(LC[(k+i)%4]);F.setColorAt(k,c);k++;}});
- T.castShadow=F.castShadow=true;T.receiveShadow=F.receiveShadow=true;world.add(T,F);list.forEach(o=>addCol(o.x-.35,o.x+.35,o.z-.35,o.z+.35));}
+/* ===== Ulivi procedurali: tronco basso e contorto, spesso a più fusti, rami curvi, chioma rada di foglie strette verde-argento ===== */
+const OLV_T={value:0};
+function oliveLeafTex(){if(PTX.olvleaf)return PTX.olvleaf;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const r=rng(404);
+ x.strokeStyle='rgba(92,78,58,1)';x.lineWidth=2;for(let i=0;i<7;i++){x.beginPath();const sx=40+r()*176,sy=40+r()*176;x.moveTo(sx,sy);x.lineTo(sx+(r()-.5)*120,sy+(r()-.5)*120);x.stroke();}
+ for(let i=0;i<120;i++){const px=22+r()*212,py=22+r()*212,a=r()*Math.PI*2,len=24+r()*20,w=3.2+r()*2.6,under=r()<.38;
+  x.save();x.translate(px,py);x.rotate(a);x.beginPath();x.ellipse(len/2,0,len/2,w,0,0,Math.PI*2);
+  const g=under?[196+r()*22,204+r()*18,188+r()*16]:[118+r()*30,134+r()*26,100+r()*18];x.fillStyle=`rgb(${g[0]|0},${g[1]|0},${g[2]|0})`;x.fill();
+  x.strokeStyle=under?'rgba(200,205,190,.6)':'rgba(120,130,100,.5)';x.lineWidth=.7;x.beginPath();x.moveTo(1,0);x.lineTo(len-2,0);x.stroke();x.restore();}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return PTX.olvleaf=t;}
+/* tubo nodoso: raggio che si assottiglia e "lobi" lungo la circonferenza, come i tronchi d'ulivo */
+function gnarlTube(pts,r0,r1,segs,radial,ph,lump){const curve=new THREE.CatmullRomCurve3(pts);const fr=curve.computeFrenetFrames(segs,false);const len=curve.getLength();const pos=[],uv=[],idx=[];const P=new THREE.Vector3(),v=new THREE.Vector3();
+ for(let j=0;j<=segs;j++){const t=j/segs;curve.getPointAt(t,P);const N=fr.normals[j],B=fr.binormals[j],rad=r0+(r1-r0)*Math.pow(t,.8);
+  for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2;const k=1+lump*(.26*Math.sin(3*a+ph)+.14*Math.sin(5*a+ph*1.7+t*5)+.08*Math.sin(9*a+t*11));
+   v.copy(P).addScaledVector(N,Math.cos(a)*rad*k).addScaledVector(B,Math.sin(a)*rad*k);pos.push(v.x,v.y,v.z);uv.push(i/radial*Math.max(1,rad*6.3),t*len);}}
+ for(let j=0;j<segs;j++)for(let i=0;i<radial;i++){const a1=j*(radial+1)+i,b1=a1+radial+1;idx.push(a1,b1,a1+1,b1,b1+1,a1+1);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return {g,curve};}
+function oliveVariant(seed,leafMul=1){const r=rng(seed),trunks=[],cards=[],tips=[];const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ const nS=r()<.35?1:(r()<.6?2:3),base=r()*6.28;
+ for(let si=0;si<nS;si++){const a=base+si*(6.28/nS)+(r()-.5)*.6,lean=nS===1?.25:.45+r()*.35,H=1.25+r()*.6,o0=nS===1?0:.14;
+  const pts=[V(Math.cos(a)*o0,-.25,Math.sin(a)*o0),V(Math.cos(a)*(o0+lean*.25)+(r()-.5)*.15,H*.35,Math.sin(a)*(o0+lean*.25)+(r()-.5)*.15),V(Math.cos(a)*(o0+lean*.6)+(r()-.5)*.2,H*.7,Math.sin(a)*(o0+lean*.6)+(r()-.5)*.2),V(Math.cos(a)*(o0+lean),H,Math.sin(a)*(o0+lean))];
+  const R0=nS===1?.34:.24-si*.02;const st=gnarlTube(pts,R0,R0*.45,14,9,r()*6,1);trunks.push(st.g);
+  const nB=3+(r()*3|0);for(let bi=0;bi<nB;bi++){const t0=.62+r()*.38,s0=st.curve.getPointAt(Math.min(t0,1));const ba=a+(r()-.5)*2.2,L=1.2+r()*1.3,up=.35+r()*.5;
+   const p1=V(s0.x+Math.cos(ba)*L*.45,s0.y+up*L*.45+.1,s0.z+Math.sin(ba)*L*.45),p2=V(s0.x+Math.cos(ba)*L,s0.y+up*L+(r()-.3)*.4,s0.z+Math.sin(ba)*L);
+   const br=gnarlTube([s0.clone(),p1,p2],R0*.42,.025,8,6,r()*6,.5);trunks.push(br.g);for(const t of [.5,.78,1])tips.push(br.curve.getPointAt(t));}}
+ const cen=new THREE.Vector3();tips.forEach(t=>cen.add(t));cen.divideScalar(tips.length);cen.y-=.35;
+ const LG=['#e2e8d6','#f2f4ea','#d6dec8','#ffffff','#e8ecdc'];const col=new THREE.Color(),nrm=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Euler();
+ for(const tp of tips){const n=Math.round((7+r()*5)*leafMul);for(let k=0;k<n;k++){const sz=.55+r()*.4;const g=new THREE.PlaneGeometry(sz,sz);e.set(r()*6.28,r()*6.28,r()*6.28);q.setFromEuler(e);g.applyQuaternion(q);
+   const off=V((r()-.5)*1.1,(r()-.35)*.8,(r()-.5)*1.1);g.translate(tp.x+off.x,tp.y+off.y,tp.z+off.z);
+   const pa=g.attributes.position,cn=[];col.set(LG[(r()*LG.length)|0]);for(let i=0;i<pa.count;i++){nrm.set(pa.getX(i),pa.getY(i),pa.getZ(i)).sub(cen).normalize();nrm.y=nrm.y*.6+.45;nrm.normalize();g.attributes.normal.setXYZ(i,nrm.x,nrm.y,nrm.z);cn.push(col.r,col.g,col.b);}
+   g.setAttribute('color',new THREE.Float32BufferAttribute(cn,3));cards.push(g);}}
+ const trunk=mergeGeometries(trunks),leaves=mergeGeometries(cards);trunks.forEach(g=>g.dispose());cards.forEach(g=>g.dispose());return {trunk,leaves};}
+function oliveLeafMat(){if(MX.olvleaf)return MX.olvleaf;const m=new THREE.MeshStandardMaterial({map:oliveLeafTex(),alphaTest:.45,side:THREE.DoubleSide,vertexColors:true,roughness:.82});
+ m.customProgramCacheKey=()=>'olvleaf';m.onBeforeCompile=sh=>{sh.uniforms.uTime=OLV_T;sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef USE_INSTANCING
+ float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
+#else
+ float ph=0.;
+#endif
+ float sw=max(0.,position.y-1.)*.022;transformed.x+=sin(uTime*1.7+ph+position.y*.9+position.z)*sw;transformed.z+=cos(uTime*1.3+ph+position.x*.8)*sw*.7;`);};return MX.olvleaf=m;}
+function olives(list){if(!list.length)return;const NV=Q==='bassa'?2:4,lm=Q==='bassa'?.6:1;GEO.olv=GEO.olv||{};
+ const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3();
+ for(let v=0;v<NV;v++){const sub=list.filter((o,i)=>i%NV===v);if(!sub.length)continue;const key=v+'|'+lm;const vg=GEO.olv[key]||(GEO.olv[key]=oliveVariant(1009+v*77,lm));
+  const T=new THREE.InstancedMesh(vg.trunk,mPBR('bark','#b4a894'),sub.length),F=new THREE.InstancedMesh(vg.leaves,oliveLeafMat(),sub.length);
+  sub.forEach((o,i)=>{const sc=.82+o.r*.5;e.set((o.r2-.5)*.08,o.r3*6.3,(o.r-.5)*.08);q.setFromEuler(e);p.set(o.x,o.y-.05,o.z);s.set(sc*(.92+o.r2*.16),sc,sc*(.92+o.r*.16));m.compose(p,q,s);T.setMatrixAt(i,m);F.setMatrixAt(i,m);});
+  F.userData.noAO=true;T.castShadow=F.castShadow=true;T.receiveShadow=F.receiveShadow=true;world.add(T,F);}
+ list.forEach(o=>addCol(o.x-.4,o.x+.4,o.z-.4,o.z+.4));}
 function rocks(list,tint='#ffffff'){if(!list.length)return;const BL=tint==='#ffffff'?['namaqualand_boulder_02','namaqualand_boulder_03','namaqualand_boulder_05'].filter(id=>MDL[id]):[];
  if(BL.length){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3();
   BL.forEach((id,bi)=>{const sub=list.filter((o,i)=>i%BL.length===bi);if(!sub.length)return;const part=mdlGeos(id,2)[0];const R=new THREE.InstancedMesh(part.geo,part.mat,sub.length);
@@ -495,7 +535,7 @@ function shrubs(list){if(!list.length)return;const NV=MDL.wild_rooibos_bush?MDL.
  if(NV&&Q==='alta'){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3();
   for(let v=0;v<NV;v++){const sub=list.filter((o,i)=>i%NV===v);if(!sub.length)continue;const part=mdlGeos('wild_rooibos_bush',1,'y',v)[0];const B=new THREE.InstancedMesh(part.geo,part.mat,sub.length);
    sub.forEach((o,i)=>{const sc=(.22+o.r*.38)*2.2;e.set(0,o.r*6.3,0);q.setFromEuler(e);p.set(o.x,o.y-.05,o.z);s.set(sc,sc*(.85+o.r2*.3),sc);m.compose(p,q,s);B.setMatrixAt(i,m);});
-   B.castShadow=true;B.receiveShadow=true;world.add(B);}return;}const B=new THREE.InstancedMesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mStd('shrub',{color:'#ffffff',roughness:.97}),list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),c=new THREE.Color();
+   B.userData.noAO=true;B.castShadow=true;B.receiveShadow=true;world.add(B);}return;}const B=new THREE.InstancedMesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mStd('shrub',{color:'#ffffff',roughness:.97}),list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),c=new THREE.Color();
  list.forEach((o,i)=>{const sc=.22+o.r*.38;p.set(o.x,o.y+sc*.25,o.z);s.set(sc*1.3,sc*.8,sc*1.2);m.compose(p,q,s);B.setMatrixAt(i,m);c.set(['#5e6440','#6b6a44','#4f5638','#77724c'][i%4]);B.setColorAt(i,c);});B.castShadow=true;world.add(B);}
 /* case in mattoni crudi e intonaco: geometrie unite per ridurre i disegni */
 function houses(list){if(!list.length)return;const bA=[],bB=[],bC=[],tops=[],dark=[];const tmp=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),p=new THREE.Vector3();

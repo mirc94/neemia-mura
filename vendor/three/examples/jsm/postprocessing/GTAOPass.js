@@ -513,7 +513,7 @@ class GTAOPass extends Pass {
 
 			cache.set( object, object.visible );
 
-			if ( object.isPoints || object.isLine ) object.visible = false;
+			if ( object.isPoints || object.isLine || object.userData.noAO ) object.visible = false; // noAO: modifica Neemia (fogliame con alphaTest)
 
 		} );
 
