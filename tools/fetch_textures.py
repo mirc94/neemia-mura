@@ -28,8 +28,9 @@ TEXTURES = {
 AMBIENTCG = {"wood2": "Wood052"}
 # Modelli 3D Poly Haven (CC0), glTF 1k -> assets/models/<id>/
 MODELS = ["namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_05",
-          "wild_rooibos_bush", "searsia_lucida", "wicker_basket_02", "wooden_bowl_01",
+          "wild_rooibos_bush", "wicker_basket_02", "wooden_bowl_01",
           "food_pomegranate_01", "wooden_stool_02", "wooden_table_02"]
+# dopo il download, tools/optimize_models.sh li riduce a assets/models/<id>.glb
 # Ritaglio (left, top, right, bottom) in pixel 1k: large_sandstone_blocks è una trimsheet,
 # si tengono solo le file di blocchi centrali che si ripetono in verticale.
 CROP = {"ashlar": (0, 205, 1024, 829)}
@@ -46,6 +47,7 @@ COLOR = {
     "stonehouse": ((164, 148, 124), 1.1),
     "dryearth": ((152, 132, 102), 1.0),
     "dirtfloor": ((140, 121, 95), 1.0),
+    "wood2": ((150, 124, 94), 0.95),
 }
 
 
@@ -139,6 +141,9 @@ def main():
             print("AMBIENTCG FAILED", name, e)
     mcred = []
     for mid in MODELS:
+        if (MODELS_OUT / f"{mid}.glb").exists() and "--force-models" not in sys.argv:
+            print("model", mid, "già presente, salto")
+            continue
         try:
             fetch_model(mid, mcred)
         except Exception as e:

@@ -18,6 +18,8 @@ Nomi, luoghi, date e riferimenti seguono la Traduzione del Nuovo Mondo (edizione
 | `css/style.css` | Stile dell'interfaccia |
 | `js/game.js` | Motore, zone, personaggi, enigmi e testi |
 | `assets/textures/` | Texture di pietra, pietrame, terra, intonaco, legno (fotografiche, Poly Haven, CC0: vedi `CREDITS.md`) e legno carbonizzato (generato) |
+| `assets/models/` | Modelli 3D CC0 di Poly Haven (massi, arbusti, cesta, ciotola, melagrane, sgabello, tavolo) in `.glb` leggeri: vedi `CREDITS.md` |
+| `tools/optimize_models.sh` | Semplifica i modelli e riduce le texture per il browser (usato dal workflow) |
 | `tools/fetch_textures.py` | Scarica e adatta le texture Poly Haven; si avvia dal workflow «Scarica texture (Poly Haven)» in Actions |
 | `tools/gen_textures.py` | Script che genera la texture del legno carbonizzato: `python3 tools/gen_textures.py` (richiede numpy, Pillow, scipy) |
 | `vendor/three/` | Three.js r165 e solo i moduli usati: post-produzione, cielo, unione di geometrie (licenza MIT) |
