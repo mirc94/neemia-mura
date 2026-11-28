@@ -96,3 +96,14 @@ body.cine #cine .bar{transform:scaleY(1)}
 #cineS{margin:4px 0 0;font-size:clamp(14px,1.8vw,19px);color:var(--pap);opacity:0;transition:opacity 1.2s 1.1s}
 body.cine #cineT{opacity:1;transform:none}body.cine #cineS{opacity:.92}
 #cine .skip{position:absolute;right:4vw;bottom:calc(11vh - 34px);margin:0;font-size:12px;color:#cdbf9f;opacity:.75}
+/* citazioni, riferimenti, indizi e fonti */
+.tnm .jw,.srcbox a,.fonti a,a.ref-link{color:#9ec3ff;text-decoration:underline;text-underline-offset:2px}
+.tnm .jw{display:inline-block;margin-top:8px;font:600 14px "Alegreya Sans",sans-serif}
+.tnm.full p{font-size:19px}
+a.ref-link{white-space:nowrap}
+.puzextra{margin-top:14px;border-top:1px solid rgba(214,190,140,.25);padding-top:10px}
+.hintbox p{margin:4px 0;font-size:15px}.hintbox p b{color:var(--gold)}
+.hint-btn{margin-top:6px}
+.srcbox{margin-top:10px;font-size:14px}.srcbox summary{cursor:pointer;color:var(--gold);font-weight:700}
+.fonti{margin:6px 0 0;padding-left:18px}.fonti li{margin:4px 0}
+#panel h3{margin:14px 0 4px;font:700 16px "Alegreya Sans";color:var(--gold)}

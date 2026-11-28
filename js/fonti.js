@@ -1,0 +1,59 @@
+/* ===== Fonti: riferimenti biblici e pubblicazioni di jw.org =====
+   - I riferimenti come «Ne 2:11» diventano link al versetto nella Traduzione del Nuovo Mondo (edizione per lo studio) su jw.org.
+   - Le pubblicazioni hanno il link alla Biblioteca online Watchtower (wol.jw.org). I numeri dei documenti sono gli stessi
+     in tutte le lingue; dove il numero non è noto il link apre la ricerca con il titolo della voce. */
+
+export const BOOKS={Ne:['Neemia',16,'neemia'],De:['Deuteronomio',5,'deuteronomio'],Nu:['Numeri',4,'numeri']};
+export function verseUrl(b,ch,v){const B=BOOKS[b];return `https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/${B[2]}/${ch}/#v${B[1]}${String(ch).padStart(3,'0')}${String(v).padStart(3,'0')}`;}
+
+const WOL=id=>`https://wol.jw.org/it/wol/d/r6/lp-i/${id}`;
+const CERCA=q=>`https://wol.jw.org/it/wol/s/r6/lp-i?q=${encodeURIComponent(q)}`;
+export const PUB={
+ neemia:  {t:'Perspicacia nello studio delle Scritture, voce «Neemia»',u:WOL(1200003212)},
+ libro:   {t:'Perspicacia nello studio delle Scritture, voce «Neemia, libro di»',u:WOL(1200003213)},
+ w06:     {t:'La Torre di Guardia, 1° febbraio 2006, «Punti notevoli del libro di Neemia»',u:WOL(2006082)},
+ w86:     {t:'La Torre di Guardia, 15 febbraio 1986, «Punti notevoli della Bibbia: Neemia 1:1–13:31»',u:WOL(1986127)},
+ si:      {t:'«Tutta la Scrittura è ispirata da Dio e utile», Libro biblico numero 16: Neemia',u:WOL(1101990077)},
+ guida:   {t:'Guida per le ricerche dei Testimoni di Geova, Neemia',u:WOL(1204405)},
+ coppiere:{t:'Perspicacia nello studio delle Scritture, voce «Coppiere»',u:WOL(1200001087)},
+ w10:     {t:'La Torre di Guardia, 1° luglio 2010, «Lo sapevate?» (il coppiere del re)',u:WOL(2010485)},
+ porta:   {t:'Perspicacia nello studio delle Scritture, voce «Porta»',u:WOL(1200001617)},
+ casa:    {t:'Perspicacia nello studio delle Scritture, voce «Casa» (tetti piani con parapetto, De 22:8)',u:WOL(1200002095)},
+ musica:  {t:'Perspicacia nello studio delle Scritture, voce «Musica»',u:WOL(1200003137)},
+ corno:   {t:'Perspicacia nello studio delle Scritture, voce «Corno» (ricerca)',u:CERCA('Corno Perspicacia')},
+ artaserse:{t:'Perspicacia nello studio delle Scritture, voce «Artaserse» (ricerca)',u:CERCA('Artaserse Perspicacia')},
+ corona:  {t:'Perspicacia nello studio delle Scritture, voce «Corona» (ricerca)',u:CERCA('Corona Perspicacia')},
+ sacerdote:{t:'Perspicacia nello studio delle Scritture, voce «Sacerdote» (ricerca)',u:CERCA('Sacerdote Perspicacia')},
+ elul:    {t:'Perspicacia nello studio delle Scritture, voce «Elul» (ricerca)',u:CERCA('Elul Perspicacia')},
+ chislev: {t:'Perspicacia nello studio delle Scritture, voce «Chislev» (ricerca)',u:CERCA('Chislev Perspicacia')}};
+
+/* pubblicazioni da approfondire per ogni obiettivo del gioco */
+export const SRC={
+ o1:['libro','chislev','w06'],o2:['coppiere','w10'],o2b:['coppiere','w10','w86'],o3:['neemia','artaserse'],o3b:['neemia'],
+ o4:['porta','neemia'],o5:['porta','w06'],o6:['porta'],o6b:['porta'],
+ o7:['porta','w06'],o8:['w06','neemia'],o9:['corno','w06'],
+ o10:['neemia','w06'],o11:['neemia','w06'],o11b:['sacerdote','neemia'],o11c:['porta'],
+ o12:['porta','elul','libro'],finale:['musica','w06']};
+/* fonti dell'ambientazione (case, abiti, strumenti) */
+export const AMBIENTE=['casa','corona','corno','musica'];
+export const GENERALI=['neemia','libro','w06','w86','si','guida'];
+
+const ESC=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function pubLink(k){const p=PUB[k];return p?`<a href="${p.u}" target="_blank" rel="noopener">${ESC(p.t)}</a>`:'';}
+export function pubList(keys){return `<ul class="fonti">${keys.filter(k=>PUB[k]).map(k=>`<li>${pubLink(k)}</li>`).join('')}</ul>`;}
+
+/* trasforma nel testo di un elemento i riferimenti biblici (Ne 1:3; 2:4-5, 8) in link con il nome del libro per esteso */
+const RX=/\b(Ne|De|Nu) (\d+):(\d+)((?:[-–]\d+)?(?:(?:; ?|, ?)(?:\d+:)?\d+(?:[-–]\d+)?)*)/g;
+function refNodes(text){const out=[];let last=0,m;RX.lastIndex=0;
+ while((m=RX.exec(text))){if(m.index>last)out.push(document.createTextNode(text.slice(last,m.index)));
+  const b=m[1],full=BOOKS[b][0];let ch=+m[2];const parts=(m[2]+':'+m[3]+m[4]).split(/([;,] ?)/);
+  parts.forEach((seg,i)=>{if(i%2){out.push(document.createTextNode(seg));return;}const mm=seg.match(/^(?:(\d+):)?(\d+)/);if(!mm){out.push(document.createTextNode(seg));return;}
+   if(mm[1])ch=+mm[1];const a=document.createElement('a');a.href=verseUrl(b,ch,+mm[2]);a.target='_blank';a.rel='noopener';a.className='ref-link';
+   a.textContent=(i===0?full+' ':'')+seg;a.title='Leggi '+full+' '+(mm[1]?seg:ch+':'+seg)+' su jw.org';out.push(a);});
+  last=RX.lastIndex;}
+ if(last<text.length)out.push(document.createTextNode(text.slice(last)));return out;}
+export function linkRefs(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('a,button,select,option,label,script,style'))return NodeFilter.FILTER_REJECT;RX.lastIndex=0;return RX.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+ const list=[];while(w.nextNode())list.push(w.currentNode);for(const n of list){const f=document.createDocumentFragment();refNodes(n.nodeValue).forEach(x=>f.appendChild(x));n.parentNode.replaceChild(f,n);}}
+/* primo versetto di un riferimento come «Ne 1:3 (prima parte)» */
+export function firstVerse(ref){const m=String(ref).match(/(Ne|De|Nu) (\d+):(\d+)/);return m?{b:m[1],ch:+m[2],v:+m[3],name:BOOKS[m[1]][0],url:verseUrl(m[1],+m[2],+m[3])}:null;}
+export function fullRef(ref){return String(ref).replace(/\b(Ne|De|Nu) /g,(m,b)=>BOOKS[b][0]+' ');}
