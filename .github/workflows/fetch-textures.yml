@@ -19,11 +19,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow numpy
+      - run: pip install pillow numpy opencv-python-headless
       - if: ${{ inputs.list }}
         run: python tools/fetch_textures.py --list-hdris
       - if: ${{ !inputs.list }}
         run: python tools/fetch_textures.py
+      - if: ${{ !inputs.list }}
+        run: python tools/fetch_sky.py
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -34,7 +36,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add assets/textures assets/models
+          git add assets/textures assets/models assets/sky
           if git diff --cached --quiet; then echo "Nessuna modifica"; exit 0; fi
-          git commit -m "Texture e modelli CC0 (Poly Haven, ambientCG)"
+          git commit -m "Texture, modelli e cieli CC0 (Poly Haven, ambientCG)"
           git push
