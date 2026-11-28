@@ -14,7 +14,20 @@ TEXTURES = {
     "mudplaster": "plastered_wall",
     "earth": "rocks_ground_02",
     "wood": "raw_plank_wall",
+    "column": "sandstone_cracks",
+    "pavement": "red_sandstone_pavement",
+    "finewood": "fine_grained_wood",
+    "bark": "bark_platanus",
+    "stonehouse": "rock_wall_08",
+    "yplaster": "yellow_plaster_02",
+    "dryearth": "mud_cracked_dry_03",
+    "dirtfloor": "dirt_floor",
+    "planks": "wood_planks",
 }
+# Texture da ambientCG (CC0): nome -> id; si scarica lo zip 1K-JPG
+AMBIENTCG = {"wood2": "Wood052"}
+# Modelli 3D Poly Haven (CC0), glTF 1k -> assets/models/<id>/
+MODELS = ["boulder_01", "wooden_table_02", "folding_wooden_stool"]
 # Ritaglio (left, top, right, bottom) in pixel 1k: large_sandstone_blocks è una trimsheet,
 # si tengono solo le file di blocchi centrali che si ripetono in verticale.
 CROP = {"ashlar": (0, 205, 1024, 829)}
@@ -25,6 +38,12 @@ COLOR = {
     "rubble": ((156, 140, 118), 1.35),
     "mudplaster": ((176, 153, 120), 0.9),
     "earth": ((146, 127, 98), 1.0),
+    "column": ((206, 196, 176), 0.8),
+    "pavement": ((176, 164, 146), 0.85),
+    "bark": ((96, 88, 76), 1.0),
+    "stonehouse": ((164, 148, 124), 1.1),
+    "dryearth": ((152, 132, 102), 1.0),
+    "dirtfloor": ((140, 121, 95), 1.0),
 }
 
 
@@ -40,6 +59,7 @@ def recolor(img, target, contrast):
 RES = "1k"
 MAPS = {"col": ["Diffuse", "diff"], "nrm": ["nor_gl"], "rgh": ["Rough", "rough"]}
 OUT = Path(__file__).resolve().parent.parent / "assets" / "textures"
+MODELS_OUT = OUT.parent / "models"
 UA = {"User-Agent": "neemia-mura-texture-fetch/1.0"}
 
 
@@ -58,6 +78,49 @@ def find_url(files, keys):
     raise KeyError(keys)
 
 
+def save_map(img, name, suffix, src):
+    img = img.convert("L") if suffix == "rgh" else img.convert("RGB")
+    if img.size[0] > 1024:
+        img = img.resize((1024, round(img.size[1] * 1024 / img.size[0])), Image.LANCZOS)
+    if name in CROP:
+        img = img.crop(CROP[name])
+    if suffix == "col" and name in COLOR:
+        img = recolor(img, *COLOR[name])
+    dest = OUT / f"{name}_{suffix}.jpg"
+    img.save(dest, "JPEG", quality=88, optimize=True)
+    print(f"{dest.name}: {img.size} <- {src}")
+
+
+def fetch_ambientcg(name, aid, credits):
+    import zipfile
+    z = zipfile.ZipFile(io.BytesIO(get(f"https://ambientcg.com/get?file={aid}_1K-JPG.zip")))
+    names = z.namelist()
+    for suffix, key in (("col", "_Color."), ("nrm", "_NormalGL."), ("rgh", "_Roughness.")):
+        f = next(n for n in names if key in n)
+        save_map(Image.open(io.BytesIO(z.read(f))), name, suffix, f"ambientCG {aid}/{f}")
+    credits.append(f"- {name}: https://ambientcg.com/a/{aid} (CC0, ambientCG)")
+
+
+def fetch_model(mid, credits):
+    files = json.loads(get(f"https://api.polyhaven.com/files/{mid}"))
+    g = files["gltf"]["1k"]["gltf"]
+    d = MODELS_OUT / mid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / Path(g["url"]).name).write_bytes(get(g["url"]))
+    for rel, inc in g.get("include", {}).items():
+        dest = d / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(get(inc["url"]))
+    print(f"model {mid}: {sorted(p.name for p in d.rglob('*') if p.is_file())}")
+    credits.append(f"- {mid}: https://polyhaven.com/a/{mid} (CC0)")
+
+
+def list_models():
+    data = json.loads(get("https://api.polyhaven.com/assets?t=models"))
+    for k, v in sorted(data.items()):
+        print("MODEL", k, "|", ",".join(v.get("categories", [])), "|", ",".join(v.get("tags", []))[:120])
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     credits = []
@@ -65,18 +128,25 @@ def main():
         files = json.loads(get(f"https://api.polyhaven.com/files/{pid}"))
         for suffix, keys in MAPS.items():
             url = find_url(files, keys)
-            img = Image.open(io.BytesIO(get(url)))
-            img = img.convert("L") if suffix == "rgh" else img.convert("RGB")
-            if name in CROP:
-                img = img.crop(CROP[name])
-            if suffix == "col" and name in COLOR:
-                img = recolor(img, *COLOR[name])
-            dest = OUT / f"{name}_{suffix}.jpg"
-            img.save(dest, "JPEG", quality=88, optimize=True)
-            print(f"{dest.name}: {img.size} <- {url}")
+            save_map(Image.open(io.BytesIO(get(url))), name, suffix, url)
         credits.append(f"- {name}: https://polyhaven.com/a/{pid} (CC0)")
+    for name, aid in AMBIENTCG.items():
+        try:
+            fetch_ambientcg(name, aid, credits)
+        except Exception as e:
+            print("AMBIENTCG FAILED", name, e)
+    mcred = []
+    for mid in MODELS:
+        try:
+            fetch_model(mid, mcred)
+        except Exception as e:
+            print("MODEL FAILED", mid, e)
+    if mcred:
+        (MODELS_OUT / "CREDITS.md").write_text("# Modelli 3D\n\nPoly Haven, licenza CC0.\n\n" + "\n".join(mcred) + "\n", encoding="utf-8")
+    if "--list-models" in sys.argv:
+        list_models()
     (OUT / "CREDITS.md").write_text(
-        "# Texture\n\nScaricate da Poly Haven, licenza CC0 (pubblico dominio).\n\n" + "\n".join(credits)
+        "# Texture\n\nScaricate da Poly Haven e ambientCG, licenza CC0 (pubblico dominio).\n\n" + "\n".join(credits)
         + "\n- charred: generata da tools/gen_textures.py\n", encoding="utf-8")
 
 
