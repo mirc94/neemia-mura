@@ -22,9 +22,12 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* ---------- stato ---------- */
 const S={f:{},inv:[],obj:null,hl:0,zone:null,ui:false,visited:{},started:false};
 /* comandi touch: levetta (J) e trascinamento per guardare */
-const TOUCH=matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&'ontouchstart' in window);
+let TOUCH=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0||'ontouchstart' in window;
 const J={on:false,x:0,y:0,m:0,id:null};let lastTouch=0;
+function enableTouch(){TOUCH=true;document.body.classList.add('touch');const d=document.getElementById('bDiary'),m=document.getElementById('bMap');if(d)d.textContent='Diario';if(m)m.textContent='Mappa';}
 if(TOUCH)document.body.classList.add('touch');
+/* se il dispositivo non si era dichiarato touch, i comandi compaiono al primo tocco */
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!document.body.classList.contains('touch'))enableTouch();},true);
 const MONTHS=["nisàn","iyyàr","sivàn","tammùz","ab","elul","tishrì","heshvàn","chislèv","tevèt","shevàt","adàr"];
 
 /* ---------- testi ---------- */

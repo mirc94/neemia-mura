@@ -60,9 +60,9 @@ kbd{font:600 13px ui-monospace,Menlo,monospace;background:#2a241e;border:1px sol
 @media(max-width:600px){#tl .obj{font-size:13px}#prompt{white-space:normal;max-width:90vw}#panel{padding:16px}.grid2{grid-template-columns:minmax(0,1fr)}}
 
 /* comandi touch */
-#joy{display:none;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(29,25,21,.38);border:2px solid rgba(239,226,196,.35);pointer-events:auto;touch-action:none}
+#joy{display:none;right:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(29,25,21,.38);border:2px solid rgba(239,226,196,.35);pointer-events:auto;touch-action:none}
 #joyK{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(239,226,196,.6);box-shadow:0 2px 8px rgba(0,0,0,.4)}
-#bUse{display:none;right:22px;bottom:30px;width:88px;height:88px;border-radius:50%;pointer-events:auto;touch-action:manipulation;font:700 18px "Alegreya Sans";background:rgba(200,160,74,.94);color:#1d1915;border:2px solid #efe2c4;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#bUse{display:none;left:22px;bottom:30px;width:88px;height:88px;border-radius:50%;pointer-events:auto;touch-action:manipulation;font:700 18px "Alegreya Sans";background:rgba(200,160,74,.94);color:#1d1915;border:2px solid #efe2c4;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 body.touch #joy{display:block}
 body.touch.near #bUse{display:block}
 body.touch canvas{touch-action:none}
@@ -75,4 +75,4 @@ body.touch .touchonly{display:block}
 body.touch .kbdonly{display:none}
 #contRow{flex-wrap:wrap;gap:8px}
 @media(max-height:500px){#start{padding:12px}#start h1{font-size:30px}#start p{margin:6px 0}}
-@media (orientation:landscape){body.touch #inv{left:172px;bottom:24px;max-width:calc(100vw - 300px)}body.touch #inv span{font-size:12px;padding:3px 9px}body.touch #prompt{bottom:96px}}
+@media (orientation:landscape){body.touch #inv{left:128px;bottom:24px;max-width:calc(100vw - 300px)}body.touch #inv span{font-size:12px;padding:3px 9px}body.touch #prompt{bottom:96px}}
