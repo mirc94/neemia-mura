@@ -247,13 +247,13 @@ const CHAR={
  'Hanàni':{robe:'#6b7a44',sash:'#8a5a2a',hat:'cloth',hatC:'#d8ccb0',beard:'#3a2a1a'},
  'Uomo di Giuda':{robe:'#8a6a48',sash:'#5a3a22',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12'},
  'Altro uomo di Giuda':{robe:'#5e5578',sash:'#8a6a3a',hat:'cloth',hatC:'#e0d6bc',beard:'#4a3624'},
- 'Re Artasèrse':{robe:'#5a1e4a',sash:'#caa04a',hat:'crown',beard:'#1a120c',sleeves:1,tall:1.06},
+ 'Re Artasèrse':{robe:'#5a1e4a',sash:'#caa04a',hat:'kingcap',beard:'#1a120c',sleeves:1,tall:1.06},
  'Regina':{robe:'#7a3a5a',sash:'#caa04a',hat:'veil',hatC:'#d9c6a0',beard:null,sleeves:1},
  'Scorta':{robe:'#6a5a38',sash:'#3a2a1a',hat:'persian',beard:'#1a120c',sleeves:1,spear:1},
- 'Guardia':{robe:'#5f6a3e',sash:'#c8a04a',hat:'persian',beard:'#1a120c',sleeves:1,spear:1},
+ 'Guardia':{robe:'#5f6a3e',sash:'#c8a04a',hat:'fillet',hatC:'#e2d6b8',beard:'#1a120c',sleeves:1,spear:1,bow:1},
  'Tobia':{robe:'#7a3020',sash:'#3a2414',hat:'cloth',hatC:'#a88a6a',beard:'#2a1a10'},
  'Semaia':{robe:'#4a3a5e',sash:'#a08050',hat:'cloth',hatC:'#cbbf9f',beard:'#3a2a1a'},
- 'Suonatore di corno':{robe:'#8a6a2a',sash:'#4a3018',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12',horn:1}
+ 'Suonatore di corno':{robe:'#8a6a2a',sash:'#4a3018',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12',horn:1,sword:1}
 };
 const GEO={};
 function person(o){const g=new THREE.Group(),sk=mStd('skin',{color:'#c08a60',roughness:.6}),tall=o.tall||1,dy=o.sit?-.5:0;
@@ -272,11 +272,35 @@ function person(o){const g=new THREE.Group(),sk=mStd('skin',{color:'#c08a60',rou
  if(o.hat==='cloth'){const c=new THREE.Mesh(GEO.cap||(GEO.cap=new THREE.SphereGeometry(.105,16,10,0,Math.PI*2,0,Math.PI/2)),hatM);c.scale.set(1.15,1.1,1.15);c.position.y=.04;head.add(c);const d=new THREE.Mesh(GEO.drape||(GEO.drape=new THREE.BoxGeometry(.24,.3,.04)),hatM);d.position.set(0,-.1,-.11);head.add(d);const band=new THREE.Mesh(GEO.band||(GEO.band=new THREE.TorusGeometry(.118,.014,6,24)),mStd('band',{color:'#3a2a1a'}));band.rotation.x=Math.PI/2;band.position.y=.06;head.add(band);}
  if(o.hat==='persian'){const h=new THREE.Mesh(GEO.ph||(GEO.ph=new THREE.CylinderGeometry(.115,.105,.3,20)),mStd('ph',{color:'#4a3a28',roughness:.8,map:clothTex()}));h.position.y=.2;head.add(h);}
  if(o.hat==='crown'){const h=new THREE.Mesh(GEO.cr||(GEO.cr=new THREE.CylinderGeometry(.12,.11,.24,24)),mGold());h.position.y=.18;head.add(h);for(let i=0;i<8;i++){const k=new THREE.Mesh(GEO.crk||(GEO.crk=new THREE.BoxGeometry(.05,.06,.03)),mGold());const a=i/8*Math.PI*2;k.position.set(Math.sin(a)*.115,.32,Math.cos(a)*.115);k.rotation.y=a;head.add(k);}}
- if(o.hat==='veil'){const v=new THREE.Mesh(GEO.veil||(GEO.veil=new THREE.LatheGeometry([[0,.2],[.12,.17],[.15,.05],[.16,-.15],[.2,-.35],[.24,-.5]].map(p=>new THREE.Vector2(p[0],p[1])),24,Math.PI*.6,Math.PI*1.8)),mStd('veil',{color:o.hatC,roughness:.9,side:THREE.DoubleSide,map:clothTex()}));head.add(v);const c=new THREE.Mesh(GEO.cr,mGold());c.scale.set(.95,.5,.95);c.position.y=.12;head.add(c);}
+ /* re persiano: cappello rigido di feltro con fascia blu e bianca (Perspicacia, «Corona») */
+ if(o.hat==='kingcap'){const h=new THREE.Mesh(GEO.kc||(GEO.kc=new THREE.CylinderGeometry(.128,.112,.3,28)),mStd('kingfelt',{color:'#ece2cc',roughness:.95,map:clothTex()}));h.position.y=.2;head.add(h);
+  const top=new THREE.Mesh(GEO.kct||(GEO.kct=new THREE.CylinderGeometry(.1,.128,.025,28)),mStd('kingfelt',{}));top.position.y=.36;head.add(top);
+  const bl=new THREE.Mesh(GEO.kb||(GEO.kb=new THREE.CylinderGeometry(.118,.118,.045,28,1,true)),mStd('diaBlue',{color:'#2a4f9e',roughness:.6,side:THREE.DoubleSide}));bl.scale.setScalar(1.06);bl.position.y=.085;head.add(bl);
+  const wh=new THREE.Mesh(GEO.kb,mStd('diaWhite',{color:'#f4f1ea',roughness:.6,side:THREE.DoubleSide}));wh.scale.setScalar(1.065);wh.position.y=.13;head.add(wh);
+  for(const sx of [-1,1]){const t=new THREE.Mesh(GEO.kbt||(GEO.kbt=new THREE.BoxGeometry(.03,.22,.008)),mStd(sx<0?'diaBlue':'diaWhite',{}));t.position.set(sx*.025,-.04,-.125);t.rotation.z=sx*.08;head.add(t);}}
+ /* guardie di Susa: fascia attorcigliata sui capelli (fregio degli arcieri) */
+ if(o.hat==='fillet'){const hr=new THREE.Mesh(GEO.cap||(GEO.cap=new THREE.SphereGeometry(.105,16,10,0,Math.PI*2,0,Math.PI/2)),mStd('bd'+o.beard,{color:o.beard,roughness:.95}));hr.scale.set(1.12,1.05,1.12);hr.position.y=.03;head.add(hr);
+  for(const [dy2,rz] of [[.07,.12],[.085,-.12]]){const f=new THREE.Mesh(GEO.fil||(GEO.fil=new THREE.TorusGeometry(.12,.013,6,32)),mStd('fil'+o.hatC,{color:o.hatC,roughness:.8}));f.rotation.set(Math.PI/2,rz*.25,0);f.position.y=dy2;head.add(f);}
+  const knot=new THREE.Mesh(GEO.filk||(GEO.filk=new THREE.BoxGeometry(.03,.14,.01)),mStd('fil'+o.hatC,{}));knot.position.set(0,-.01,-.125);head.add(knot);}
+ if(o.hat==='veil'){const v=new THREE.Mesh(GEO.veil||(GEO.veil=new THREE.LatheGeometry([[0,.2],[.12,.17],[.15,.05],[.16,-.15],[.2,-.35],[.24,-.5]].map(p=>new THREE.Vector2(p[0],p[1])),24,Math.PI*.6,Math.PI*1.8)),mStd('veil',{color:o.hatC,roughness:.9,side:THREE.DoubleSide,map:clothTex()}));head.add(v);const c=new THREE.Mesh(GEO.cr||(GEO.cr=new THREE.CylinderGeometry(.12,.11,.24,24)),mGold());c.scale.set(.95,.18,.95);c.position.y=.1;head.add(c);}
  const arms=[];for(const sx of [-1,1]){const a=new THREE.Group();a.position.set(sx*.3,1.33*tall+dy,0);g.add(a);const sl=new THREE.Mesh(o.sleeves?(GEO.sl2||(GEO.sl2=new THREE.CylinderGeometry(.07,.14,.56,14))):(GEO.sl||(GEO.sl=new THREE.CylinderGeometry(.065,.08,.56,12))),mCloth(o.robe));sl.position.y=-.28;a.add(sl);const hd=new THREE.Mesh(GEO.hand||(GEO.hand=new THREE.SphereGeometry(.05,10,8)),sk);hd.position.y=-.6;a.add(hd);a.rotation.z=sx*.1;if(o.sit){a.rotation.x=-1.45;a.rotation.z=sx*.05;}if(o.read){a.rotation.x=-1.2;a.rotation.z=-sx*.18;}arms.push(a);}
  if(o.sit){const pen=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.25,6),mStd('reed',{color:'#9a8a5a'}));pen.position.set(.08,-.62,.05);pen.rotation.x=.5;arms[1].add(pen);}
  if(o.read){const sc=new THREE.Mesh(new THREE.PlaneGeometry(.46,.62),mStd('writ2',{map:writtenTex(),roughness:.85,side:THREE.DoubleSide}));sc.position.set(0,1.22,.6);sc.rotation.x=-.35;g.add(sc);for(const sy of [-1,1]){const rl=new THREE.Mesh(GEO.scr,mStd('papyrus',{color:'#d9c69a',roughness:.8}));rl.scale.set(1.1,1.25,1.1);rl.rotation.z=Math.PI/2;rl.position.set(0,1.22+sy*.29*Math.cos(.35),.6+sy*.29*Math.sin(.35)*.95);g.add(rl);}}
- if(o.spear){arms[1].rotation.x=-.35;const sp=new THREE.Group();sp.position.set(.34,0,.22);g.add(sp);const s=new THREE.Mesh(GEO.sp||(GEO.sp=new THREE.CylinderGeometry(.015,.015,2.5,8)),mWood());s.position.y=1.25;sp.add(s);const tip=new THREE.Mesh(GEO.tip||(GEO.tip=new THREE.ConeGeometry(.035,.18,8)),mStd('steel',{color:'#b8bcc0',metalness:.9,roughness:.3}));tip.position.y=2.58;sp.add(tip);const ball=new THREE.Mesh(GEO.ball||(GEO.ball=new THREE.SphereGeometry(.05,10,8)),mStd('steel',{}));ball.position.y=.05;sp.add(ball);}
+ if(o.spear||o.spearL){const R=o.spearL?0:1,sx=o.spearL?-1:1;arms[R].rotation.x=-.35;const sp=new THREE.Group();sp.position.set(sx*.34,0,.22);g.add(sp);const s=new THREE.Mesh(GEO.sp||(GEO.sp=new THREE.CylinderGeometry(.015,.015,2.5,8)),mWood());s.position.y=1.25;sp.add(s);const tip=new THREE.Mesh(GEO.tip||(GEO.tip=new THREE.ConeGeometry(.035,.18,8)),mStd('steel',{color:'#b8bcc0',metalness:.9,roughness:.3}));tip.position.y=2.58;sp.add(tip);const ball=new THREE.Mesh(GEO.ball||(GEO.ball=new THREE.SphereGeometry(.05,10,8)),mStd('steel',{}));ball.position.y=.05;sp.add(ball);}
+ /* spada corta nel fodero, legata al fianco sinistro (Ne 4:18) */
+ if(o.sword){const sw=new THREE.Group();sw.position.set(-.16,.99*tall+dy,.2);sw.rotation.set(.18,0,-.6);g.add(sw);
+  const sc=new THREE.Mesh(GEO.scab||(GEO.scab=new THREE.BoxGeometry(.06,.5,.025)),mStd('leather',{color:'#4a3220'}));sc.position.y=-.25;sw.add(sc);
+  const tipc=new THREE.Mesh(GEO.scabt||(GEO.scabt=new THREE.ConeGeometry(.032,.06,4)),mStd('leather',{}));tipc.rotation.set(Math.PI,Math.PI/4,0);tipc.scale.set(1,1,.45);tipc.position.y=-.53;sw.add(tipc);
+  const gd=new THREE.Mesh(GEO.guard||(GEO.guard=new THREE.BoxGeometry(.12,.025,.04)),mStd('bronze',{color:'#9a7a44',metalness:.8,roughness:.4}));gd.position.y=.01;sw.add(gd);
+  const gr=new THREE.Mesh(GEO.grip||(GEO.grip=new THREE.CylinderGeometry(.018,.018,.11,8)),mWood());gr.position.y=.07;sw.add(gr);
+  const pm=new THREE.Mesh(GEO.pomm||(GEO.pomm=new THREE.SphereGeometry(.026,8,6)),mStd('bronze',{}));pm.position.y=.135;sw.add(pm);}
+ /* arco composito sulla spalla e faretra sulla schiena (arcieri di Susa) */
+ if(o.bow){const bw=new THREE.Group();bw.position.set(0,1.18*tall+dy,-.2);bw.rotation.set(0,0,.55);g.add(bw);
+  const arc=new THREE.Mesh(GEO.bowA||(GEO.bowA=new THREE.TorusGeometry(.5,.016,6,32,2.1)),mStd('bowwood',{color:'#5a3a1e',roughness:.6}));arc.rotation.z=Math.PI/2-1.05;bw.add(arc);
+  const str=new THREE.Mesh(GEO.bowS||(GEO.bowS=new THREE.CylinderGeometry(.003,.003,.87,4)),mStd('linen',{color:'#e8dfc8'}));str.position.x=.43;bw.add(str);
+  const qv=new THREE.Group();qv.position.set(.13,1.0*tall+dy,-.21);qv.rotation.set(-.12,0,-.35);g.add(qv);
+  const q=new THREE.Mesh(GEO.quiv||(GEO.quiv=new THREE.CylinderGeometry(.055,.045,.62,12)),mStd('quiver',{color:'#7a5230',roughness:.7}));qv.add(q);
+  for(let i=0;i<5;i++){const a=new THREE.Mesh(GEO.arrow||(GEO.arrow=new THREE.CylinderGeometry(.006,.006,.2,4)),mStd('fletch',{color:i%2?'#e2d8c0':'#9a3a2a'}));a.position.set(Math.sin(i*1.3)*.025,.4,Math.cos(i*1.3)*.025);qv.add(a);}}
  if(o.horn){const h=new THREE.Mesh(GEO.horn||(GEO.horn=new THREE.TorusGeometry(.18,.03,8,16,Math.PI)),mStd('horn',{color:'#d9c89a',roughness:.5}));h.position.set(.36,1.05,.08);h.rotation.set(0,Math.PI/2,.4);g.add(h);}
  g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});g.userData={body,head,arms,tall};return g;}
 let NPCS=[];
@@ -435,7 +459,7 @@ function stoneStack(x,z,nx,ny,nz,seed){const r=rng(seed),list=[];for(let i=0;i<n
 function basket(x,z,full=true){if(MDL.wicker_basket_02){mdlMesh('wicker_basket_02',.62,'max',x,0,z,(x*3.1)%6.28);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('rubble','#e8e0d0'));f.scale.set(.22,.09,.16);f.position.set(x,.3,z);world.add(f);}return;}const b=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.LatheGeometry([[0,0],[.2,0],[.27,.08],[.3,.32],[.31,.36]].map(p=>new THREE.Vector2(p[0],p[1])),18)),mPBR('wood','#d8b888'));b.position.set(x,0,z);b.castShadow=true;world.add(b);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('earth'));f.scale.set(.28,.12,.28);f.position.set(x,.33,z);world.add(f);}}
 function tent(x,z,ry,c='#d9c9a6'){const g=new THREE.CylinderGeometry(1.7,1.7,3.6,3,1,true);g.rotateZ(Math.PI/2);const t=new THREE.Mesh(g,mStd('tent'+c,{color:c,roughness:.95,map:clothTex(),side:THREE.DoubleSide}));t.position.set(x,.85,z);t.rotation.y=ry;t.scale.y=1;t.castShadow=t.receiveShadow=true;world.add(t);const a=Math.abs(Math.cos(ry))*1.9+Math.abs(Math.sin(ry))*1.5,b=Math.abs(Math.sin(ry))*1.9+Math.abs(Math.cos(ry))*1.5;addCol(x-a,x+a,z-b,z+b);}
 let WALKERS=[];
-function worker(path,c,load=true,speed=1.1){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12'},{});const g=person(o);if(load){const st=new THREE.Mesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'));st.scale.setScalar(.55);st.position.set(0,1.78,0);g.add(st);g.userData.arms.forEach(a=>{a.rotation.x=-2.7;a.rotation.z*=.4;});}world.add(g);WALKERS.push({g,path,t:Math.random(),speed,len:Math.hypot(path[2]-path[0],path[3]-path[1])});}
+function worker(path,c,load=true,speed=1.1){const o={robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12'};if(load)o.spearL=1;else o.sword=1;const g=person(o);if(load){const st=new THREE.Mesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'));st.scale.setScalar(.5);st.position.set(.12,1.9,0);st.rotation.z=-.06;g.add(st);const ra=g.userData.arms[1];ra.rotation.x=0;ra.rotation.z=3.0;}world.add(g);WALKERS.push({g,path,t:Math.random(),speed,len:Math.hypot(path[2]-path[0],path[3]-path[1])});}
 function animWalkers(dt,tt){for(const w of WALKERS){w.t+=dt*w.speed/w.len*.5;const ph=w.t%2,f=ph<1?ph:2-ph;const s=f*f*(3-2*f);const x=w.path[0]+(w.path[2]-w.path[0])*s,z=w.path[1]+(w.path[3]-w.path[1])*s;const dir=ph<1?1:-1;w.g.position.set(x,Math.abs(Math.sin(tt*7+w.len))*.03,z);w.g.rotation.y=Math.atan2((w.path[2]-w.path[0])*dir,(w.path[3]-w.path[1])*dir);const u=w.g.userData;if(u.body)u.body.rotation.z=Math.sin(tt*7)*.03;}}
 /* ===== Arredo delle zone esterne ===== */
 function dressC(){const core=[-46,49,-12,33];
