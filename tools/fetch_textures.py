@@ -27,7 +27,9 @@ TEXTURES = {
 # Texture da ambientCG (CC0): nome -> id; si scarica lo zip 1K-JPG
 AMBIENTCG = {"wood2": "Wood052"}
 # Modelli 3D Poly Haven (CC0), glTF 1k -> assets/models/<id>/
-MODELS = ["boulder_01", "wooden_table_02", "folding_wooden_stool"]
+MODELS = ["namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_05",
+          "wild_rooibos_bush", "searsia_lucida", "wicker_basket_02", "wooden_bowl_01",
+          "food_pomegranate_01", "wooden_stool_02", "wooden_table_02"]
 # Ritaglio (left, top, right, bottom) in pixel 1k: large_sandstone_blocks è una trimsheet,
 # si tengono solo le file di blocchi centrali che si ripetono in verticale.
 CROP = {"ashlar": (0, 205, 1024, 829)}
