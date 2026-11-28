@@ -50,3 +50,10 @@ Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): ne
 - Corno di montone (shofar) per l'enigma del segnale (Ne 4:18-20).
 - Finale (Ne 12:27): coro senza parole, arpe, strumenti a corda e cembali. **Invenzione del gioco**: la musica dell'epoca non ci è nota; è una ricostruzione libera nel modo misolidio di re.
 - Pulsante «Audio: sì/no» in alto a destra; la scelta viene ricordata.
+
+## Regia e voce
+
+- **Inquadrature d'apertura**: la prima volta che si entra in un atto, la camera sorvola la zona e finisce negli occhi del giocatore, con il titolo dell'atto e bande nere. Si salta con un tocco o un tasto. Tra una zona e l'altra c'è una dissolvenza in nero. Per i test automatici: `index.html?nocine`.
+- **Tramonto nell'enigma 12**: il sole scende davvero in circa 9 minuti di gioco; luce, cielo e nebbia cambiano con lui. **Invenzione del gioco**, senza penalità: il sole si ferma sull'orizzonte finché la porta non è montata, poi tramonta durante l'inaugurazione.
+- **Voce narrante**: legge le battute con la sintesi vocale del dispositivo (voci italiane del sistema o del browser; la qualità dipende dal dispositivo). Mentre parla, ambiente e musica si abbassano. Si spegne da «Opzioni → Voce».
+- Grafica, Audio e Voce sono nel menu «Opzioni» in alto a destra.

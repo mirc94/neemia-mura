@@ -57,15 +57,78 @@ const OBJ={
 };
 const ACTS={A:"Atto I · Fortezza di Susa · giorno",C:"Atto II · Mura sud · notte",D:"Atto III · Cantiere nord · giorno",E:"Atto IV · Residenza e tempio · giorno",D2:"Enigma 12 · Porta dei Pesci · tramonto"};
 
+/* ---------- regia: dissolvenze e inquadrature d'apertura ---------- */
+const NOCINE=new URLSearchParams(location.search).has('nocine');
+let CINE=null,DUSK=null;
+function fade(to,ms,cb){const f=document.getElementById('fade');f.style.transition=`opacity ${ms}ms ease`;f.style.opacity=to;setTimeout(()=>cb&&cb(),ms+20);}
+/* per ogni atto: punti della camera [posizione, punto guardato]; l'ultimo tratto finisce negli occhi del giocatore */
+const SHOTS={
+ A:{d:8,sub:'Susa, la fortezza · mese di chislèv (Ne 1:1)',k:[[[13,4.6,-10],[-6,2.2,6]],[[2,4.4,-10.8],[-12,2,4]],[[-8,3,-10.8],[-13,1.9,2]]]},
+ C:{d:9,sub:'Gerusalemme · di notte, alla luce della luna (Ne 2:12-13)',k:[[[14,17,30],[-12,2,0]],[[-18,10,15],[-30,3,0]],[[-30,7.5,-9],[-30,2,5]]]},
+ D:{d:9,sub:'Gerusalemme · ogni famiglia lavora al suo tratto di mura (Ne 3)',k:[[[44,30,40],[4,3,-16]],[[18,16,14],[-10,3,-18]],[[-14,7,2],[-30,2.5,-18]]]},
+ D2:{d:9,sub:'Porta dei Pesci · il sole cala verso ovest',k:[[[-4,7,-34],[-70,6,2]],[[-14,9,-26],[-60,4,10]],[[-24,5,-2],[-30,3,-20]]]},
+ E:{d:9,sub:'Gerusalemme · la residenza del governatore e il tempio (Ne 5–6)',k:[[[48,26,-36],[24,4,-11]],[[22,16,6],[-6,3,-2]],[[-14,6,8],[-24,2,0]]]}};
+function playCine(key,done){const sh=SHOTS[key];if(!sh){S.ui=false;done&&done();return;}S.ui=true;
+ const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),V=a=>new THREE.Vector3(a[0],a[1],a[2]);
+ const pc=new THREE.CatmullRomCurve3([...sh.k.map(k=>V(k[0])),new THREE.Vector3(P.x,1.65,P.z)],false,'centripetal');
+ const lc=new THREE.CatmullRomCurve3([...sh.k.map(k=>V(k[1])),new THREE.Vector3(P.x+fx*12,1.65,P.z+fz*12)],false,'centripetal');
+ CINE={pc,lc,el:0,d:sh.d,done,tmp:new THREE.Vector3()};
+ $('#cineT').textContent=ACTS[key];$('#cineS').textContent=sh.sub;document.body.classList.add('cine');SND.cine&&SND.cine(true);}
+function cineCam(dt){CINE.el+=Math.min(dt,1/30);const k=Math.min(1,CINE.el/CINE.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+ CINE.pc.getPointAt(e,cam.position);CINE.lc.getPointAt(e,CINE.tmp);cam.lookAt(CINE.tmp);if(k>=1)endCine();}
+function endCine(){if(!CINE)return;const d=CINE.done;CINE=null;document.body.classList.remove('cine');cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);S.ui=false;d&&d();}
+function skipCine(){if(!CINE)return;const f=document.getElementById('fade');f.style.transition='opacity 180ms';f.style.opacity=1;setTimeout(()=>{endCine();fade(0,350);},190);}
+addEventListener('keydown',e=>{if(CINE){e.preventDefault();skipCine();}},true);addEventListener('pointerdown',()=>{if(CINE)skipCine();},true);
+
+/* ---------- enigma 12: il sole scende davvero mentre si gioca ----------
+   Invenzione del gioco: il racconto biblico non parla di un tramonto. Nessuna penalità:
+   il sole si ferma sull'orizzonte finché la porta non è montata, poi tramonta durante l'inaugurazione. */
+const DUSK_MIN=9;              // minuti di gioco perché il sole arrivi all'orizzonte
+const DK=[ // elevazione del sole (gradi) → luce e cielo
+ {e:9, sun:0xffb070,sunI:2.6,hs:0xffc8a0,hg:0x6a4a30,hi:.42,env:.32,exp:.5, fog:0xc8946a,fd:.003, tu:9,ra:3,  mie:.007},
+ {e:2, sun:0xff7a3a,sunI:1.8,hs:0xf0a080,hg:0x4a3226,hi:.36,env:.26,exp:.6, fog:0xb06a4a,fd:.0038,tu:12,ra:3.6,mie:.012},
+ {e:-1,sun:0xd05a40,sunI:.55,hs:0x8a7aa0,hg:0x2a2230,hi:.32,env:.16,exp:.85,fog:0x6a4a54,fd:.0045,tu:12,ra:4,  mie:.012},
+ {e:-5,sun:0x6a5a90,sunI:.12,hs:0x5a6088,hg:0x1a1822,hi:.3, env:.1, exp:1.1,fog:0x2c2a3e,fd:.0055,tu:12,ra:4,  mie:.012}];
+function startDusk(){DUSK={p:S.f.sunT||0,after:!!S.f.e12,el:null,envEl:99,envT:0,said:{}};DUSK.el=S.f.e12?-5:9-8.4*DUSK.p;applyDusk(true);}
+function dusk(dt){const D=DUSK;if(!D.after){if(!S.ui||CINE)D.p=Math.min(1,D.p+dt/(DUSK_MIN*60));S.f.sunT=D.p;D.el=9-8.4*D.p;
+  if(D.p>.5&&!D.said.a){D.said.a=1;toast('Il sole si abbassa sulle colline a ovest.');}
+  if(D.p>.85&&!D.said.b){D.said.b=1;toast('Il sole sta per tramontare: monta la porta finché c\'è luce.');}}
+ else D.el=Math.max(-5,D.el-dt*.45);applyDusk(false);}
+function applyDusk(force){const D=DUSK,e=D.el;let i=0;while(i<DK.length-2&&e<DK[i+1].e)i++;const a=DK[i],b=DK[i+1],t=Math.min(1,Math.max(0,(a.e-e)/(a.e-b.e))),L=(x,y)=>x+(y-x)*t;
+ const C=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),t);
+ sunDir.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-e),THREE.MathUtils.degToRad(286));
+ const u=skyMesh.material.uniforms;u.turbidity.value=L(a.tu,b.tu);u.rayleigh.value=L(a.ra,b.ra);u.mieCoefficient.value=L(a.mie,b.mie);u.mieDirectionalG.value=.88;u.sunPosition.value.copy(sunDir);
+ sun.color.copy(C(a.sun,b.sun));sun.intensity=L(a.sunI,b.sunI);hemi.color.copy(C(a.hs,b.hs));hemi.groundColor.copy(C(a.hg,b.hg));hemi.intensity=L(a.hi,b.hi);
+ R.toneMappingExposure=L(a.exp,b.exp);if(scene.fog){scene.fog.color.copy(C(a.fog,b.fog));scene.fog.density=L(a.fd,b.fd);}
+ const night=e<-1.5;if(lantern.visible!==night){lantern.visible=night;if(night&&!flick.some(f=>f.l===lantern))flick.push({l:lantern,b:40});}
+ const now=performance.now();if(force||(Math.abs(D.envEl-e)>.35&&now-D.envT>1500)){D.envEl=e;D.envT=now;const v=skyEnv.material.uniforms;v.turbidity.value=u.turbidity.value;v.rayleigh.value=u.rayleigh.value;v.mieCoefficient.value=u.mieCoefficient.value;v.sunPosition.value.copy(sunDir);
+  if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene);scene.environment=envRT.texture;scene.environmentIntensity=L(a.env,b.env);}}
+
+/* ---------- voce narrante: sintesi vocale del dispositivo, nessun file audio ---------- */
+const VO={ok:'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window,on:true,nar:null,alt:null};
+function pickVoices(){if(!VO.ok)return;const vs=speechSynthesis.getVoices().filter(v=>/^it([-_]|$)/i.test(v.lang));
+ const sc=v=>(/natural|neural|premium|enhanced|online/i.test(v.name)?10:0)+(/google/i.test(v.name)?6:0)+(/isabella|elsa|diego|giuseppe|alice|federica|luca|paola|cosimo/i.test(v.name)?2:0);
+ vs.sort((a,b)=>sc(b)-sc(a));VO.nar=vs[0]||null;VO.alt=vs.find(v=>v!==VO.nar&&sc(v)>=sc(VO.nar)-4)||null;}
+if(VO.ok){pickVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',pickVoices);}
+const ORD=['','primo','secondo','terzo','quarto','quinto','sesto','settimo','ottavo','nono','decimo','undicesimo','dodicesimo','tredicesimo','quattordicesimo','quindicesimo','sedicesimo','diciassettesimo','diciottesimo','diciannovesimo','ventesimo'];
+function spoken(t){return String(t).replace(/[\[\]]/g,'').replace(/\b(\d+)°/g,(m,n)=>ORD[+n]||m).replace(/\s*·\s*/g,'. ').replace(/–/g,' ').trim();}
+function speak(l){if(!VO.ok||!VO.on||!l||!l.t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken(l.t));u.lang='it-IT';
+  const nar=!l.who||l.who==='Narratore';let h=0;for(const ch of String(l.who||''))h=(h*31+ch.charCodeAt(0))>>>0;
+  u.voice=(nar?VO.nar:(VO.alt||VO.nar))||null;u.rate=nar?.96:1.02;u.pitch=nar?1:(VO.alt?[.95,1,1.05][h%3]:[.8,.88,1.12][h%3]);
+  u.onstart=()=>SND.duck(true);u.onend=u.onerror=()=>SND.duck(false);speechSynthesis.speak(u);}catch(e){}}
+function hush(){if(VO.ok)try{speechSynthesis.cancel();}catch(e){}SND.duck(false);}
+/* su iPhone e iPad la voce si sblocca solo dopo un gesto */
+addEventListener('pointerdown',function unlock(){if(VO.ok){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}removeEventListener('pointerdown',unlock);},{passive:true});
+
 /* ---------- UI ---------- */
 const ov=$('#ov'),panel=$('#panel');
 function openPanel(html){panel.innerHTML=html;ov.style.display='flex';S.ui=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in keys)keys[k]=false;J.on=false;J.x=J.y=J.m=0;J.id=null;const jk=document.getElementById('joyK');if(jk)jk.style.transform='';const b=panel.querySelector('button');b&&b.focus();}
-function closePanel(){ov.style.display='none';S.ui=false;}
+function closePanel(){ov.style.display='none';S.ui=false;hush();}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800);}
 function renderLine(l){if(l.tnm)return `<p class="who">${esc(l.who)}</p><div class="tnm"><span>TNM ${esc(l.tnm)} · testo da incollare</span><p>[${esc(l.t)}]</p></div>`;return `<p class="who">${esc(l.who||'Narratore')}</p><p class="line">${esc(l.t)}</p>${l.ref?`<p class="ref">${esc(l.ref)}</p>`:''}`;}
-function say(lines,done){let i=0;const step=()=>{if(i>=lines.length){closePanel();done&&done();return;}const l=lines[i++];openPanel(renderLine(l)+`<div class="row"><button id="nx">${i<lines.length?'Avanti':'Continua'}</button></div>`);$('#nx').onclick=step;};step();}
-function choose(intro,opts){openPanel(`${intro?renderLine(intro):''}<div class="row" style="flex-direction:column;align-items:stretch">${opts.map((o,i)=>`<button class="${i?'sec':'sec'}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`);panel.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{closePanel();opts[+b.dataset.i].fn();});}
-function card(title,lines,done){openPanel(`<h2>${esc(title)}</h2>${lines.map(l=>`<p class="line" style="font-size:17px;margin:8px 0">${esc(l.t)}</p>${l.ref?`<p class="ref" style="margin-top:0">${esc(l.ref)}</p>`:''}`).join('')}<div class="row"><button id="nx">Continua</button></div>`);$('#nx').onclick=()=>{closePanel();done&&done();};}
+function say(lines,done){let i=0;const step=()=>{if(i>=lines.length){closePanel();done&&done();return;}const l=lines[i++];openPanel(renderLine(l)+`<div class="row"><button id="nx">${i<lines.length?'Avanti':'Continua'}</button></div>`);speak(l);$('#nx').onclick=step;};step();}
+function choose(intro,opts){setTimeout(()=>speak(intro),0);openPanel(`${intro?renderLine(intro):''}<div class="row" style="flex-direction:column;align-items:stretch">${opts.map((o,i)=>`<button class="${i?'sec':'sec'}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`);panel.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{closePanel();opts[+b.dataset.i].fn();});}
+function card(title,lines,done){openPanel(`<h2>${esc(title)}</h2>${lines.map(l=>`<p class="line" style="font-size:17px;margin:8px 0">${esc(l.t)}</p>${l.ref?`<p class="ref" style="margin-top:0">${esc(l.ref)}</p>`:''}`).join('')}<div class="row"><button id="nx">Continua</button></div>`);speak({who:'Narratore',t:title+'. '+lines.map(l=>l.t).join(' ')});$('#nx').onclick=()=>{closePanel();done&&done();};}
 function setObj(k){S.obj=k;S.hl=0;$('#obj').textContent=OBJ[k]?OBJ[k].t:k;}
 function addInv(n){if(!S.inv.includes(n))S.inv.push(n);$('#inv').innerHTML=S.inv.map(i=>`<span>${esc(i)}</span>`).join('');}
 function diary(){const o=OBJ[S.obj];const hs=o?o.h.slice(0,S.hl):[];openPanel(`<h2>Diario dello scriba</h2><p class="who">Obiettivo</p><p class="line" style="font-size:17px">${esc(o?o.t:'')}</p>${hs.map((h,i)=>`<p class="who" style="margin-top:12px">Aiuto ${i+1}</p><p style="margin:0">${esc(h)}</p>`).join('')}<p class="who" style="margin-top:14px">Oggetti</p><p style="margin:0">${S.inv.length?esc(S.inv.join(' · ')):'Nessuno'}</p><div class="row"><button id="hint" ${!o||S.hl>=3?'disabled':''}>Mostra un aiuto (${o?3-S.hl:0} rimasti)</button><button class="sec" id="cl">Chiudi</button></div>`);$('#cl').onclick=closePanel;$('#hint').onclick=()=>{S.hl++;diary();};}
@@ -150,10 +213,10 @@ const ATM={
  night:{ps:.035,penv:.05,pfog:.8,el:-8,az:60,sunC:0xa8bcff,sunI:1.1,hemiS:0x4a5c88,hemiG:0x15120e,hemiI:.45,env:0,exp:1.25,fog:'#0a1020',fd:.03}};
 function setSky(o,u){u.turbidity.value=o.tu;u.rayleigh.value=o.ra;u.mieCoefficient.value=o.mie;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(sunDir);}
 let SKYMODE='day';
-function sky(bg,mode){SKYMODE=mode;const o=ATM[mode];const phi=THREE.MathUtils.degToRad(90-o.el),th=THREE.MathUtils.degToRad(o.az);sunDir.setFromSphericalCoords(1,phi,th);
+function sky(bg,mode,proc=false){SKYMODE=mode;const o=ATM[mode];const phi=THREE.MathUtils.degToRad(90-o.el),th=THREE.MathUtils.degToRad(o.az);sunDir.setFromSphericalCoords(1,phi,th);
  if(mode==='night'){sunDir.set(-.35,.8,.45).normalize();skyMesh.visible=false;stars.visible=true;scene.background=new THREE.Color(o.fog);scene.environment=null;}
  else{skyMesh.visible=true;stars.visible=false;scene.background=null;setSky(o,skyMesh.material.uniforms);setSky(o,skyEnv.material.uniforms);if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene);scene.environment=envRT.texture;scene.environmentIntensity=o.env;}
- sun.color.setHex(o.sunC);sun.intensity=o.sunI;hemi.color.setHex(o.hemiS);hemi.groundColor.setHex(o.hemiG);hemi.intensity=o.hemiI;R.toneMappingExposure=o.exp;scene.fog=new THREE.FogExp2(o.fog,o.fd);lantern.visible=mode==='night';flick.length=0;if(mode==='night')flick.push({l:lantern,b:40});photoSky(mode);}
+ sun.color.setHex(o.sunC);sun.intensity=o.sunI;hemi.color.setHex(o.hemiS);hemi.groundColor.setHex(o.hemiG);hemi.intensity=o.hemiI;R.toneMappingExposure=o.exp;scene.fog=new THREE.FogExp2(o.fog,o.fd);lantern.visible=mode==='night';flick.length=0;if(mode==='night')flick.push({l:lantern,b:40});if(proc)++skyToken;else photoSky(mode);}
 /* cielo fotografico: HDRI Poly Haven (CC0) codificati in JPG da tools/fetch_sky.py; fa da sfondo e da luce ambiente,
    e la posizione del sole (o della luna) nella foto decide la direzione della luce */
 let SKYMETA=null;const SKYJ=fetch('assets/sky/sky.json').then(r=>r.json()).then(j=>{SKYMETA=j;}).catch(()=>{});
@@ -193,9 +256,9 @@ let near=null;
 function interact(){if(near&&!S.ui)near.fn();}
 /* superficie sotto i piedi: lastricato (pavimenti), pietrisco (macerie), altrimenti terra */
 function surfaceAt(x,z){for(const f of FLOORS)if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3])return f[4]==='pavement'||f[4]==='column'?'lastricato':f[4]==='rubble'?'pietra':'lastricato';for(const r of RUBBLE)if(Math.hypot(x-r[0],(z-r[1])/.7)<r[2])return 'pietra';return 'terra';}
-function update(dt){if(!S.ui&&S.started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(J.on){f=Math.max(-1,Math.min(1,f-J.y));s=Math.max(-1,Math.min(1,s+J.x));}if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight||J.m>.94?7:4.2)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;const ox=P.x,oz=P.z;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;const run=sp>5*dt;STEPD+=Math.hypot(P.x-ox,P.z-oz);if(STEPD>(run?2.5:1.85)){STEPD=0;SND.step(surfaceAt(P.x,P.z),run);}
+function update(dt){if(DUSK)dusk(dt);if(!S.ui&&S.started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(J.on){f=Math.max(-1,Math.min(1,f-J.y));s=Math.max(-1,Math.min(1,s+J.x));}if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight||J.m>.94?7:4.2)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;const ox=P.x,oz=P.z;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;const run=sp>5*dt;STEPD+=Math.hypot(P.x-ox,P.z-oz);if(STEPD>(run?2.5:1.85)){STEPD=0;SND.step(surfaceAt(P.x,P.z),run);}
  for(const t of triggers)if(t.test(P.x,P.z)&&!t.busy){t.busy=true;t.fn(()=>{t.busy=false;});}}
- SND.listener(P.x,P.z,P.yaw);cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);lantern.position.set(P.x-Math.sin(P.yaw)*.4+Math.cos(P.yaw)*.25,1.85,P.z-Math.cos(P.yaw)*.4-Math.sin(P.yaw)*.25);sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
+ SND.listener(P.x,P.z,P.yaw);if(CINE)cineCam(dt);else{cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);}lantern.position.set(P.x-Math.sin(P.yaw)*.4+Math.cos(P.yaw)*.25,1.85,P.z-Math.cos(P.yaw)*.4-Math.sin(P.yaw)*.25);sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,DUSK?.035:.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
  near=null;let best=2.7;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const o of inter){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(d<1.1||(dx*fx+dz*fz)/d>.35)){best=d;near=o;}}
  const pr=$('#prompt');if(near&&!S.ui){pr.innerHTML=`<b>${TOUCH?'Usa':'E'}</b> · ${esc(near.name)}`;pr.style.display='block';}else pr.style.display='none';document.body.classList.toggle('near',!!(near&&!S.ui));}
 let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;animAtmo(dt,tt);flick.forEach((f,i)=>{f.l.intensity=f.b*(.86+.1*Math.sin(tt*11+i*1.7)+.06*Math.sin(tt*23+i));});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(Q==='bassa')R.render(scene,cam);else composer.render(dt);drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
@@ -203,10 +266,15 @@ let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000)
 /* ---------- zone ---------- */
 let Z={};
 let SNDPTS=[],FLOORS=[],RUBBLE=[],STEPD=0;
-function clearWorld(){SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
-function loadZone(id,intro){clearWorld();S.zone=id;S.visited[id]=true;({A:zoneA,C:zoneC,D:zoneD,E:zoneE})[id]();flushDecals();
+function clearWorld(){DUSK=null;SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
+function buildZone(id){clearWorld();S.zone=id;S.visited[id]=true;({A:zoneA,C:zoneC,D:zoneD,E:zoneE})[id]();flushDecals();
  if(id==='D')[[-24,-16],[-12,-16],[2,-18],[18,-15],[35,-15]].forEach(([x,z])=>SNDPTS.push({t:'work',x,z}));
- SND.zone({A:'susa',C:'notte',D:S.f.act4?'tramonto':'cantiere',E:'citta'}[id],SNDPTS);$('#act').textContent=ACTS[id==='D'&&S.f.act4?'D2':id];if(intro)setTimeout(intro,60);}
+ SND.zone({A:'susa',C:'notte',D:S.f.act4?'tramonto':'cantiere',E:'citta'}[id],SNDPTS);$('#act').textContent=ACTS[id==='D'&&S.f.act4?'D2':id];}
+/* cambio di zona: dissolvenza in nero, costruzione della zona, inquadratura d'apertura la prima volta, poi il controllo al giocatore */
+function loadZone(id,intro,after){if(NOCINE||!S.started){buildZone(id);after&&after();if(intro)setTimeout(intro,60);return;}
+ hush();S.ui=true;closePanel();S.ui=true;fade(1,450,()=>{buildZone(id);after&&after();const key=id==='D'&&S.f.act4?'D2':id,first=!S.f['cine'+key];S.f['cine'+key]=1;
+  const go=()=>{if(intro)setTimeout(intro,80);};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(first)playCine(key,go);else{S.ui=false;go();}fade(0,first?1100:650);}));});}
 function place(x,z,yaw){P.x=x;P.z=z;P.yaw=yaw;P.pitch=0;}
 
 /* ===== Texture procedurali ===== */
@@ -846,7 +914,7 @@ const GATES=['Porta delle Pecore','Porta dei Pesci','Porta della Città Vecchia'
 const TOK=['Eliasìb e i sacerdoti','Figli di Assenàa','Iòiada e Mesullàm','Anùn e gli abitanti di Zanòa','Malchìa, figlio di Rècab','Sallùn, figlio di Colòze','I sacerdoti','Semaìa, figlio di Secanìa'];
 const CLUE=['Il sommo sacerdote comincia dalla porta da cui entrano le greggi.','I figli di Assenàa costruiscono la porta che porta il nome di ciò che vendono i pescatori.','Iòiada e Mesullàm riparano la porta che nel nome è la più antica.','Anùn e gli abitanti di Zanòa lavorano alla porta da cui Neemia uscì di notte.','Malchìa, figlio di Rècab, ripara la porta che si trova 1.000 cubiti dopo quella di Anùn.','Sallùn ripara la porta vicina alla piscina dove l\'animale non passava.','I sacerdoti riparano davanti alle loro case, sopra la porta che porta il nome di un animale da cavalcare.','Il custode lavora vicino alla porta da cui si vede sorgere il sole.'];
 const CREF=['Ne 3:1','Ne 3:3','Ne 3:6','Ne 2:13; 3:13','Ne 3:13-14','Ne 2:14; 3:15','Ne 3:28','Ne 3:29'];
-function zoneD(){const fin=S.f.act4;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'day');const wc='#bfa577';
+function zoneD(){const fin=S.f.act4;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'day',fin);if(fin)startDusk();const wc='#bfa577';
  wall(-42,-20,-31.6,-20,5,wc,1.4);box(-31.3,3,-20,.9,6,1.9,'#a8916a');box(-28.7,3,-20,.9,6,1.9,'#a8916a');box(-30,6.2,-20,3.6,.5,2,'#a8916a');Z.gp=box(-30,2.2,-20,1.8,4.4,.4,S.f.e12?'#7a4a2a':'#3a2a1a');if(S.f.e12)Z.gp.material=mPBR('planks','#eadcc6');
  wall(-28.3,-20,-9.5,-20,5,wc,1.4);box(-8,3.5,-20,3,7,3,'#b39a6c');Z.tr=box(-4,S.f.e8?2.5:1,-20,5,S.f.e8?5:2,1.4,wc);if(!S.f.e8){for(let i=0;i<5;i++)box(-6+i,.3,-17.6+(i%2)*.5,.8,.6,.7,'#a8946c',false);}
  wall(-1.5,-20,10.5,-20,5,wc,1.4);box(12,3.5,-20,3,7,3,'#b39a6c');wall(13.5,-20,29,-20,5,wc,1.4);box(30,2.2,-20,2,4.4,.5,'#3a2a1a');wall(31,-20,42,-20,5,wc,1.4);
@@ -889,7 +957,7 @@ function e12(){if(!S.f.act4)return toast(S.f.act3?'La porta si monterà alla fin
  const draw=()=>{openPanel(`<h2>La Porta dei Pesci</h2><div class="tnm"><span>TNM Ne 3:3 · iscrizione sullo stipite, testo da incollare</span><p>[i figli di Assenàa costruirono la Porta dei Pesci: intelaiatura, battenti, serrature e sbarre]</p></div><h3>1. Monta le parti</h3><div class="slot">${esc(po.join(' → ')||'—')}</div><div class="chips">${parts.filter(p=>!po.includes(p)).map(p=>`<button class="sec" data-p="${p}">${p}</button>`).join('')}<button class="sec" id="rp">Ricomincia</button></div><h3>2. Ruota del calendario</h3><div class="row" style="margin-top:6px"><label>Mese<select id="m">${MONTHS.map(m=>`<option>${m}</option>`).join('')}</select></label><label>Giorno<select id="g">${Array.from({length:30},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label></div><h3>3. Architrave</h3><div class="slot">${esc(wo.join(' ')||'—')}</div><div class="chips">${W.filter(w=>!wo.includes(w)).map(w=>`<button class="sec" data-w="${esc(w)}">${esc(w)}</button>`).join('')}<button class="sec" id="rw">Ricomincia</button></div><p class="small">Parole provvisorie della prima frase di Ne 2:20: da verificare con la TNM.</p><div class="row"><button id="ok">Chiudi la porta</button><button class="sec" id="cl">Chiudi</button></div>`);
   const mv=$('#m'),gv=$('#g');mv.value=S.tm||'nisàn';gv.value=S.tg||'1';mv.onchange=()=>S.tm=mv.value;gv.onchange=()=>S.tg=gv.value;
   panel.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{po.push(b.dataset.p);draw();});panel.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wo.push(b.dataset.w);draw();});$('#rp').onclick=()=>{po=[];draw();};$('#rw').onclick=()=>{wo=[];draw();};$('#cl').onclick=closePanel;
-  $('#ok').onclick=()=>{const a=po.join()==='Intelaiatura,Battenti,Serrature,Sbarre',b=mv.value==='elul'&&gv.value==='25',c=wo.join(' ')==='L\'Iddio dei cieli è colui che ci concederà successo';if(a&&b&&c){S.f.e12=true;closePanel();Z.gp.material=mPBR('planks','#eadcc6');finale();}else toast(!a?'Le parti non sono nell\'ordine dell\'iscrizione.':!b?'La data non è quella di Ne 6:15.':'La frase dell\'architrave non è completa.');};};draw();});}
+  $('#ok').onclick=()=>{const a=po.join()==='Intelaiatura,Battenti,Serrature,Sbarre',b=mv.value==='elul'&&gv.value==='25',c=wo.join(' ')==='L\'Iddio dei cieli è colui che ci concederà successo';if(a&&b&&c){S.f.e12=true;if(DUSK)DUSK.after=true;closePanel();Z.gp.material=mPBR('planks','#eadcc6');finale();}else toast(!a?'Le parti non sono nell\'ordine dell\'iscrizione.':!b?'La data non è quella di Ne 6:15.':'La frase dell\'architrave non è completa.');};};draw();});}
 function finale(){SND.music();say([N('La porta è montata. Le mura di Gerusalemme sono di nuovo complete.','Ne 6:15; 7:1'),N('Per l\'inaugurazione delle mura vengono cercati i leviti in tutti i luoghi dove abitano, per celebrare con gioia, canti di ringraziamento e strumenti musicali.','Ne 12:27'),N('I sacerdoti e i leviti si purificano, e purificano il popolo, le porte e le mura.','Ne 12:30'),N('Neemia fa salire sulle mura i principi di Giuda e organizza due grandi cori di ringraziamento.','Ne 12:31'),N('Il primo coro cammina sulle mura verso la Porta dei Mucchi di Cenere; davanti a loro c\'è Esdra, il copista.','Ne 12:31, 36'),N('Il secondo coro va nella direzione opposta, seguito da Neemia e da metà del popolo, oltre la Porta dei Pesci e la Porta delle Pecore, fino alla Porta della Guardia.','Ne 12:38-39'),N('I due cori si fermano davanti alla casa del vero Dio.','Ne 12:40'),N('Quel giorno il popolo si rallegra grandemente, perché è Dio a farlo rallegrare; la gioia di Gerusalemme si sente da lontano.','Ne 12:43')],()=>{openPanel(`<h2>Hai aiutato Neemia a ricostruire le mura di Gerusalemme</h2><div class="tnm"><span>TNM Ne 2:20 · testo da incollare</span><p>[prima frase di Ne 2:20]</p></div><p class="small" style="margin-top:16px">Il racconto completo è nel libro biblico di Neemia.<br>Citazioni bibliche dalla Traduzione del Nuovo Mondo delle Sacre Scritture, jw.org (dicitura da verificare).<br>Ideazione e sviluppo: [nomi]</p><div class="row"><button id="again">Ricomincia</button></div>`);$('#again').onclick=()=>location.reload();});}
 
 /* ===== Zona E · residenza e tempio ===== */
@@ -943,10 +1011,12 @@ function readSave(){try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'nul
 setInterval(()=>{if(!S.ui)saveGame();},4000);
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>SND.initAudio(),{passive:true}));document.addEventListener('visibilitychange',()=>SND.suspend(document.hidden));
 {const b=$('#bAu');const set=v=>{SND.setEnabled(v);b.textContent='Audio: '+(v?'sì':'no');try{localStorage.setItem('neemiaA',v?'1':'0')}catch(e){}};let v=true;try{v=localStorage.getItem('neemiaA')!=='0'}catch(e){}set(v);b.onclick=()=>set(!SND.isEnabled());}
-addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
+{const b=$('#bVo');const set=v=>{VO.on=!!v&&VO.ok;b.textContent=VO.ok?'Voce: '+(VO.on?'sì':'no'):'Voce: non disponibile';if(!VO.on)hush();try{localStorage.setItem('neemiaV',v?'1':'0')}catch(e){}};let v=true;try{v=localStorage.getItem('neemiaV')!=='0'}catch(e){}set(v);b.disabled=!VO.ok;b.onclick=()=>set(!VO.on);}
+{const b=$('#bOpt'),m=$('#optMenu');b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));};m.onclick=e=>e.stopPropagation();addEventListener('pointerdown',e=>{if(!m.hidden&&!m.contains(e.target)&&e.target!==b){m.hidden=true;b.setAttribute('aria-expanded','false');}});}
+addEventListener('pagehide',()=>{hush();});addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
 function continueGame(sv){if(!MODELS_OK){document.body.style.cursor='progress';MODELS_READY.then(()=>{document.body.style.cursor='';continueGame(sv);});return;}
  $('#start').style.display='none';S.started=true;Object.assign(S.f,sv.f);(sv.inv||[]).forEach(addInv);Object.assign(S.visited,sv.visited||{});
- loadZone(sv.zone);if(sv.obj)setObj(sv.obj);if(typeof sv.x==='number'&&!hit(sv.x,sv.z))place(sv.x,sv.z,sv.yaw||0);toast('Partita ripresa da dove l\'avevi lasciata.');}
+ loadZone(sv.zone,null,()=>{if(sv.obj)setObj(sv.obj);if(typeof sv.x==='number'&&!hit(sv.x,sv.z))place(sv.x,sv.z,sv.yaw||0);toast('Partita ripresa da dove l\'avevi lasciata.');});}
 {const sv=readSave();if(sv){const n=['e1','e2','e3','e4','e5','e6','e7','e8','e9','e10','e11','e12'].filter(k=>sv.f&&sv.f[k]).length;
  const act=ACTS[sv.zone==='D'&&sv.f&&sv.f.act4?'D2':sv.zone]||'';const d=new Date(sv.t);
  $('#contInfo').textContent=`${act} · enigmi risolti: ${n} di 12 · salvata il ${d.toLocaleDateString('it-IT')} alle ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;

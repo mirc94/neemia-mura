@@ -78,3 +78,21 @@ body.touch .kbdonly{display:none}
 @media (orientation:landscape){body.touch #inv{left:128px;bottom:24px;max-width:calc(100vw - 300px)}body.touch #inv span{font-size:12px;padding:3px 9px}body.touch #prompt{bottom:96px}}
 @media (max-width:620px){#tr{left:auto;max-width:calc(100vw - 28px);flex-wrap:wrap;justify-content:flex-end;gap:6px}#tr button{min-height:34px;padding:4px 9px;font-size:12px}}
 @media (max-width:620px){#tl{top:58px;max-width:calc(100vw - 28px)}}
+/* menu Opzioni */
+#tr{position:fixed;align-items:flex-start}
+#optMenu{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;gap:6px;padding:8px;background:rgba(20,17,14,.92);border:1px solid #6b5a42;border-radius:10px;min-width:170px}
+#optMenu[hidden]{display:none}
+#optMenu button{width:100%;text-align:left}
+/* inquadrature d'apertura */
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6}
+#cine{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .6s}
+body.cine #cine{opacity:1}
+body.cine #tl,body.cine #tr,body.cine #inv,body.cine #cross,body.cine #joy,body.cine #bUse,body.cine #labels,body.cine #prompt{visibility:hidden}
+#cine .bar{position:absolute;left:0;right:0;height:11vh;background:#000;transform:scaleY(0);transition:transform .7s ease}
+#cine .top{top:0;transform-origin:top}#cine .bot{bottom:0;transform-origin:bottom}
+body.cine #cine .bar{transform:scaleY(1)}
+#cine .ttl{position:absolute;left:6vw;right:6vw;bottom:calc(11vh + 22px);text-shadow:0 2px 10px #000,0 0 3px #000}
+#cineT{margin:0;font:700 clamp(20px,3.4vw,38px) "Alegreya Sans",serif;color:var(--gold);letter-spacing:.02em;opacity:0;transform:translateY(8px);transition:opacity 1.2s .5s,transform 1.2s .5s}
+#cineS{margin:4px 0 0;font-size:clamp(14px,1.8vw,19px);color:var(--pap);opacity:0;transition:opacity 1.2s 1.1s}
+body.cine #cineT{opacity:1;transform:none}body.cine #cineS{opacity:.92}
+#cine .skip{position:absolute;right:4vw;bottom:calc(11vh - 34px);margin:0;font-size:12px;color:#cdbf9f;opacity:.75}

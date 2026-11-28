@@ -43,6 +43,8 @@ export function initAudio(){if(ctx){if(window.OfflineAudioContext&&ctx instanceo
  if(ctx.state!=='running')ctx.resume();if(zoneKind)buildZone();if(pendingMusic){pendingMusic=false;startMusic();}}
 export function setEnabled(v){ON=!!v;if(!ctx)return;out.gain.setTargetAtTime(ON?1:0,now(),.15);if(ON&&ctx.state!=='running')ctx.resume();}
 export function isEnabled(){return ON;}
+/* abbassa ambiente e musica mentre parla la voce narrante */
+export function duck(on){if(!ctx||!master)return;master.gain.setTargetAtTime(on?.42:.9,now(),on?.15:.6);}
 export function suspend(h){if(!ctx)return;if(h)ctx.suspend();else if(ON)ctx.resume();}
 export function listener(x,z,yaw){if(!ctx)return;const L=ctx.listener,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
  if(L.positionX){const t=now();L.positionX.setTargetAtTime(x,t,.03);L.positionY.setTargetAtTime(1.65,t,.03);L.positionZ.setTargetAtTime(z,t,.03);

@@ -14,12 +14,14 @@
 <canvas id="c"></canvas>
 <div id="labels"></div><div class="hud" id="cross"></div>
 <div class="hud" id="tl"><div class="act" id="act"></div><div class="obj" id="obj"></div></div>
-<div class="hud" id="tr"><button id="bDiary">Diario (J)</button><button id="bMap">Mappa (M)</button><button id="bQ">Grafica: alta</button><button id="bAu">Audio: sì</button></div>
+<div class="hud" id="tr"><button id="bDiary">Diario (J)</button><button id="bMap">Mappa (M)</button><button id="bOpt" aria-expanded="false">Opzioni</button><div id="optMenu" hidden><button id="bQ">Grafica: alta</button><button id="bAu">Audio: sì</button><button id="bVo">Voce: sì</button></div></div>
 <div class="hud" id="inv"></div>
 <div class="hud" id="prompt"></div>
 <div class="hud" id="joy" aria-label="Levetta per camminare"><div id="joyK"></div></div>
 <button class="hud" id="bUse" type="button">Usa</button>
 <div class="hud" id="toast"></div>
+<div id="cine" aria-live="polite"><div class="bar top"></div><div class="bar bot"></div><div class="ttl"><p id="cineT"></p><p id="cineS"></p></div><p class="skip" id="cineK">Tocca o premi un tasto per saltare</p></div>
+<div id="fade"></div>
 <div id="ov"><div id="panel" role="dialog" aria-modal="true"></div></div>
 <div id="start"><div class="card">
 <h1>Neemia e le mura di Gerusalemme</h1>
