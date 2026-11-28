@@ -40,3 +40,13 @@ poi aprire http://localhost:8000.
 ## Pubblicazione
 
 Ogni modifica sul ramo `main` viene pubblicata automaticamente su GitHub Pages dal workflow in `.github/workflows/pages.yml`.
+
+## Suoni
+
+Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): nessun file audio.
+
+- Ambienti: cantiere (vento, martelli, scalpelli, voci lontane), palazzo di Susa (brusio e bracieri), notte (grilli e vento), città (vento, uccelli, voci). Bracieri, fuochi e cantieri hanno una posizione nello spazio.
+- Passi diversi su terra, pietrisco (macerie) e lastricato (pavimenti).
+- Corno di montone (shofar) per l'enigma del segnale (Ne 4:18-20).
+- Finale (Ne 12:27): coro senza parole, arpe, strumenti a corda e cembali. **Invenzione del gioco**: la musica dell'epoca non ci è nota; è una ricostruzione libera nel modo misolidio di re.
+- Pulsante «Audio: sì/no» in alto a destra; la scelta viene ricordata.

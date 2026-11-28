@@ -76,3 +76,5 @@ body.touch .kbdonly{display:none}
 #contRow{flex-wrap:wrap;gap:8px}
 @media(max-height:500px){#start{padding:12px}#start h1{font-size:30px}#start p{margin:6px 0}}
 @media (orientation:landscape){body.touch #inv{left:128px;bottom:24px;max-width:calc(100vw - 300px)}body.touch #inv span{font-size:12px;padding:3px 9px}body.touch #prompt{bottom:96px}}
+@media (max-width:620px){#tr{left:auto;max-width:calc(100vw - 28px);flex-wrap:wrap;justify-content:flex-end;gap:6px}#tr button{min-height:34px;padding:4px 9px;font-size:12px}}
+@media (max-width:620px){#tl{top:58px;max-width:calc(100vw - 28px)}}
