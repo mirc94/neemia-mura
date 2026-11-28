@@ -2,6 +2,11 @@ name: Scarica texture (Poly Haven)
 
 on:
   workflow_dispatch:
+    inputs:
+      list:
+        description: "Solo elenco HDRI"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -15,12 +20,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow numpy
-      - run: python tools/fetch_textures.py
+      - if: ${{ inputs.list }}
+        run: python tools/fetch_textures.py --list-hdris
+      - if: ${{ !inputs.list }}
+        run: python tools/fetch_textures.py
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: bash tools/optimize_models.sh
+      - if: ${{ !inputs.list }}
+        run: bash tools/optimize_models.sh
       - name: Commit
+        if: ${{ !inputs.list }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

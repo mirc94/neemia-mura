@@ -125,7 +125,16 @@ def list_models():
         print("MODEL", k, "|", ",".join(v.get("categories", [])), "|", ",".join(v.get("tags", []))[:120])
 
 
+def list_hdris():
+    data = json.loads(get("https://api.polyhaven.com/assets?t=hdris"))
+    for k, v in sorted(data.items()):
+        print("HDRI", k, "|", ",".join(v.get("categories", [])), "|", ",".join(v.get("tags", []))[:100])
+
+
 def main():
+    if "--list-hdris" in sys.argv:
+        list_hdris()
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     credits = []
     for name, pid in TEXTURES.items():
