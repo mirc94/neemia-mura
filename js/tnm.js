@@ -5,7 +5,7 @@
    - Togli i segni + e * dei rimandi e delle note.
    - Finché una voce è vuota, il gioco mostra un riassunto e il pulsante per leggere il versetto su jw.org.
    - Le voci di Ne 3:3 e Ne 2:20 servono anche agli enigmi: l'enigma 12 costruisce i pezzi dell'architrave
-     dalla prima frase di Ne 2:20.
+     dall'inizio di Ne 2:20.
    Prima di pubblicare il gioco con il testo incollato, verifica le condizioni d'uso di jw.org. */
 export const TNM={
  /* Neemia · riassunto: Neemia chiede notizie dei giudei rimasti e di Gerusalemme
@@ -50,12 +50,12 @@ export const TNM={
  /* Sanballat, Tobia e Ghesem · riassunto: si fanno beffe e chiedono se si stanno ribellando al re
     https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002019 */
  'Ne 2:19':``,
- /* Neemia, risposta agli oppositori (architrave e schermata finale) · riassunto: prima frase di Ne 2:20
+ /* Neemia, risposta agli oppositori (architrave e schermata finale) · riassunto: inizio di Ne 2:20
     https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002020 */
- 'Ne 2:20 (prima frase)':``,
+ 'Ne 2:20 (inizio)':`L’Iddio dei cieli è colui che ci concederà successo.`,
  /* Iscrizione sullo stipite della Porta dei Pesci · riassunto: i figli di Assenàa costruirono la Porta dei Pesci: intelaiatura, battenti, serrature e sbarre
     https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003003 */
- 'Ne 3:3':``,
+ 'Ne 3:3':`I figli di Assenàa costruirono la Porta dei Pesci; ne fecero l’intelaiatura e poi ne montarono i battenti, le serrature e le sbarre.`,
  /* Sanballat · riassunto: domande sprezzanti: cosa stanno facendo questi giudei deboli, riusciranno a finire, faranno rivivere le pietre bruciate?
     https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/4/#v16004002 */
  'Ne 4:2':``,

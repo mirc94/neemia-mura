@@ -60,8 +60,8 @@ Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): ne
 
 ## Citazioni bibliche, indizi e fonti
 
-- **Testo della Traduzione del Nuovo Mondo**: il gioco non contiene il testo biblico. I 29 passi citati sono elencati in `js/tnm.js`, ognuno con il link al versetto su jw.org: basta copiare il testo e incollarlo tra i due accenti gravi. Finché una voce è vuota, il riquadro blu mostra un riassunto dichiarato come tale e il pulsante «Leggi … su jw.org». Prima di pubblicare il gioco con il testo incollato, verifica le condizioni d'uso di jw.org.
-- L'enigma 12 costruisce i pezzi dell'architrave dalla prima frase di Ne 2:20 incollata in `js/tnm.js`.
+- **Testo della Traduzione del Nuovo Mondo**: il gioco non contiene il testo biblico. I 29 passi citati sono elencati in `js/tnm.js` (Ne 3:3 e l'inizio di Ne 2:20 sono già inseriti, verificati su jw.org, perché servono agli enigmi), ognuno con il link al versetto su jw.org: basta copiare il testo e incollarlo tra i due accenti gravi. Finché una voce è vuota, il riquadro blu mostra un riassunto dichiarato come tale e il pulsante «Leggi … su jw.org». Prima di pubblicare il gioco con il testo incollato, verifica le condizioni d'uso di jw.org.
+- L'enigma 12 costruisce i pezzi dell'architrave dall'inizio di Ne 2:20 in `js/tnm.js`.
 - **Riferimenti**: ogni riferimento come «Ne 2:11» nelle battute, negli indizi e negli enigmi diventa un link al versetto (TNM, edizione per lo studio) con il nome del libro per esteso.
 - **Indizi negli enigmi**: in ogni enigma c'è il pulsante «Mostra un indizio»; il terzo è la soluzione. Gli indizi sono gli stessi del Diario.
-- **Pubblicazioni**: elenco e link in `js/fonti.js`, visibili da «Fonti e pubblicazioni» (schermata iniziale e Diario), in «Approfondisci su jw.org» dentro ogni enigma e nella schermata finale. I link a wol.jw.org usano il numero del documento; per alcune voci di Perspicacia (indicate con «ricerca») il link apre la ricerca della voce.
+- **Pubblicazioni**: elenco e link in `js/fonti.js`, visibili da «Fonti e pubblicazioni» (schermata iniziale e Diario), in «Approfondisci su jw.org» dentro ogni enigma e nella schermata finale. Titoli e link a wol.jw.org sono stati controllati sulla Biblioteca online il 28/11/2026 (solo la Guida alle ricerche non si è aperta durante il controllo).

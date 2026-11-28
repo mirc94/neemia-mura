@@ -1,7 +1,8 @@
 /* ===== Fonti: riferimenti biblici e pubblicazioni di jw.org =====
    - I riferimenti come «Ne 2:11» diventano link al versetto nella Traduzione del Nuovo Mondo (edizione per lo studio) su jw.org.
    - Le pubblicazioni hanno il link alla Biblioteca online Watchtower (wol.jw.org). I numeri dei documenti sono gli stessi
-     in tutte le lingue; dove il numero non è noto il link apre la ricerca con il titolo della voce. */
+     in tutte le lingue; titoli e numeri sono stati controllati sulla Biblioteca online (28/11/2026).
+     Solo la Guida alle ricerche (1204405) non si è aperta durante il controllo. */
 
 export const BOOKS={Ne:['Neemia',16,'neemia'],De:['Deuteronomio',5,'deuteronomio'],Nu:['Numeri',4,'numeri']};
 export function verseUrl(b,ch,v){const B=BOOKS[b];return `https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/${B[2]}/${ch}/#v${B[1]}${String(ch).padStart(3,'0')}${String(v).padStart(3,'0')}`;}
@@ -9,31 +10,32 @@ export function verseUrl(b,ch,v){const B=BOOKS[b];return `https://www.jw.org/it/
 const WOL=id=>`https://wol.jw.org/it/wol/d/r6/lp-i/${id}`;
 const CERCA=q=>`https://wol.jw.org/it/wol/s/r6/lp-i?q=${encodeURIComponent(q)}`;
 export const PUB={
- neemia:  {t:'Perspicacia nello studio delle Scritture, voce «Neemia»',u:WOL(1200003212)},
- libro:   {t:'Perspicacia nello studio delle Scritture, voce «Neemia, libro di»',u:WOL(1200003213)},
- w06:     {t:'La Torre di Guardia, 1° febbraio 2006, «Punti notevoli del libro di Neemia»',u:WOL(2006082)},
- w86:     {t:'La Torre di Guardia, 15 febbraio 1986, «Punti notevoli della Bibbia: Neemia 1:1–13:31»',u:WOL(1986127)},
- si:      {t:'«Tutta la Scrittura è ispirata da Dio e utile», Libro biblico numero 16: Neemia',u:WOL(1101990077)},
- guida:   {t:'Guida per le ricerche dei Testimoni di Geova, Neemia',u:WOL(1204405)},
- coppiere:{t:'Perspicacia nello studio delle Scritture, voce «Coppiere»',u:WOL(1200001087)},
- w10:     {t:'La Torre di Guardia, 1° luglio 2010, «Lo sapevate?» (il coppiere del re)',u:WOL(2010485)},
- porta:   {t:'Perspicacia nello studio delle Scritture, voce «Porta»',u:WOL(1200001617)},
- casa:    {t:'Perspicacia nello studio delle Scritture, voce «Casa» (tetti piani con parapetto, De 22:8)',u:WOL(1200002095)},
- musica:  {t:'Perspicacia nello studio delle Scritture, voce «Musica»',u:WOL(1200003137)},
- corno:   {t:'Perspicacia nello studio delle Scritture, voce «Corno» (ricerca)',u:CERCA('Corno Perspicacia')},
- artaserse:{t:'Perspicacia nello studio delle Scritture, voce «Artaserse» (ricerca)',u:CERCA('Artaserse Perspicacia')},
- corona:  {t:'Perspicacia nello studio delle Scritture, voce «Corona» (ricerca)',u:CERCA('Corona Perspicacia')},
- sacerdote:{t:'Perspicacia nello studio delle Scritture, voce «Sacerdote» (ricerca)',u:CERCA('Sacerdote Perspicacia')},
- elul:    {t:'Perspicacia nello studio delle Scritture, voce «Elul» (ricerca)',u:CERCA('Elul Perspicacia')},
- chislev: {t:'Perspicacia nello studio delle Scritture, voce «Chislev» (ricerca)',u:CERCA('Chislev Perspicacia')}};
+ neemia:  {t:'Perspicacia nello studio delle Scritture, vol. 2, voce «Neemia»',u:WOL(1200003212)},
+ libro:   {t:'Perspicacia nello studio delle Scritture, vol. 2, voce «Neemia, Libro di»',u:WOL(1200003213)},
+ w06:     {t:'La Torre di Guardia, 1° febbraio 2006, pp. 8-11, «Punti notevoli del libro di Neemia»',u:WOL(2006082)},
+ w86:     {t:'La Torre di Guardia, 15 febbraio 1986, pp. 25-26, «La vera adorazione trionfa» (Neemia 1:1–13:31)',u:WOL(1986127)},
+ si:      {t:'«Tutta la Scrittura è ispirata da Dio e utile», pp. 88-91, «Libro biblico numero 16: Neemia»',u:WOL(1101990077)},
+ guida:   {t:'Guida alle ricerche per i Testimoni di Geova (edizione 2019), Neemia',u:WOL(1204405)},
+ coppiere:{t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Coppiere»',u:WOL(1200001087)},
+ w10:     {t:'La Torre di Guardia, 1° luglio 2010, p. 9, «Lo sapevate?» (il coppiere del re)',u:WOL(2010485)},
+ porta:   {t:'Perspicacia nello studio delle Scritture, vol. 2, voce «Porta» (anche la Porta dei Pesci)',u:WOL(1200001617)},
+ casa:    {t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Casa» (tetti piani con parapetto, De 22:8)',u:WOL(1200002095)},
+ musica:  {t:'Perspicacia nello studio delle Scritture, vol. 2, voce «Musica»',u:WOL(1200003137)},
+ corno:   {t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Corno»',u:WOL(1200002080)},
+ artaserse:{t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Artaserse»',u:WOL(1200000389)},
+ corona:  {t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Corona»',u:WOL(1200001078)},
+ sacerdote:{t:'Perspicacia nello studio delle Scritture, vol. 2, voce «Sacerdote»',u:WOL(1200003553)},
+ elul:    {t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Elul»',u:WOL(1200001343)},
+ chislev: {t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Chislev»',u:WOL(1200000960)},
+ calendario:{t:'Perspicacia nello studio delle Scritture, vol. 1, voce «Calendario»',u:WOL(1200000866)}};
 
 /* pubblicazioni da approfondire per ogni obiettivo del gioco */
 export const SRC={
- o1:['libro','chislev','w06'],o2:['coppiere','w10'],o2b:['coppiere','w10','w86'],o3:['neemia','artaserse'],o3b:['neemia'],
+ o1:['libro','chislev','calendario'],o2:['coppiere','w10'],o2b:['coppiere','w10','w86'],o3:['neemia','artaserse'],o3b:['neemia'],
  o4:['porta','neemia'],o5:['porta','w06'],o6:['porta'],o6b:['porta'],
  o7:['porta','w06'],o8:['w06','neemia'],o9:['corno','w06'],
  o10:['neemia','w06'],o11:['neemia','w06'],o11b:['sacerdote','neemia'],o11c:['porta'],
- o12:['porta','elul','libro'],finale:['musica','w06']};
+ o12:['porta','elul','calendario'],finale:['musica','w06']};
 /* fonti dell'ambientazione (case, abiti, strumenti) */
 export const AMBIENTE=['casa','corona','corno','musica'];
 export const GENERALI=['neemia','libro','w06','w86','si','guida'];
