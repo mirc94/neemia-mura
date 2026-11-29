@@ -1,0 +1,41 @@
+name: Voce del narratore
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "prove = solo campioni; tutto = tutte le battute del narratore"
+        type: choice
+        options: [prove, tutto]
+        default: prove
+      voce:
+        description: "voce per «tutto» (es. kokoro:im_nicola:0.92)"
+        type: string
+        default: "kokoro:im_nicola:0.92"
+
+permissions:
+  contents: write
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch kokoro soundfile numpy piper-tts coqui-tts
+      - if: ${{ inputs.modo == 'prove' }}
+        run: python tools/voice_samples.py
+      - if: ${{ inputs.modo == 'tutto' }}
+        run: python tools/voice_build.py "${{ inputs.voce }}"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add assets/voice
+          if git diff --cached --quiet; then echo "Nessuna modifica"; exit 0; fi
+          git commit -m "Voce del narratore: ${{ inputs.modo }}"
+          git pull --rebase && git push
