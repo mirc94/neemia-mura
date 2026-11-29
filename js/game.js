@@ -143,7 +143,9 @@ function briefing(key,then){const b=BRIEF[key];if(!b){then&&then();return;}const
   <h3>Comandi</h3><p class="small">${touch?'Muoviti con il joystick in basso a destra; trascina con un altro dito per guardarti intorno; tocca «Usa» per parlare o esaminare.':'Muoviti con W A S D o le frecce, guarda con il mouse, tieni premuto Maiusc per correre. Premi E per parlare o esaminare, J per il Diario, M per la mappa.'}</p>`:''}
   ${b.nota?`<p class="small">${esc(b.nota)}</p>`:''}
   <div class="row"><button id="nx">${then?'Inizia':'Chiudi'}</button></div>`);
- speak({who:'Narratore',t:ACTS[key]+'. '+b.dove+' '+b.cosa});$('#nx').onclick=()=>{closePanel();then&&then();};}
+ speak({who:'Narratore',t:briefSpeech(key),brief:true});$('#nx').onclick=()=>{closePanel();then&&then();};}
+/* testo letto dalla voce del narratore nell'introduzione (lo stesso usato da tools/voice_lines.mjs per generare i file audio) */
+function briefSpeech(key){const b=BRIEF[key];return ACTS[key]+'. '+(b.prima?'Finora. '+b.prima+' ':'')+b.dove+' '+b.cosa+' '+b.passi.map(([k,t])=>k+'. '+t).join(' ');}
 const curKey=()=>S.zone==='D'&&S.f.act4?'D2':S.zone;
 
 /* ---------- regia: dissolvenze e inquadrature d'apertura ---------- */
@@ -207,7 +209,7 @@ function voiceKey(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeA
 function stopVox(){SND.stopClip();}
 function playVox(text){if(!VOX.idx||!SND.isEnabled())return false;const k=voiceKey(spoken(text));if(!VOX.idx[k])return false;
  SND.duck(true);SND.playClip('assets/voice/narratore/'+k+'.mp3',()=>SND.duck(false)).then(ok=>{if(!ok){SND.duck(false);speakTTS({who:'Narratore',t:text});}});return true;}
-function speak(l){if(!VO.on||!l||!l.t)return;stopVox();const nar0=!l.who||l.who==='Narratore';if(nar0&&!(l.tnm&&tnmText(l.tnm))){if(VO.ok)try{speechSynthesis.cancel();}catch(e){}if(playVox(l.t))return;}speakTTS(l);}
+function speak(l){if(!VO.on||!l||!l.t||!l.brief)return;stopVox();const nar0=!l.who||l.who==='Narratore';if(nar0&&!(l.tnm&&tnmText(l.tnm))){if(VO.ok)try{speechSynthesis.cancel();}catch(e){}if(playVox(l.t))return;}speakTTS(l);}
 function speakTTS(l){if(!VO.ok)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken(l.tnm&&tnmText(l.tnm)?tnmText(l.tnm):l.t));u.lang='it-IT';
   const nar=!l.who||l.who==='Narratore';let h=0;for(const ch of String(l.who||''))h=(h*31+ch.charCodeAt(0))>>>0;
   u.voice=(nar?VO.nar:(VO.alt||VO.nar))||null;u.rate=nar?.96:1.02;u.pitch=nar?1:(VO.alt?[.95,1,1.05][h%3]:[.8,.88,1.12][h%3]);
