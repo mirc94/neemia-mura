@@ -59,6 +59,44 @@ const OBJ={
 };
 const ACTS={A:"Atto I · Fortezza di Susa · giorno",C:"Atto II · Mura sud · notte",D:"Atto III · Cantiere nord · giorno",E:"Atto IV · Residenza e tempio · giorno",D2:"Enigma 12 · Porta dei Pesci · tramonto"};
 
+/* ---------- modalità Facile: freccia verso l'enigma successivo ----------
+   Per ogni obiettivo, i passi in ordine: il primo non ancora fatto è la meta.
+   n = nome del punto di interazione; p = posizione fissa; d = condizione «fatto». */
+let MODE='studioso';try{MODE=localStorage.getItem('neemiaMode')==='facile'?'facile':'studioso';}catch(e){}
+const used=k=>!!S.f['u_'+k];
+const GUIDE={
+ o1:[{n:'Parla con Neemia',d:()=>S.f.h0},{n:'Parla con Hanàni',d:()=>S.f.h1},{n:'Parla con Uomo di Giuda',d:()=>S.f.h2},{n:'Parla con Altro uomo di Giuda',d:()=>S.f.h3},{n:'Usa la ruota del calendario'}],
+ o2:[{n:'Leggi il registro di cantina',d:()=>used('Leggi il registro di cantina')},{p:[-13.5,8.2],l:'Esamina le anfore della cantina'}],
+ o2b:[{n:'Parla con Re Artasèrse'}],
+ o3:[{n:'Parla con Re Artasèrse',d:()=>S.f.k2},{n:'Leggi le bozze delle lettere'}],
+ o3b:[{p:[21,5],l:'Uscita verso Gerusalemme'}],
+ o4:[{n:'Esamina le travi bruciate'}],
+ o5:[1,2,3,4].map(i=>({n:'Esamina il punto '+i,d:()=>S.f['p'+i]})).concat([{n:'Completa la mappa delle brecce'}]),
+ o6:[{n:'Esamina le macerie'}],
+ o6b:[{p:[40,0],l:'Valle del Chidron'}],
+ o7:[{n:'Esamina il plastico delle mura'}],
+ o8:[{n:'Esamina il tratto aperto'}],
+ o9:[{n:'Parla con Neemia',d:()=>S.f.e9a},{n:'Parla con Primo messaggero',d:()=>S.f.mP},{n:'Parla con Secondo messaggero',d:()=>S.f.mS},{n:'Parla con Terzo messaggero',d:()=>S.f.mT},{n:'Parla con Suonatore di corno'}],
+ o10:[{n:'Esamina le lettere'}],o11:[{n:'Parla con Semaia'}],o11b:[{n:'Ingresso del cortile interno e del tempio'}],o11c:[{n:'Apri la cassa'}],o12:[{n:'Monta la porta dei Pesci'}]};
+function guideTarget(){const steps=GUIDE[S.obj];if(!steps)return null;
+ for(const st of steps){if(st.d&&st.d())continue;if(st.p)return{x:st.p[0],z:st.p[1],l:st.l};const o=inter.find(o=>o.name===st.n);if(o)return{x:o.x,z:o.z,l:st.n};}return null;}
+const guideMark=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:0xffc24a,fog:false,transparent:true,opacity:.92,depthTest:false});
+ const c=new THREE.Mesh(new THREE.ConeGeometry(.26,.5,4),m);c.rotation.x=Math.PI;c.userData.noAO=true;c.renderOrder=10;guideMark.add(c);
+ const r=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,6,28),m);r.rotation.x=Math.PI/2;r.position.y=-.55;r.userData.noAO=true;r.renderOrder=10;guideMark.add(r);}
+guideMark.visible=false;
+let guideT=0;
+function guideTick(dt){guideT+=dt;const show=MODE==='facile'&&S.started&&!CINE&&S.zone;const tg=show?guideTarget():null;const box=$('#guide');
+ if(!guideMark.parent)scene.add(guideMark);
+ if(!tg){guideMark.visible=false;if(!box.hidden)box.hidden=true;return;}
+ const dx=tg.x-P.x,dz=tg.z-P.z,d=Math.hypot(dx,dz);
+ guideMark.visible=d>1.2;guideMark.position.set(tg.x,2.45+Math.sin(guideT*2.6)*.12,tg.z);guideMark.rotation.y+=dt*1.6;guideMark.scale.setScalar(Math.min(3,Math.max(1,d/7)));
+ const a=Math.atan2(-dx,-dz);let rel=a-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));
+ box.hidden=S.ui;box.querySelector('svg').style.transform=`rotate(${(-rel*180/Math.PI).toFixed(1)}deg)`;
+ const txt=d<2?tg.l+' · sei arrivato':tg.l+' · '+Math.round(d)+' m';if($('#guideT').textContent!==txt)$('#guideT').textContent=txt;}
+function setMode(m){MODE=m==='facile'?'facile':'studioso';try{localStorage.setItem('neemiaMode',MODE);}catch(e){}
+ document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.mode===MODE)));
+ const b=document.getElementById('bMode');if(b)b.textContent='Modalità: '+(MODE==='facile'?'Facile':'Studioso');}
+
 /* ---------- introduzioni agli atti ---------- */
 const BRIEF={
  A:{dove:'Susa, la fortezza del re Artasèrse di Persia. È il mese di chislèv, nel 20° anno del re (Ne 1:1). Tu sei uno scriba al servizio di Neemia, il coppiere del re (Ne 1:11).',
@@ -101,7 +139,7 @@ function briefing(key,then){const b=BRIEF[key];if(!b){then&&then();return;}const
   <h3>Dove ti trovi</h3><p>${esc(b.dove)}</p><h3>Che cosa devi fare</h3><p>${esc(b.cosa)}</p>
   <ol class="passi">${b.passi.map(([k,t])=>`<li><b>${esc(k)}</b> · ${esc(t)}</li>`).join('')}</ol>
   ${b.giro?`<h3>Come si svolge l'avventura</h3><ol class="passi giro">${b.giro.map(([k,t])=>`<li><b>${esc(k)}</b> · ${esc(t)}</li>`).join('')}</ol>
-  <p class="small">In tutto ci sono 12 enigmi. Gli oggetti raccolti finiscono nella barra in basso. Se sei bloccato, dentro ogni enigma e nel Diario trovi gli indizi. La partita si salva da sola.</p>
+  <p class="small">In tutto ci sono 12 enigmi. Gli oggetti raccolti finiscono nella barra in basso. Se sei bloccato, dentro ogni enigma e nel Diario trovi gli indizi. La partita si salva da sola.${MODE==='facile'?' In modalità Facile segui la freccia dorata in alto e il segno dorato sopra la meta.':''}</p>
   <h3>Comandi</h3><p class="small">${touch?'Muoviti con il joystick in basso a destra; trascina con un altro dito per guardarti intorno; tocca «Usa» per parlare o esaminare.':'Muoviti con W A S D o le frecce, guarda con il mouse, tieni premuto Maiusc per correre. Premi E per parlare o esaminare, J per il Diario, M per la mappa.'}</p>`:''}
   ${b.nota?`<p class="small">${esc(b.nota)}</p>`:''}
   <div class="row"><button id="nx">${then?'Inizia':'Chiudi'}</button></div>`);
@@ -323,12 +361,12 @@ function hit(x,z){const r=.38;for(const c of cols)if(x+r>c.x0&&x-r<c.x1&&z+r>c.z
  document.getElementById('bUse').addEventListener('pointerdown',e=>{e.preventDefault();lastTouch=performance.now();interact();});
  if(TOUCH){$('#bDiary').textContent='Diario';$('#bMap').textContent='Mappa';}}
 let near=null;
-function interact(){if(near&&!S.ui)near.fn();}
+function interact(){if(near&&!S.ui){S.f['u_'+near.name]=1;near.fn();}}
 /* superficie sotto i piedi: lastricato (pavimenti), pietrisco (macerie), altrimenti terra */
 function surfaceAt(x,z){for(const f of FLOORS)if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3])return f[4]==='pavement'||f[4]==='column'?'lastricato':f[4]==='rubble'?'pietra':'lastricato';for(const r of RUBBLE)if(Math.hypot(x-r[0],(z-r[1])/.7)<r[2])return 'pietra';return 'terra';}
 function update(dt){if(DUSK)dusk(dt);if(!S.ui&&S.started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(J.on){f=Math.max(-1,Math.min(1,f-J.y));s=Math.max(-1,Math.min(1,s+J.x));}if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight||J.m>.94?4.6:2.8)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;const ox=P.x,oz=P.z;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;const run=sp>3.6*dt;STEPD+=Math.hypot(P.x-ox,P.z-oz);if(STEPD>(run?1.9:1.45)){STEPD=0;SND.step(surfaceAt(P.x,P.z),run);}
  for(const t of triggers)if(t.test(P.x,P.z)&&!t.busy){t.busy=true;t.fn(()=>{t.busy=false;});}}
- SND.listener(P.x,P.z,P.yaw);if(CINE)cineCam(dt);else{cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);}lantern.position.set(P.x-Math.sin(P.yaw)*.4+Math.cos(P.yaw)*.25,1.85,P.z-Math.cos(P.yaw)*.4-Math.sin(P.yaw)*.25);sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,DUSK?.035:.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
+ SND.listener(P.x,P.z,P.yaw);guideTick(dt);if(CINE)cineCam(dt);else{cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);}lantern.position.set(P.x-Math.sin(P.yaw)*.4+Math.cos(P.yaw)*.25,1.85,P.z-Math.cos(P.yaw)*.4-Math.sin(P.yaw)*.25);sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,DUSK?.035:.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
  near=null;let best=2.7;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const o of inter){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(d<1.1||(dx*fx+dz*fz)/d>.35)){best=d;near=o;}}
  const pr=$('#prompt');if(near&&!S.ui){pr.innerHTML=`<b>${TOUCH?'Usa':'E'}</b> · ${esc(near.name)}`;pr.style.display='block';}else pr.style.display='none';document.body.classList.toggle('near',!!(near&&!S.ui));}
 let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;animAtmo(dt,tt);flick.forEach((f,i)=>{f.l.intensity=f.b*(.86+.1*Math.sin(tt*11+i*1.7)+.06*Math.sin(tt*23+i));});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(Q==='bassa')R.render(scene,cam);else composer.render(dt);drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
@@ -1098,5 +1136,6 @@ function continueGame(sv){if(!MODELS_OK){document.body.style.cursor='progress';M
  $('#contInfo').textContent=`${act} · enigmi risolti: ${n} di 12 · salvata il ${d.toLocaleDateString('it-IT')} alle ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
  $('#contRow').style.display='';$('#bCont').onclick=()=>continueGame(sv);
  $('#bReset').onclick=()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}$('#contRow').style.display='none';};}}
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('#bMode').onclick=()=>{setMode(MODE==='facile'?'studioso':'facile');toast(MODE==='facile'?'Modalità Facile: segui la freccia dorata.':'Modalità Studioso: niente freccia, esplori da solo.');};setMode(MODE);
 $('#bFonti').onclick=fontiPanel;$('#bStart').onclick=()=>begin(1);document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>begin(+b.dataset.a));
 }

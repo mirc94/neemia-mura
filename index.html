@@ -14,7 +14,8 @@
 <canvas id="c"></canvas>
 <div id="labels"></div><div class="hud" id="cross"></div>
 <div class="hud" id="tl"><div class="act" id="act"></div><div class="obj" id="obj"></div></div>
-<div class="hud" id="tr"><button id="bDiary">Diario (J)</button><button id="bMap">Mappa (M)</button><button id="bOpt" aria-expanded="false">Opzioni</button><div id="optMenu" hidden><button id="bQ">Grafica: alta</button><button id="bAu">Audio: sì</button><button id="bVo">Voce: sì</button></div></div>
+<div class="hud" id="guide" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L33 31 L20 24 L7 31 Z"/></svg><span id="guideT"></span></div>
+<div class="hud" id="tr"><button id="bDiary">Diario (J)</button><button id="bMap">Mappa (M)</button><button id="bOpt" aria-expanded="false">Opzioni</button><div id="optMenu" hidden><button id="bQ">Grafica: alta</button><button id="bAu">Audio: sì</button><button id="bMode">Modalità: Studioso</button><button id="bVo">Voce: sì</button></div></div>
 <div class="hud" id="inv"></div>
 <div class="hud" id="prompt"></div>
 <div class="hud" id="joy" aria-label="Levetta per camminare"><div id="joyK"></div></div>
@@ -28,6 +29,9 @@
 <p>Prima versione di prova dell'escape room. Sei uno scriba al servizio di Neemia: quattro atti, cinque zone, dodici enigmi. I riquadri blu citano la Traduzione del Nuovo Mondo: ogni riferimento biblico è un link al versetto su jw.org.</p>
 <p class="touchonly">Su telefono e tablet: con la levetta in basso a destra cammini (spinta fino in fondo corri); con un altro dito, trascinando sulla scena, giri il personaggio e guardi intorno. Il pulsante <b>Usa</b> in basso a sinistra, o un tocco breve sulla scena, serve per interagire. Meglio tenere il telefono in orizzontale.</p>
 <p class="kbdonly"><kbd>W A S D</kbd> o frecce per muoverti, mouse per guardarti intorno (clic sulla scena; se il mouse non si blocca, trascina), <kbd>E</kbd> per interagire, <kbd>J</kbd> diario e aiuti, <kbd>M</kbd> mappa, <kbd>Maiusc</kbd> per correre. Prototipo pensato per computer con tastiera.</p>
+<div class="modes" role="radiogroup" aria-label="Modalità di gioco"><p class="who">Modalità di gioco</p>
+<button type="button" class="mode" data-mode="facile" role="radio" aria-checked="false"><b>Facile</b><span>Una freccia ti indica sempre dove andare per l'enigma successivo.</span></button>
+<button type="button" class="mode" data-mode="studioso" role="radio" aria-checked="true"><b>Studioso</b><span>Esplori da solo, con indizi a richiesta nel Diario e negli enigmi.</span></button></div>
 <div class="row" id="contRow" style="display:none"><button id="bCont" type="button">Continua la partita</button><button class="sec" id="bReset" type="button">Cancella il salvataggio</button><p class="small" id="contInfo" style="flex-basis:100%;margin:4px 0 0"></p></div>
 <div class="row"><button id="bStart">Inizia dall'Atto I</button><button class="sec" id="bFonti" type="button">Fonti e pubblicazioni</button></div>
 <p class="small" style="margin-top:18px">Per provare un punto preciso:</p>

@@ -70,3 +70,9 @@ Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): ne
 
 - All'inizio di ogni atto, dopo l'inquadratura d'apertura, una scheda spiega **dove ti trovi**, **che cosa devi fare** e gli **enigmi dell'atto** in ordine, con i riferimenti biblici. Nell'Atto I c'è anche il percorso dell'intera avventura e i comandi. Dagli atti successivi la scheda ricorda cosa è successo finora. Si può rileggere dal Diario («Introduzione dell'atto»).
 - Il personaggio cammina più piano: 2,8 m/s (prima 4,2) e corre a 4,6 m/s (prima 7).
+
+## Modalità Facile e Studioso
+
+- Si sceglie nella schermata iniziale e si cambia quando vuoi da «Opzioni → Modalità». La scelta viene ricordata.
+- **Studioso**: il gioco com'era, senza aiuti visivi; gli indizi restano a richiesta nel Diario e dentro gli enigmi.
+- **Facile**: una freccia dorata in alto indica la direzione e la distanza della meta successiva, con una scritta che dice cosa fare (per esempio «Parla con Hanàni · 12 m»); sopra la meta gira un segno dorato visibile anche attraverso i muri. La freccia porta al punto dell'enigma, non ne rivela la soluzione. Le mete di ogni obiettivo sono in `GUIDE` dentro `js/game.js`.
