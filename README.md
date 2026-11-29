@@ -65,3 +65,8 @@ Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): ne
 - **Riferimenti**: ogni riferimento come «Ne 2:11» nelle battute, negli indizi e negli enigmi diventa un link al versetto (TNM, edizione per lo studio) con il nome del libro per esteso.
 - **Indizi negli enigmi**: in ogni enigma c'è il pulsante «Mostra un indizio»; il terzo è la soluzione. Gli indizi sono gli stessi del Diario.
 - **Pubblicazioni**: elenco e link in `js/fonti.js`, visibili da «Fonti e pubblicazioni» (schermata iniziale e Diario), in «Approfondisci su jw.org» dentro ogni enigma e nella schermata finale. Titoli e link a wol.jw.org sono stati controllati sulla Biblioteca online il 28/11/2026 (solo la Guida alle ricerche non si è aperta durante il controllo).
+
+## Introduzioni agli atti e velocità
+
+- All'inizio di ogni atto, dopo l'inquadratura d'apertura, una scheda spiega **dove ti trovi**, **che cosa devi fare** e gli **enigmi dell'atto** in ordine, con i riferimenti biblici. Nell'Atto I c'è anche il percorso dell'intera avventura e i comandi. Dagli atti successivi la scheda ricorda cosa è successo finora. Si può rileggere dal Diario («Introduzione dell'atto»).
+- Il personaggio cammina più piano: 2,8 m/s (prima 4,2) e corre a 4,6 m/s (prima 7).

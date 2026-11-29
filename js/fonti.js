@@ -45,13 +45,18 @@ export function pubLink(k){const p=PUB[k];return p?`<a href="${p.u}" target="_bl
 export function pubList(keys){return `<ul class="fonti">${keys.filter(k=>PUB[k]).map(k=>`<li>${pubLink(k)}</li>`).join('')}</ul>`;}
 
 /* trasforma nel testo di un elemento i riferimenti biblici (Ne 1:3; 2:4-5, 8) in link con il nome del libro per esteso */
-const RX=/\b(Ne|De|Nu) (\d+):(\d+)((?:[-–]\d+)?(?:(?:; ?|, ?)(?:\d+:)?\d+(?:[-–]\d+)?)*)/g;
+const SEG=String.raw`\d+(?::\d+)?(?:[-–]\d+(?::\d+)?)?`;
+const RX=new RegExp(String.raw`\b(Ne|De|Nu) (${SEG}(?:[;,] ?${SEG})*)`,'g');
+function chapUrl(b,ch){const B=BOOKS[b];return `https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/${B[2]}/${ch}/`;}
 function refNodes(text){const out=[];let last=0,m;RX.lastIndex=0;
  while((m=RX.exec(text))){if(m.index>last)out.push(document.createTextNode(text.slice(last,m.index)));
-  const b=m[1],full=BOOKS[b][0];let ch=+m[2];const parts=(m[2]+':'+m[3]+m[4]).split(/([;,] ?)/);
-  parts.forEach((seg,i)=>{if(i%2){out.push(document.createTextNode(seg));return;}const mm=seg.match(/^(?:(\d+):)?(\d+)/);if(!mm){out.push(document.createTextNode(seg));return;}
-   if(mm[1])ch=+mm[1];const a=document.createElement('a');a.href=verseUrl(b,ch,+mm[2]);a.target='_blank';a.rel='noopener';a.className='ref-link';
-   a.textContent=(i===0?full+' ':'')+seg;a.title='Leggi '+full+' '+(mm[1]?seg:ch+':'+seg)+' su jw.org';out.push(a);});
+  const b=m[1],full=BOOKS[b][0];let ch=null,hasVerse=false;const parts=m[2].split(/([;,] ?)/);
+  parts.forEach((seg,i)=>{if(i%2){out.push(document.createTextNode(seg));return;}
+   const mm=seg.match(/^(\d+)(?::(\d+))?/);let url,lab;
+   if(mm[2]){ch=+mm[1];hasVerse=true;url=verseUrl(b,ch,+mm[2]);lab=seg;}
+   else if(hasVerse&&parts[i-1]&&parts[i-1].startsWith(',')){url=verseUrl(b,ch,+mm[1]);lab=seg;}   // «2:4, 8» → versetto 8 dello stesso capitolo
+   else{ch=+mm[1];hasVerse=false;url=chapUrl(b,ch);lab=seg;}
+   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.className='ref-link';a.textContent=(i===0?full+' ':'')+lab;a.title='Leggi su jw.org';out.push(a);});
   last=RX.lastIndex;}
  if(last<text.length)out.push(document.createTextNode(text.slice(last)));return out;}
 export function linkRefs(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('a,button,select,option,label,script,style'))return NodeFilter.FILTER_REJECT;RX.lastIndex=0;return RX.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});

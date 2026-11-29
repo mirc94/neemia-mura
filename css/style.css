@@ -107,3 +107,4 @@ a.ref-link{white-space:nowrap}
 .srcbox{margin-top:10px;font-size:14px}.srcbox summary{cursor:pointer;color:var(--gold);font-weight:700}
 .fonti{margin:6px 0 0;padding-left:18px}.fonti li{margin:4px 0}
 #panel h3{margin:14px 0 4px;font:700 16px "Alegreya Sans";color:var(--gold)}
+.passi{margin:6px 0 10px;padding-left:20px}.passi li{margin:5px 0;line-height:1.4}.passi b{color:var(--gold)}

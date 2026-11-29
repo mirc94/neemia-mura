@@ -59,6 +59,55 @@ const OBJ={
 };
 const ACTS={A:"Atto I · Fortezza di Susa · giorno",C:"Atto II · Mura sud · notte",D:"Atto III · Cantiere nord · giorno",E:"Atto IV · Residenza e tempio · giorno",D2:"Enigma 12 · Porta dei Pesci · tramonto"};
 
+/* ---------- introduzioni agli atti ---------- */
+const BRIEF={
+ A:{dove:'Susa, la fortezza del re Artasèrse di Persia. È il mese di chislèv, nel 20° anno del re (Ne 1:1). Tu sei uno scriba al servizio di Neemia, il coppiere del re (Ne 1:11).',
+  cosa:'Sono arrivati uomini da Giuda con notizie di Gerusalemme. Aiuta Neemia a preparare il momento in cui parlerà al re.',
+  passi:[['Enigma 1','Ascolta Neemia, Hanàni e gli uomini di Giuda, poi segna la data sulla ruota del calendario.'],
+   ['Enigma 2','Mesi dopo, nel mese di nisan (Ne 2:1): trova in cantina l\'anfora sicura e porta il vino al re.'],
+   ['Enigma 3','Ascolta la richiesta di Neemia al re e scegli in cancelleria le lettere giuste (Ne 2:7-8).'],
+   ['Partenza','Esci dalla porta del cortile: si parte per Gerusalemme.']],
+  giro:[['Atto I','Susa: la notizia e il permesso del re (Ne 1:1–2:8)'],['Atto II','Gerusalemme di notte: l\'ispezione segreta delle mura (Ne 2:11-20)'],
+   ['Atto III','Il cantiere: la costruzione e la difesa delle mura (Ne 3–4)'],['Atto IV','La residenza e il tempio: le trappole contro Neemia (Ne 5–6)'],
+   ['Finale','La Porta dei Pesci e l\'inaugurazione delle mura (Ne 6:15; 7:1; 12:27-43)']]},
+ C:{dove:'Gerusalemme, lungo le mura a sud, di notte. Neemia è arrivato con le lettere del re e dopo tre giorni esce con pochi uomini, senza dire a nessuno cosa vuole fare (Ne 2:11-12).',
+  cosa:'Accompagna Neemia nell\'ispezione segreta e scopri in che stato sono le mura e le porte.',
+  passi:[['Enigma 4','Alla Porta della Valle sposta le travi bruciate nell\'ordine giusto ed esci senza farti scoprire (Ne 2:13).'],
+   ['Enigma 5','Con la lanterna esamina i quattro punti segnati e completa la mappa delle brecce.'],
+   ['Enigma 6','Vicino alla Piscina del Re le macerie bloccano il passaggio (Ne 2:14): apri un varco oppure prosegui a piedi.'],
+   ['Ritorno','Risali la valle verso est e rientra in città (Ne 2:15).']],
+  prima:'Nell\'Atto I il re ha concesso a Neemia il permesso e le lettere per il viaggio.'},
+ D:{dove:'Gerusalemme, il cantiere a nord, di giorno. Ogni famiglia costruisce il suo tratto di mura e le sue porte (Ne 3).',
+  cosa:'Aiuta a organizzare il lavoro e a difendere il cantiere dagli oppositori.',
+  passi:[['Enigma 7','Nella tenda dei capomastri metti ogni gettone sulla porta giusta: gli indizi sono sui cartelli del cantiere.'],
+   ['Enigma 8','Vicino alla Torre di Ananèl completa il tratto aperto senza lasciare vuoti.'],
+   ['Enigma 9','Gli oppositori minacciano di attaccare (Ne 4:8): parla con Neemia, ascolta i messaggeri e suona il segnale del corno (Ne 4:20).']],
+  prima:'Nell\'Atto II Neemia ha visto le mura in rovina e ha detto: «Mettiamoci a ricostruire» (Ne 2:17-18).'},
+ E:{dove:'Gerusalemme, la residenza del governatore e il tempio, di giorno. Le mura sono quasi finite (Ne 6:1).',
+  cosa:'Gli oppositori non riescono a fermare il lavoro e provano a colpire Neemia. Aiutalo a riconoscere le trappole.',
+  passi:[['Enigma 10','Nello studio di Neemia esamina gli inviti arrivati da Ono (Ne 6:2-4).'],
+   ['Enigma 11','Va\' a casa di Semaia, poi all\'ingresso del cortile dei sacerdoti decidi chi può entrare nel tempio (Ne 6:10-13).'],
+   ['Ultima parte','Prendi le sbarre alla Porta Orientale: servono per montare l\'ultima porta.']],
+  prima:'Nell\'Atto III il popolo ha continuato a costruire, metà con le armi e metà al lavoro (Ne 4:16).'},
+ D2:{dove:'Gerusalemme, la Porta dei Pesci, verso sera. Il sole sta scendendo a ovest.',
+  cosa:'Hai tutte e quattro le parti della porta. Montala, segna la data in cui le mura sono finite e completa l\'architrave.',
+  passi:[['Enigma 12','Monta intelaiatura, battenti, serrature e sbarre nell\'ordine di Ne 3:3, segna la data di Ne 6:15 e componi l\'inizio di Ne 2:20 sull\'architrave.'],
+   ['Inaugurazione','Quando la porta è montata comincia l\'inaugurazione delle mura, con canti e strumenti (Ne 12:27).']],
+  prima:'Nell\'Atto IV Neemia non è caduto nelle trappole dei suoi oppositori (Ne 6:13).',
+  nota:'Il tramonto è un\'invenzione del gioco: il sole si ferma sull\'orizzonte finché la porta non è montata.'}};
+function briefing(key,then){const b=BRIEF[key];if(!b){then&&then();return;}const touch=document.body.classList.contains('touch');
+ openPanel(`<p class="who">Introduzione</p><h2>${esc(ACTS[key])}</h2>
+  ${b.prima?`<p class="small"><b>Finora</b> · ${esc(b.prima)}</p>`:''}
+  <h3>Dove ti trovi</h3><p>${esc(b.dove)}</p><h3>Che cosa devi fare</h3><p>${esc(b.cosa)}</p>
+  <ol class="passi">${b.passi.map(([k,t])=>`<li><b>${esc(k)}</b> · ${esc(t)}</li>`).join('')}</ol>
+  ${b.giro?`<h3>Come si svolge l'avventura</h3><ol class="passi giro">${b.giro.map(([k,t])=>`<li><b>${esc(k)}</b> · ${esc(t)}</li>`).join('')}</ol>
+  <p class="small">In tutto ci sono 12 enigmi. Gli oggetti raccolti finiscono nella barra in basso. Se sei bloccato, dentro ogni enigma e nel Diario trovi gli indizi. La partita si salva da sola.</p>
+  <h3>Comandi</h3><p class="small">${touch?'Muoviti con il joystick in basso a destra; trascina con un altro dito per guardarti intorno; tocca «Usa» per parlare o esaminare.':'Muoviti con W A S D o le frecce, guarda con il mouse, tieni premuto Maiusc per correre. Premi E per parlare o esaminare, J per il Diario, M per la mappa.'}</p>`:''}
+  ${b.nota?`<p class="small">${esc(b.nota)}</p>`:''}
+  <div class="row"><button id="nx">${then?'Inizia':'Chiudi'}</button></div>`);
+ speak({who:'Narratore',t:ACTS[key]+'. '+b.dove+' '+b.cosa});$('#nx').onclick=()=>{closePanel();then&&then();};}
+const curKey=()=>S.zone==='D'&&S.f.act4?'D2':S.zone;
+
 /* ---------- regia: dissolvenze e inquadrature d'apertura ---------- */
 const NOCINE=new URLSearchParams(location.search).has('nocine');
 let CINE=null,DUSK=null;
@@ -152,7 +201,7 @@ function choose(intro,opts){setTimeout(()=>speak(intro),0);openPanel(`${intro?re
 function card(title,lines,done){openPanel(`<h2>${esc(title)}</h2>${lines.map(l=>`<p class="line" style="font-size:17px;margin:8px 0">${esc(l.t)}</p>${l.ref?`<p class="ref" style="margin-top:0">${esc(l.ref)}</p>`:''}`).join('')}<div class="row"><button id="nx">Continua</button></div>`);speak({who:'Narratore',t:title+'. '+lines.map(l=>l.t).join(' ')});$('#nx').onclick=()=>{closePanel();done&&done();};}
 function setObj(k){S.obj=k;S.hl=0;$('#obj').textContent=OBJ[k]?OBJ[k].t:k;}
 function addInv(n){if(!S.inv.includes(n))S.inv.push(n);$('#inv').innerHTML=S.inv.map(i=>`<span>${esc(i)}</span>`).join('');}
-function diary(){const o=OBJ[S.obj];const hs=o?o.h.slice(0,S.hl):[];openPanel(`<h2>Diario dello scriba</h2><p class="who">Obiettivo</p><p class="line" style="font-size:17px">${esc(o?o.t:'')}</p>${hs.map((h,i)=>`<p class="who" style="margin-top:12px">Aiuto ${i+1}</p><p style="margin:0">${esc(h)}</p>`).join('')}${srcBlock(S.obj)}<p class="who" style="margin-top:14px">Oggetti</p><p style="margin:0">${S.inv.length?esc(S.inv.join(' · ')):'Nessuno'}</p><div class="row"><button id="hint" ${!o||S.hl>=3?'disabled':''}>Mostra un aiuto (${o?3-S.hl:0} rimasti)</button><button class="sec" id="fonti">Fonti e pubblicazioni</button><button class="sec" id="cl">Chiudi</button></div>`);$('#cl').onclick=closePanel;$('#fonti').onclick=fontiPanel;$('#hint').onclick=()=>{S.hl++;diary();};}
+function diary(){const o=OBJ[S.obj];const hs=o?o.h.slice(0,S.hl):[];openPanel(`<h2>Diario dello scriba</h2><p class="who">Obiettivo</p><p class="line" style="font-size:17px">${esc(o?o.t:'')}</p>${hs.map((h,i)=>`<p class="who" style="margin-top:12px">Aiuto ${i+1}</p><p style="margin:0">${esc(h)}</p>`).join('')}${srcBlock(S.obj)}<p class="who" style="margin-top:14px">Oggetti</p><p style="margin:0">${S.inv.length?esc(S.inv.join(' · ')):'Nessuno'}</p><div class="row"><button id="hint" ${!o||S.hl>=3?'disabled':''}>Mostra un aiuto (${o?3-S.hl:0} rimasti)</button><button class="sec" id="brief">Introduzione dell'atto</button><button class="sec" id="fonti">Fonti e pubblicazioni</button><button class="sec" id="cl">Chiudi</button></div>`);$('#cl').onclick=closePanel;$('#fonti').onclick=fontiPanel;$('#brief').onclick=()=>briefing(curKey(),null);$('#hint').onclick=()=>{S.hl++;diary();};}
 function mapPanel(){const z=[['A','Fortezza di Susa (Atto I)'],['C','Mura sud (Atto II)'],['D','Cantiere nord (Atto III)'],['E','Residenza e tempio (Atto IV)']];openPanel(`<h2>Mappa · zona B</h2><p class="small">Le zone già visitate restano raggiungibili per ritrovare indizi. Susa resta fuori mappa dopo la partenza.</p>${z.map(([id,n])=>`<div class="row" style="margin-top:8px"><button class="sec" data-z="${id}" ${S.visited[id]&&id!==S.zone&&id!=='A'?'':'disabled'}>${esc(n)}${id===S.zone?' · sei qui':''}</button></div>`).join('')}<div class="row"><button id="cl">Chiudi</button></div>`);$('#cl').onclick=closePanel;panel.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{closePanel();loadZone(b.dataset.z);});}
 $('#bDiary').onclick=()=>{if(!S.ui)diary();};$('#bMap').onclick=()=>{if(!S.ui)mapPanel();};
 
@@ -277,7 +326,7 @@ let near=null;
 function interact(){if(near&&!S.ui)near.fn();}
 /* superficie sotto i piedi: lastricato (pavimenti), pietrisco (macerie), altrimenti terra */
 function surfaceAt(x,z){for(const f of FLOORS)if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3])return f[4]==='pavement'||f[4]==='column'?'lastricato':f[4]==='rubble'?'pietra':'lastricato';for(const r of RUBBLE)if(Math.hypot(x-r[0],(z-r[1])/.7)<r[2])return 'pietra';return 'terra';}
-function update(dt){if(DUSK)dusk(dt);if(!S.ui&&S.started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(J.on){f=Math.max(-1,Math.min(1,f-J.y));s=Math.max(-1,Math.min(1,s+J.x));}if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight||J.m>.94?7:4.2)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;const ox=P.x,oz=P.z;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;const run=sp>5*dt;STEPD+=Math.hypot(P.x-ox,P.z-oz);if(STEPD>(run?2.5:1.85)){STEPD=0;SND.step(surfaceAt(P.x,P.z),run);}
+function update(dt){if(DUSK)dusk(dt);if(!S.ui&&S.started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(J.on){f=Math.max(-1,Math.min(1,f-J.y));s=Math.max(-1,Math.min(1,s+J.x));}if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const sp=(keys.ShiftLeft||keys.ShiftRight||J.m>.94?4.6:2.8)*dt;const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;const ox=P.x,oz=P.z;if(!hit(P.x+dx,P.z))P.x+=dx;if(!hit(P.x,P.z+dz))P.z+=dz;const run=sp>3.6*dt;STEPD+=Math.hypot(P.x-ox,P.z-oz);if(STEPD>(run?1.9:1.45)){STEPD=0;SND.step(surfaceAt(P.x,P.z),run);}
  for(const t of triggers)if(t.test(P.x,P.z)&&!t.busy){t.busy=true;t.fn(()=>{t.busy=false;});}}
  SND.listener(P.x,P.z,P.yaw);if(CINE)cineCam(dt);else{cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);}lantern.position.set(P.x-Math.sin(P.yaw)*.4+Math.cos(P.yaw)*.25,1.85,P.z-Math.cos(P.yaw)*.4-Math.sin(P.yaw)*.25);sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,DUSK?.035:.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
  near=null;let best=2.7;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const o of inter){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(d<1.1||(dx*fx+dz*fz)/d>.35)){best=d;near=o;}}
@@ -294,7 +343,7 @@ function buildZone(id){clearWorld();S.zone=id;S.visited[id]=true;({A:zoneA,C:zon
 /* cambio di zona: dissolvenza in nero, costruzione della zona, inquadratura d'apertura la prima volta, poi il controllo al giocatore */
 function loadZone(id,intro,after){if(NOCINE||!S.started){buildZone(id);after&&after();if(intro)setTimeout(intro,60);return;}
  hush();S.ui=true;closePanel();S.ui=true;fade(1,450,()=>{buildZone(id);after&&after();const key=id==='D'&&S.f.act4?'D2':id,first=!S.f['cine'+key];S.f['cine'+key]=1;
-  const go=()=>{if(intro)setTimeout(intro,80);};
+  const go=()=>{if(first&&BRIEF[key])setTimeout(()=>briefing(key,intro||(()=>{})),80);else if(intro)setTimeout(intro,80);};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(first)playCine(key,go);else{S.ui=false;go();}fade(0,first?1100:650);}));});}
 function place(x,z,yaw){P.x=x;P.z=z;P.yaw=yaw;P.pitch=0;}
 
