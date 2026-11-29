@@ -95,3 +95,10 @@ Il cortile del palazzo di Susa segue Ester 1:5-6: colonne di marmo con anelli d'
 ## Piantina dell'atto
 
 Il pulsante «Mappa (M)» mostra la piantina della zona in cui ti trovi, con il titolo dell'atto. È disegnata dal gioco stesso, quindi corrisponde sempre al luogo: muri ed edifici, pavimenti, nomi dei luoghi, persone con cui parlare (arancio), punti da esaminare (blu), la tua posizione e direzione (freccia rossa), il nord e la scala in metri. In modalità Facile segna anche la meta successiva. Gli spostamenti tra le zone già visitate sono in «Vai in un'altra zona».
+
+## Personaggi e vita in città
+
+- **Personaggi**: sandali, orecchie, sopracciglia e bocca; gli israeliti portano un mantello con le frange e il cordone azzurro (Nu 15:38), i persiani no. Chi sta fermo respira, sposta il peso e si guarda intorno; chi parla nel dialogo gesticola, annuisce e muove la bocca. Chi cammina ha un passo vero (piedi alterni, braccia che oscillano) e si ferma a ogni capo del percorso come per posare il carico.
+- **Cantiere (Atto III)**: muratori con il martello nei punti da cui vengono i colpi, portatori di ceste di pietre (Ne 4:10, 17), le figlie di Sallum al lavoro (Ne 3:12, con un punto da osservare), un asino carico e uno condotto da un uomo, un gregge con il pastore fuori dalla Porta delle Pecore (Ne 3:1), fumo dai focolari delle case.
+- **Residenza e tempio (Atto IV)**: un asino legato, persone che portano ceste, fumo dalle case.
+- Con la grafica «bassa» gregge, asino in cammino, alcuni portatori e fumo sono spenti.
