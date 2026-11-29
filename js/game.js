@@ -1013,6 +1013,14 @@ function hanging(x0,x1,z,yTop,sag,color){const seg=24,g=new THREE.PlaneGeometry(
  for(let i=0;i<p.count;i++){const u=(p.getX(i)+(x1-x0)/2)/(x1-x0),y=p.getY(i),s=Math.sin(u*Math.PI)*sag;p.setY(i,yTop-.55+y-s*(1-(y+.55)/1.1*.3));p.setZ(i,Math.sin(u*Math.PI*6)*.05);}
  g.computeVertexNormals();const m=new THREE.Mesh(g,mStd('hang'+color,{color,roughness:.95,side:THREE.DoubleSide,map:clothTex()}));m.position.set((x0+x1)/2,0,z);m.castShadow=true;world.add(m);
  const cord=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,x1-x0,6),mStd('cordaPorpora',{color:'#5a1f63',roughness:.8}));cord.rotation.z=Math.PI/2;cord.position.set((x0+x1)/2,yTop+.02,z);world.add(cord);}
+function courtNote(){const fv=firstVerse('Est 1:5');
+ openPanel(`<p class="who">Nota sul cortile</p><h2>Il cortile del palazzo di Susa</h2>
+  <p>Lo stile di questo cortile segue la descrizione di Est 1:5-6, che parla del cortile del giardino del palazzo del re a Susa, la stessa fortezza in cui Neemia serviva il re Artasèrse (Ne 1:1).</p>
+  <ul class="passi"><li><b>Tende</b> · di lino bianco e di stoffa azzurra.</li><li><b>Corde</b> · di lino fine e di porpora, legate ad anelli d'argento.</li><li><b>Colonne</b> · di marmo.</li><li><b>Pavimento</b> · a mosaico di porfido, marmo, madreperla e marmo nero.</li></ul>
+  <p><a class="jw" href="${fv.url}" target="_blank" rel="noopener">Leggi Ester 1:5-6 su jw.org</a></p>
+  <p class="small">I mattoni smaltati con leoni e arcieri, i capitelli e il cedro della porta ricordano lo splendore del palazzo descritto in <a href="${PUB.susa.u}" target="_blank" rel="noopener">Perspicacia, voce «Susa»</a>. La disposizione del cortile e la forma della porta sono una ricostruzione del gioco.</p>
+  <div class="row"><button id="cl">Chiudi</button></div>`);$('#cl').onclick=closePanel;
+ speak({who:'Narratore',t:'Lo stile di questo cortile segue la descrizione di Ester capitolo 1, versetti 5 e 6: tende bianche e azzurre, corde di lino e di porpora con anelli d\'argento, colonne di marmo e un pavimento a mosaico.'});}
 function royalCourt(colG){const PL=mPlaster(),WD=mWood(),GD=mGold();
  const MAR=mStd('marmoBianco',{color:'#f2efe8',roughness:.32,metalness:0}),SIL=mStd('argento',{color:'#d9dde2',roughness:.25,metalness:1});
  const BR=mStd('bronzo',{color:'#9a6a32',roughness:.35,metalness:1}),CED=mStd('cedro',{color:'#7a4a2a',roughness:.6,map:(mWood().map||null)});
@@ -1032,6 +1040,9 @@ function royalCourt(colG){const PL=mPlaster(),WD=mWood(),GD=mGold();
  const row=(pts,z)=>{for(let i=0;i<pts.length-1;i++)hanging(pts[i]+.2,pts[i+1]-.2,z,4.0,.45,i%2?'#3d6fa8':'#f3efe6');};
  row([11,13.5,15.6],1.5);row([11,13.5,16,18.5],10.5);
  act(13.5,9.6,'Esamina le tende del cortile',()=>say([N('Nel cortile del palazzo di Susa pendono tende di lino bianco e di stoffa azzurra, fissate con corde di lino fine e di porpora ad anelli d\'argento e a colonne di marmo. Il pavimento è un mosaico di porfido, marmo, madreperla e marmo nero.','Est 1:5-6'),N('Qui regnò Assuero, il re del libro di Ester; Artasèrse, il re di Neemia, abitava nella stessa fortezza.','Ne 1:1; Est 1:2')]));
+ // nota sullo stile del cortile: una tavoletta su un piedistallo, con il link a Ester 1:5-6
+ {const ST2=mStone();boxM(11.1,.55,5,.5,1.1,.7,ST2,true);const tab=new THREE.Mesh(new THREE.BoxGeometry(.08,.7,.9),mStd('tavolettaBronzo',{color:'#b08a4a',metalness:.7,roughness:.35}));tab.position.set(11.4,1.35,5);tab.rotation.z=-.35;tab.castShadow=true;world.add(tab);}
+ act(11.6,5,'Leggi la nota sul cortile',courtNote);
  // --- porta del re: due torri, stipiti di pietra, cornice a gola, battenti di cedro con borchie di bronzo
  for(const z of [3,7]){boxM(20,4.25,z,1.6,8.5,2,PL,false,2);frieze(19.19,z,2,-Math.PI/2);stepMerlons(20,z-1,20,z+1,8.5,.66);
   const ban=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.8),mStd('stendardo',{color:'#7a3590',roughness:.9,map:clothTex(),side:THREE.DoubleSide}));ban.rotation.y=-Math.PI/2;ban.position.set(19.17,6.6,z);world.add(ban);
