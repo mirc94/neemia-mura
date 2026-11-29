@@ -91,3 +91,7 @@ Il cortile del palazzo di Susa segue Ester 1:5-6: colonne di marmo con anelli d'
 - È una voce maschile registrata, generata con **Kokoro**, voce «im_nicola», velocità 0,92 (modello con licenza Apache 2.0). I file sono in `assets/voice/narratore/`, uno per atto; se un file manca, legge la voce del dispositivo.
 - Se cambi i testi delle introduzioni (`BRIEF` in `js/game.js`), rigenera la voce da GitHub: Actions → «Voce del narratore» → Run workflow con modo «tutto».
 - La voce si spegne da «Opzioni → Voce» o con «Audio: no».
+
+## Piantina dell'atto
+
+Il pulsante «Mappa (M)» mostra la piantina della zona in cui ti trovi, con il titolo dell'atto. È disegnata dal gioco stesso, quindi corrisponde sempre al luogo: muri ed edifici, pavimenti, nomi dei luoghi, persone con cui parlare (arancio), punti da esaminare (blu), la tua posizione e direzione (freccia rossa), il nord e la scala in metri. In modalità Facile segna anche la meta successiva. Gli spostamenti tra le zone già visitate sono in «Vai in un'altra zona».

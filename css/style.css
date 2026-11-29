@@ -128,3 +128,21 @@ body.cine #guide{visibility:hidden}
 .versi .compito{margin:0 0 8px}
 .vlist{margin:4px 0 0;padding-left:18px;font-size:15px;line-height:1.45}.vlist li{margin:3px 0}.vlist q{font-family:"Alegreya",Georgia,serif;font-size:16px}
 .versi .tnm p{font-size:17px}
+/* piantina */
+.plan{display:block;width:100%;height:auto;max-height:62vh;margin:6px 0 4px}
+.plan .pbg{fill:#e8dcc0;stroke:#8a6a3a;stroke-width:2}
+.plan .pf{fill:#d8c8a4}.plan .pf.pav{fill:#cdbb95}
+.plan .pw{fill:#5a4630}
+.plan .pi{fill:#2f6fb0;stroke:#fff;stroke-width:1.5}
+.plan .pp{fill:#b5742a;stroke:#fff;stroke-width:1.5}.plan .pp.dim{fill:#8a7458;stroke:none;opacity:.8}
+.plan .pn{font:600 10px "Alegreya Sans",sans-serif;fill:#3a2a14;text-anchor:middle;paint-order:stroke;stroke:#efe4c8;stroke-width:3}
+.plan .pl{font:700 12px "Alegreya Sans",sans-serif;fill:#1f1a12;text-anchor:middle;paint-order:stroke;stroke:#efe4c8;stroke-width:3.5}
+.plan .me path{fill:#c0392b;stroke:#fff;stroke-width:1.5}.plan .mehalo{fill:rgba(192,57,43,.18)}
+.plan .goal circle{fill:none;stroke:#d4a017;stroke-width:3;stroke-dasharray:4 3}.plan .goal text{font:700 11px "Alegreya Sans";fill:#6a4a00;text-anchor:middle;paint-order:stroke;stroke:#efe4c8;stroke-width:3}
+.plan .pnorth path{fill:#3a2a14}.plan .pnorth text{font:700 12px "Alegreya Sans";fill:#3a2a14;text-anchor:middle}
+.plan .pscale line{stroke:#3a2a14;stroke-width:3}.plan .pscale text{font:600 11px "Alegreya Sans";fill:#3a2a14;text-anchor:middle}
+.plegend{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:2px 0 8px}
+.lg{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.lg.me{background:#c0392b}.lg.pp{background:#b5742a}.lg.pi{background:#2f6fb0}.lg.pw{background:#5a4630;border-radius:2px}.lg.goal{border:2px dashed #d4a017}
+#panel:has(.plan){max-width:min(760px,94vw)}
+.plan .pt{fill:#6a7a4a;opacity:.55}
