@@ -123,3 +123,11 @@ Fonte per i materiali: Perspicacia, voce «Susa» (cedro, mattoni smaltati, oro)
 - **Porte bruciate (Ne 1:3; 2:13)**: della Porta dei Mucchi di Cenere restano cardini di ferro e mozziconi di assi carbonizzate, con un battente caduto a terra; la Porta della Fonte ha battenti carbonizzati, uno storto sul cardine; davanti alla Porta della Valle c'è una catasta di travi bruciate e cenere.
 
 Forma delle brecce, numero dei conci e aspetto delle porte sono una ricostruzione del gioco.
+
+## Acqua, vegetazione e interfaccia
+
+- **Piscina del Re**: l'acqua è in parte trasparente: si vedono il fondo e sette pesci che nuotano lenti, e riflette di più il cielo (luna e stelle). I pesci sono un dettaglio del gioco.
+- **Alberi**: accanto agli ulivi ci sono palme da dattero (alcune con i grappoli di datteri) e fichi dalle foglie lobate. Ne 8:15 nomina rami d'olivo e di palma; il fico è tra i frutti del paese in De 8:8. Due palme stanno vicino alla Fonte della Grossa Serpe e due vicino alla Piscina del Re.
+- **Fiori secchi**: ciuffi di steli d'avena, cardi sbiaditi e ombrelle secche ai piedi delle mura e attorno ai cumuli di macerie.
+- **Pergamena e sigilli**: le schede (enigmi, Diario, dialoghi, fonti) sono su pergamena con bordi bruniti; le schede degli enigmi hanno un sigillo di cera rossa con nastri, il Diario un sigillo bruno. Pergamena e sigilli sono disegnati dal codice, senza immagini esterne.
+- **Icone dell'inventario**: ogni oggetto ha un'icona disegnata (lettere col sigillo, chiave, coppa, legname, mappa, regolo per le misure, sbarre, serratura, spada).
