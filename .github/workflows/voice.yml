@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
-      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch kokoro soundfile numpy piper-tts coqui-tts
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchaudio kokoro soundfile numpy piper-tts coqui-tts
       - if: ${{ inputs.modo == 'prove' }}
         run: python tools/voice_samples.py
       - if: ${{ inputs.modo == 'tutto' }}
