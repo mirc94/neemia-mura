@@ -84,3 +84,10 @@ Ogni enigma (e il registro del coppiere) si apre con un riquadro: **Che cosa dev
 ## Cortile regale e porta del re (Atto I)
 
 Il cortile del palazzo di Susa segue Ester 1:5-6: colonne di marmo con anelli d'argento, tende bianche e azzurre su corde di porpora, pavimento a mosaico di porfido, marmo, madreperla e marmo nero. Le pareti hanno fregi di mattoni smaltati con leoni e arcieri e merli a gradini; la porta del re ha due torri, stipiti e cornice di pietra, battenti di cedro con borchie di bronzo, stendardi, un portico con colonne persiane, bracieri e guardie. Fonte per i materiali: Perspicacia, voce «Susa» (mattoni smaltati, capitelli di marmo, cedro, oro). Disposizione e forma della porta sono una ricostruzione del gioco. Tre punti da esaminare: la nota sul cortile (tavoletta sul piedistallo, con il link a Ester 1:5-6 su jw.org), le tende (Est 1:5-6) e la porta del re (Est 2:19, 21).
+
+## Voce del narratore
+
+- La voce legge **solo l'introduzione di ogni atto** (titolo, «Finora», dove ti trovi, cosa devi fare ed enigmi). Dialoghi, enigmi e note non vengono letti.
+- È una voce maschile registrata, generata con **Kokoro**, voce «im_nicola», velocità 0,92 (modello con licenza Apache 2.0). I file sono in `assets/voice/narratore/`, uno per atto; se un file manca, legge la voce del dispositivo.
+- Se cambi i testi delle introduzioni (`BRIEF` in `js/game.js`), rigenera la voce da GitHub: Actions → «Voce del narratore» → Run workflow con modo «tutto».
+- La voce si spegne da «Opzioni → Voce» o con «Audio: no».
