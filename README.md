@@ -102,3 +102,13 @@ Il pulsante «Mappa (M)» mostra la piantina della zona in cui ti trovi, con il 
 - **Cantiere (Atto III)**: muratori con il martello nei punti da cui vengono i colpi, portatori di ceste di pietre (Ne 4:10, 17), le figlie di Sallum al lavoro (Ne 3:12, con un punto da osservare), un asino carico e uno condotto da un uomo, un gregge con il pastore fuori dalla Porta delle Pecore (Ne 3:1), fumo dai focolari delle case.
 - **Residenza e tempio (Atto IV)**: un asino legato, persone che portano ceste, fumo dalle case.
 - Con la grafica «bassa» gregge, asino in cammino, alcuni portatori e fumo sono spenti.
+
+## Luce e interni del palazzo (Atto I)
+
+- **Raggi di luce**: un passaggio di post-produzione sfoca verso la sorgente di luce le zone più chiare dell'immagine. Si vedono come fasci nelle sale di Susa (dalle finestre alte) e all'aperto contro il cielo; non agisce sulle fiamme e si spegne di notte e con la grafica «bassa». Nel cantiere i muratori sollevano nuvole di polvere.
+- **Ombre più morbide**: le ombre del sole e delle finestre hanno i bordi sfumati (più sfumati con la grafica «alta»).
+- **Sole dalle finestre**: nella sala del banchetto la luce entra dalle finestre alte e disegna chiazze sul pavimento; scriptorium e cancelleria hanno una finestra con grata, il fascio di luce e la sua ombra a griglia.
+- **Arredi**: soffitti a cassettoni di cedro con rosette dorate, tappeti nello scriptorium e nella cancelleria, tessuti appesi (bianchi e azzurri come in Est 1:6), candelabri di bronzo e lucerne di terracotta, giare, brocche e ciotole.
+- **Fregi**: leoni e arcieri dei mattoni smaltati ridisegnati, con criniera a ciocche, vesti ricamate e smalto screpolato.
+
+Fonte per i materiali: Perspicacia, voce «Susa» (cedro, mattoni smaltati, oro). Forme, colori dei tessuti e dei tappeti e disposizione degli arredi sono una ricostruzione del gioco.
