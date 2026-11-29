@@ -200,12 +200,19 @@ function pickVoices(){if(!VO.ok)return;const vs=speechSynthesis.getVoices().filt
  vs.sort((a,b)=>sc(b)-sc(a));VO.nar=vs[0]||null;VO.alt=vs.find(v=>v!==VO.nar&&sc(v)>=sc(VO.nar)-4)||null;}
 if(VO.ok){pickVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',pickVoices);}
 const ORD=['','primo','secondo','terzo','quarto','quinto','sesto','settimo','ottavo','nono','decimo','undicesimo','dodicesimo','tredicesimo','quattordicesimo','quindicesimo','sedicesimo','diciassettesimo','diciottesimo','diciannovesimo','ventesimo'];
-function spoken(t){return String(t).replace(/[\[\]]/g,'').replace(/\b(\d+)°/g,(m,n)=>ORD[+n]||m).replace(/\s*·\s*/g,'. ').replace(/–/g,' ').trim();}
-function speak(l){if(!VO.ok||!VO.on||!l||!l.t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken(l.tnm&&tnmText(l.tnm)?tnmText(l.tnm):l.t));u.lang='it-IT';
+function spoken(t){return String(t).replace(/\s*\((?:Ne|Est|De|Nu) [^)]*\)/g,'').replace(/[\[\]]/g,'').replace(/\b(\d+)°/g,(m,n)=>ORD[+n]||m).replace(/\s*·\s*/g,'. ').replace(/–/g,' ').trim();}
+/* voce registrata del narratore: file in assets/voice/narratore, nominati con l'impronta del testo (vedi tools/voice_build.py) */
+const VOX={idx:null,a:null};fetch('assets/voice/narratore/index.json').then(r=>r.ok?r.json():null).then(j=>{VOX.idx=j&&j.battute||null;}).catch(()=>{});
+function voiceKey(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16).padStart(8,'0');}
+function stopVox(){SND.stopClip();}
+function playVox(text){if(!VOX.idx||!SND.isEnabled())return false;const k=voiceKey(spoken(text));if(!VOX.idx[k])return false;
+ SND.duck(true);SND.playClip('assets/voice/narratore/'+k+'.mp3',()=>SND.duck(false)).then(ok=>{if(!ok){SND.duck(false);speakTTS({who:'Narratore',t:text});}});return true;}
+function speak(l){if(!VO.on||!l||!l.t)return;stopVox();const nar0=!l.who||l.who==='Narratore';if(nar0&&!(l.tnm&&tnmText(l.tnm))){if(VO.ok)try{speechSynthesis.cancel();}catch(e){}if(playVox(l.t))return;}speakTTS(l);}
+function speakTTS(l){if(!VO.ok)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken(l.tnm&&tnmText(l.tnm)?tnmText(l.tnm):l.t));u.lang='it-IT';
   const nar=!l.who||l.who==='Narratore';let h=0;for(const ch of String(l.who||''))h=(h*31+ch.charCodeAt(0))>>>0;
   u.voice=(nar?VO.nar:(VO.alt||VO.nar))||null;u.rate=nar?.96:1.02;u.pitch=nar?1:(VO.alt?[.95,1,1.05][h%3]:[.8,.88,1.12][h%3]);
   u.onstart=()=>SND.duck(true);u.onend=u.onerror=()=>SND.duck(false);speechSynthesis.speak(u);}catch(e){}}
-function hush(){if(VO.ok)try{speechSynthesis.cancel();}catch(e){}SND.duck(false);}
+function hush(){stopVox();if(VO.ok)try{speechSynthesis.cancel();}catch(e){}SND.duck(false);}
 /* su iPhone e iPad la voce si sblocca solo dopo un gesto */
 addEventListener('pointerdown',function unlock(){if(VO.ok){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}removeEventListener('pointerdown',unlock);},{passive:true});
 
@@ -1248,7 +1255,7 @@ function readSave(){try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'nul
 setInterval(()=>{if(!S.ui)saveGame();},4000);
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>SND.initAudio(),{passive:true}));document.addEventListener('visibilitychange',()=>SND.suspend(document.hidden));
 {const b=$('#bAu');const set=v=>{SND.setEnabled(v);b.textContent='Audio: '+(v?'sì':'no');try{localStorage.setItem('neemiaA',v?'1':'0')}catch(e){}};let v=true;try{v=localStorage.getItem('neemiaA')!=='0'}catch(e){}set(v);b.onclick=()=>set(!SND.isEnabled());}
-{const b=$('#bVo');const set=v=>{VO.on=!!v&&VO.ok;b.textContent=VO.ok?'Voce: '+(VO.on?'sì':'no'):'Voce: non disponibile';if(!VO.on)hush();try{localStorage.setItem('neemiaV',v?'1':'0')}catch(e){}};let v=true;try{v=localStorage.getItem('neemiaV')!=='0'}catch(e){}set(v);b.disabled=!VO.ok;b.onclick=()=>set(!VO.on);}
+{const b=$('#bVo');const set=v=>{VO.on=!!v;b.textContent='Voce: '+(VO.on?'sì':'no');if(!VO.on)hush();try{localStorage.setItem('neemiaV',v?'1':'0')}catch(e){}};let v=true;try{v=localStorage.getItem('neemiaV')!=='0'}catch(e){}set(v);b.onclick=()=>set(!VO.on);}
 {const b=$('#bOpt'),m=$('#optMenu');b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));};m.onclick=e=>e.stopPropagation();addEventListener('pointerdown',e=>{if(!m.hidden&&!m.contains(e.target)&&e.target!==b){m.hidden=true;b.setAttribute('aria-expanded','false');}});}
 addEventListener('pagehide',()=>{hush();});addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
 function continueGame(sv){if(!MODELS_OK){document.body.style.cursor='progress';MODELS_READY.then(()=>{document.body.style.cursor='';continueGame(sv);});return;}

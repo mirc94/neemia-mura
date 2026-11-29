@@ -43,6 +43,12 @@ export function initAudio(){if(ctx){if(window.OfflineAudioContext&&ctx instanceo
  if(ctx.state!=='running')ctx.resume();if(zoneKind)buildZone();if(pendingMusic){pendingMusic=false;startMusic();}}
 export function setEnabled(v){ON=!!v;if(!ctx)return;out.gain.setTargetAtTime(ON?1:0,now(),.15);if(ON&&ctx.state!=='running')ctx.resume();}
 export function isEnabled(){return ON;}
+/* voce registrata del narratore: suona fuori dalla compressione del mix, a volume pieno */
+const CLIPS={};let clipSrc=null;
+export async function playClip(url,onend){initAudio();if(!ctx||!ON)return false;stopClip();
+ try{const buf=CLIPS[url]||(CLIPS[url]=await fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>ctx.decodeAudioData(b)));
+  const s=ctx.createBufferSource();s.buffer=buf;const g=gain(1.1);s.connect(g).connect(out);s.onended=()=>{if(clipSrc===s){clipSrc=null;onend&&onend();}};clipSrc=s;s.start();return true;}catch(e){return false;}}
+export function stopClip(){if(clipSrc){const s=clipSrc;clipSrc=null;try{s.stop();}catch(e){}}}
 /* abbassa ambiente e musica mentre parla la voce narrante */
 export function duck(on){if(!ctx||!master)return;master.gain.setTargetAtTime(on?.42:.9,now(),on?.15:.6);}
 export function suspend(h){if(!ctx)return;if(h)ctx.suspend();else if(ON)ctx.resume();}
