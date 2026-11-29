@@ -76,3 +76,7 @@ Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): ne
 - Si sceglie nella schermata iniziale e si cambia quando vuoi da «Opzioni → Modalità». La scelta viene ricordata.
 - **Studioso**: il gioco com'era, senza aiuti visivi; gli indizi restano a richiesta nel Diario e dentro gli enigmi.
 - **Facile**: una freccia dorata in alto indica la direzione e la distanza della meta successiva, con una scritta che dice cosa fare (per esempio «Parla con Hanàni · 12 m»); sopra la meta gira un segno dorato visibile anche attraverso i muri. La freccia porta al punto dell'enigma, non ne rivela la soluzione. Le mete di ogni obiettivo sono in `GUIDE` dentro `js/game.js`.
+
+## Versetti negli enigmi
+
+Ogni enigma (e il registro del coppiere) si apre con un riquadro: **Che cosa devi fare**, in una frase, e **il versetto dell'enigma** con il riferimento cliccabile. Se il testo TNM di quel versetto è incollato in `js/tnm.js` compare il testo; altrimenti un riassunto fedele, segnato come tale. In fondo a `js/tnm.js` ci sono le voci dei versetti degli enigmi (Ne 1:1, 2:1, 2:7, 2:13-15, Ne 3, 4:6, 6:2-8, 6:15, Nu 18:7) con il link a ciascuno. I versetti e i compiti sono in `VERSI` dentro `js/game.js`.

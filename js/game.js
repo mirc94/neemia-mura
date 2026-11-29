@@ -220,7 +220,52 @@ function hintBlock(){const o=OBJ[S.obj];if(!o)return '';const n=Math.min(S.hl,o.
  return `<div class="hintbox"><div class="hint-list">${o.h.slice(0,n).map((h,i)=>`<p><b>${i===o.h.length-1?'Soluzione':'Indizio '+(i+1)}</b> · ${esc(h)}</p>`).join('')}</div>
   ${n<o.h.length?`<button class="sec hint-btn" type="button">${n===o.h.length-1?'Mostra la soluzione':'Mostra un indizio'} (${o.h.length-n} rimast${o.h.length-n===1?'o':'i'})</button>`:''}</div>`;}
 function srcBlock(key){const ks=SRC[key];return ks&&ks.length?`<details class="srcbox"><summary>Approfondisci su jw.org</summary>${pubList(ks)}</details>`:'';}
-function decoratePanel(){const h=panel.querySelector('h2');if(h&&PUZ.has(h.textContent.trim())&&!panel.querySelector('.hintbox')){
+/* versetti alla base di ogni enigma: riferimento, testo TNM (se incollato in js/tnm.js) o riassunto, e il compito */
+const VERSI={
+ 'Registro del coppiere':{v:[['Ne 2:1','Nel mese di nisan, nel 20° anno del re Artasèrse, davanti al re c\'è il vino: Neemia, il coppiere, lo prende e glielo serve.']],
+  f:'Leggi il registro, poi in cantina scegli l\'anfora che il coppiere ha controllato e sigillato.'},
+ 'Ruota del calendario':{v:[['Ne 1:1','Neemia racconta che le notizie da Gerusalemme arrivarono nel mese di chislèv, nel 20° anno, mentre lui era a Susa, la fortezza.']],
+  f:'Imposta sulla ruota il mese e l\'anno di regno indicati dal versetto.'},
+ 'Il re aspetta una data':{v:[['Ne 2:6','Il re, con la regina seduta accanto, chiede quanto durerà il viaggio e quando Neemia tornerà; Neemia gli indica un tempo.']],
+  f:'Scegli quando tornerai: la Bibbia non dice quale tempo indicò Neemia, quindi va bene qualunque scelta.'},
+ 'Bozze della cancelleria':{v:[['Ne 2:7','Neemia chiede al re lettere per i governatori della regione al di là del fiume Eufrate, perché lo lascino passare fino a Giuda.'],
+   ['Ne 2:8','Chiede anche una lettera per Asaf, il custode del parco del re, perché gli dia il legname per le porte della fortezza del tempio, per le mura e per la casa in cui abiterà.']],
+  f:'Tra le bozze, scegli le due lettere che corrispondono a ciò che Neemia chiese.'},
+ 'Travi bruciate':{v:[['Ne 2:13','Di notte Neemia esce dalla Porta della Valle ed esamina le mura abbattute di Gerusalemme e le sue porte consumate dal fuoco.']],
+  f:'Togli le travi bruciate senza farle crollare, così puoi uscire senza rumore: prima quelle che non reggono nessun\'altra trave. (Il modo di uscire è un\'invenzione del gioco.)'},
+ 'Mappa delle brecce':{v:[['Ne 2:13','Neemia vede due tipi di danni: mura abbattute e porte consumate dal fuoco.']],
+  f:'Per ogni punto esaminato, indica che cosa hai visto: un muro diroccato o una porta bruciata.'},
+ 'Le macerie della Porta della Fonte':{v:[['Ne 2:14','Alla Porta della Fonte e alla Piscina del Re non c\'è spazio perché passi l\'animale su cui Neemia è montato.'],
+   ['Ne 2:15','Allora Neemia sale di notte lungo la valle, continuando a esaminare le mura, e poi rientra.']],
+  f:'Sposta le pietre per far uscire la pietra blu a destra, oppure lascia l\'animale e prosegui a piedi, come fece Neemia.'},
+ 'Il plastico delle mura':{v:[['Ne 3:1','Il sommo sacerdote Eliasìb e i sacerdoti costruiscono la Porta delle Pecore.'],['Ne 3:3','I figli di Assenàa costruiscono la Porta dei Pesci.'],
+   ['Ne 3:6','Iòiada e Mesullàm riparano la Porta della Città Vecchia.'],['Ne 3:13','Anùn e gli abitanti di Zanòa riparano la Porta della Valle.'],
+   ['Ne 3:14','Malchìa, figlio di Rècab, ripara la Porta dei Mucchi di Cenere.'],['Ne 3:15','Sallùn, figlio di Colòze, ripara la Porta della Fonte.'],
+   ['Ne 3:28','I sacerdoti riparano il tratto sopra la Porta dei Cavalli.'],['Ne 3:29','Semaìa, figlio di Secanìa, custode della Porta Orientale, ripara il suo tratto.']],
+  f:'Metti ogni gettone sulla porta che quel gruppo costruì o riparò, secondo Neemia 3.'},
+ 'Il tratto aperto':{v:[['Ne 4:3','Tobia deride i costruttori: se una volpe salisse sul loro muro di pietre, lo abbatterebbe.'],
+   ['Ne 4:6','Il popolo continua a lavorare con tutto il cuore e il muro viene completato, senza vuoti, fino a metà della sua altezza.']],
+  f:'Riempi ogni vuoto con la pietra della stessa forma, poi fai passare la volpe sul muro.'},
+ 'Il suono del corno':{v:[['Ne 3:1','Partendo dalla Porta delle Pecore si incontrano la Torre di Mea e poi la Torre di Ananèl.'],
+   ['Ne 4:19-20','Il lavoro è esteso e gli uomini sono sparsi sulle mura: dove sentono il suono del corno devono radunarsi, e Dio combatterà per loro.']],
+  f:'Dai messaggeri scopri quale torre è minacciata, poi suona il segnale di quel tratto. I segnali sono scritti sui pali del cantiere (invenzione del gioco).'},
+ 'Le cinque lettere':{v:[['Ne 6:2-4','Sanballat e Ghesem invitano Neemia a incontrarsi nella pianura di Ono, ma vogliono fargli del male. Lo invitano quattro volte e lui risponde sempre allo stesso modo.'],
+   ['Ne 6:5-7','La quinta volta Sanballat manda il suo servitore con una lettera aperta, che accusa Neemia di voler diventare re.']],
+  f:'Metti i cinque fogli controluce: le lettere segnate in tutti i fogli rivelano lo scopo degli inviti. (Il messaggio nascosto è un\'invenzione del gioco.)'},
+ 'La risposta di Neemia':{v:[['Ne 6:8','Neemia risponde alla lettera aperta: niente di ciò che dicono è accaduto, se lo stanno inventando.']],
+  f:'Scegli la risposta che Neemia diede davvero.'},
+ 'Chi può entrare':{v:[['Ne 6:10','Semaia propone a Neemia di nascondersi con lui dentro il tempio e di chiudere le porte, perché verranno a ucciderlo.'],
+   ['Ne 6:11','Neemia rifiuta: un uomo come lui non fugge, e non entra nel tempio per salvarsi la vita.'],
+   ['Nu 18:7','Secondo la Legge, solo i sacerdoti svolgevano il servizio nel santuario; un estraneo che si avvicinava doveva essere messo a morte.']],
+  f:'Metti ogni gettone nello spazio in cui quella persona può entrare. Ricorda che Neemia era governatore, non sacerdote (Ne 5:14).'},
+ 'La Porta dei Pesci':{v:[['Ne 6:15','Le mura vengono completate il 25° giorno del mese di elul, in 52 giorni.'],['Ne 2:20 (inizio)','Neemia risponde agli oppositori che il Dio dei cieli darà loro successo.']],
+  f:'1) Monta le parti nell\'ordine dell\'iscrizione (Ne 3:3). 2) Sulla ruota segna la data di Ne 6:15. 3) Componi sull\'architrave l\'inizio di Ne 2:20.'}};
+function versiBlock(title){const V=VERSI[title];if(!V)return '';
+ const item=([k,sum])=>{const fv=firstVerse(k),t=tnmText(k);return `<li><a class="ref-link" href="${fv.url}" target="_blank" rel="noopener">${esc(fullRef(k))}</a> · ${t?`<q>${esc(t)}</q>`:`${esc(sum)} <span class="small">(riassunto)</span>`}</li>`;};
+ return `<div class="versi"><p class="compito"><b>Che cosa devi fare</b> · ${esc(V.f)}</p><p class="who">${V.v.length>1?'I versetti dell\'enigma':'Il versetto dell\'enigma'}</p>
+  ${V.v.length>2?`<ul class="vlist">${V.v.map(item).join('')}</ul>`:V.v.map(([k,sum])=>tnmBox(k,sum)).join('')}</div>`;}
+function decoratePanel(){const h=panel.querySelector('h2');if(h&&VERSI[h.textContent.trim()]&&!panel.querySelector('.versi')){const d=document.createElement('div');d.innerHTML=versiBlock(h.textContent.trim());h.after(d.firstElementChild);}
+ if(h&&PUZ.has(h.textContent.trim())&&!panel.querySelector('.hintbox')){
   const box=document.createElement('div');box.className='puzextra';box.innerHTML=hintBlock()+srcBlock(S.obj);panel.appendChild(box);
   const wire=()=>{const b=box.querySelector('.hint-btn');if(b)b.onclick=()=>{S.hl++;box.innerHTML=hintBlock()+srcBlock(S.obj);linkRefs(box);wire();const l=box.querySelector('.hint-list p:last-child');if(l)speak({who:'Narratore',t:l.textContent});};};wire();}
  linkRefs(panel);}
@@ -1096,7 +1141,7 @@ function e10(){if(S.f.e10)return toast('Hai già risposto a Sanballat.');
  const sheets=[0,1,2,3,4].map(()=>Array.from({length:40},(_,i)=>i%2?msg[(i-1)/2]:L[Math.floor(rnd()*L.length)]));let lit=false;
  const draw=()=>{openPanel(`<h2>Le cinque lettere</h2><p>Quattro inviti identici e una lettera aperta. Mettile controluce, una sopra l'altra.</p>${lit?`<div class="sheet">${sheets[0].map((c,i)=>i%2?`<b>${c}</b>`:`<i>${c}</i>`).join('')}</div><p class="small">Le lettere segnate su tutti e cinque i fogli restano scure.</p>`:sheets.map((s,k)=>`<p class="who" style="margin-top:8px">Foglio ${k+1}</p><div class="sheet">${s.join('')}</div>`).join('')}<div class="row">${lit?'<button id="go">Scegli la risposta</button>':'<button id="lux">Metti controluce</button>'}<button class="sec" id="cl">Chiudi</button></div>`);
   $('#cl').onclick=closePanel;if(lit)$('#go').onclick=reply;else $('#lux').onclick=()=>{lit=true;draw();};};
- const reply=()=>{openPanel(`<h2>La risposta di Neemia</h2><p>Scegli la risposta alla lettera aperta.</p><button class="sec opt" data-r="A" style="width:100%;text-align:left">A) <span class="tnm" style="display:block;margin-top:6px"><span>TNM Ne 6:8 · testo da incollare</span><p>[non è successo niente di ciò che dici: te lo stai inventando]</p></span></button><button class="sec opt" data-r="B" style="width:100%;text-align:left">B) Verrò a Ono per chiarire ogni cosa.</button><button class="sec opt" data-r="C" style="width:100%;text-align:left">C) Verrò, se mi mandate una scorta.</button>`);
+ const reply=()=>{openPanel(`<h2>La risposta di Neemia</h2><p>Scegli la risposta alla lettera aperta.</p><button class="sec opt" data-r="A" style="width:100%;text-align:left">A) <span class="tnm" style="display:block;margin-top:6px"><span>Neemia 6:8 · ${tnmText('Ne 6:8')?'Traduzione del Nuovo Mondo':'riassunto'}</span><p>${esc(tnmText('Ne 6:8')||'non è successo niente di ciò che dici: te lo stai inventando')}</p></span></button><button class="sec opt" data-r="B" style="width:100%;text-align:left">B) Verrò a Ono per chiarire ogni cosa.</button><button class="sec opt" data-r="C" style="width:100%;text-align:left">C) Verrò, se mi mandate una scorta.</button>`);
   panel.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(b.dataset.r==='A'){S.f.e10=true;closePanel();say([N('Tutti cercano di spaventarli, pensando che si stancheranno e smetteranno di lavorare.','Ne 6:9'),T('Neemia','Ne 6:9 (ultima parte)','chiede a Dio di rafforzare le sue mani')],()=>{rm(Z.dE);setObj('o11');toast('La porta della casa di Semaia è aperta.');});}else toast('Neemia non scese mai a Ono. Rileggi Ne 6:3 e 6:8.');});};draw();});}
 function semaia(){if(!S.f.e10)return toast('Semaia si è chiuso in casa.');if(S.f.e11)return say([N('Neemia ha capito che Semaia era stato assoldato.','Ne 6:12')]);
  say([N('Neemia va a casa di Semaia, figlio di Delaia, figlio di Meetabèl, che si è chiuso in casa.','Ne 6:10'),T('Semaia','Ne 6:10','incontriamoci nella casa del vero Dio, dentro il tempio, e chiudiamo le porte, perché vengono a ucciderti di notte')],()=>{S.f.sem=true;setObj('o11b');toast('Va\' all\'ingresso del cortile interno.');});}

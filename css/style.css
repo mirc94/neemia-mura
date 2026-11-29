@@ -122,3 +122,9 @@ a.ref-link{white-space:nowrap}
 #guideT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.cine #guide{visibility:hidden}
 @media(max-width:620px){#guide{top:132px;max-width:86vw;font-size:13px}}
+.versi{margin:6px 0 14px;padding:10px 12px;border:1px solid rgba(158,195,255,.35);border-radius:10px;background:rgba(40,60,90,.18)}
+.versi .who{margin:0 0 6px}.versi .tnm{margin:6px 0}
+.compito{margin:10px 0 0;font-size:15px;line-height:1.45}.compito b{color:var(--gold)}
+.versi .compito{margin:0 0 8px}
+.vlist{margin:4px 0 0;padding-left:18px;font-size:15px;line-height:1.45}.vlist li{margin:3px 0}.vlist q{font-family:"Alegreya",Georgia,serif;font-size:16px}
+.versi .tnm p{font-size:17px}

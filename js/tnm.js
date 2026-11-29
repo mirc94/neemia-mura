@@ -95,4 +95,62 @@ export const TNM={
  /* Neemia · riassunto: prega Dio di ricordarsi di Tobia, di Sanballat, della profetessa Noadia e degli altri profeti che cercavano di spaventarlo
     https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/6/#v16006014 */
  'Ne 6:14':``,
+ /* ===== Versetti alla base degli enigmi ===== */
+ /* Versetto di un enigma · data della notizia (enigma 1)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/1/#v16001001 */
+ 'Ne 1:1':``,
+ /* Versetto di un enigma · il coppiere serve il vino (enigma 2)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002001 */
+ 'Ne 2:1':``,
+ /* Versetto di un enigma · lettere per i governatori (enigma 3)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002007 */
+ 'Ne 2:7':``,
+ /* Versetto di un enigma · ispezione di notte (enigmi 4 e 5)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002013 */
+ 'Ne 2:13':``,
+ /* Versetto di un enigma · Porta della Fonte e Piscina del Re (enigma 6)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002014 */
+ 'Ne 2:14':``,
+ /* Versetto di un enigma · la valle (enigma 6)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/2/#v16002015 */
+ 'Ne 2:15':``,
+ /* Versetto di un enigma · Porta delle Pecore e torri (enigmi 7 e 9)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003001 */
+ 'Ne 3:1':``,
+ /* Versetto di un enigma · Porta della Città Vecchia (enigma 7)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003006 */
+ 'Ne 3:6':``,
+ /* Versetto di un enigma · Porta della Valle (enigma 7)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003013 */
+ 'Ne 3:13':``,
+ /* Versetto di un enigma · Porta dei Mucchi di Cenere (enigma 7)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003014 */
+ 'Ne 3:14':``,
+ /* Versetto di un enigma · Porta della Fonte (enigma 7)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003015 */
+ 'Ne 3:15':``,
+ /* Versetto di un enigma · Porta dei Cavalli (enigma 7)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003028 */
+ 'Ne 3:28':``,
+ /* Versetto di un enigma · Porta Orientale (enigma 7)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/3/#v16003029 */
+ 'Ne 3:29':``,
+ /* Versetto di un enigma · il muro fino a metà altezza (enigma 8)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/4/#v16004006 */
+ 'Ne 4:6':``,
+ /* Versetto di un enigma · gli inviti a Ono (enigma 10)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/6/#v16006002 */
+ 'Ne 6:2-4':``,
+ /* Versetto di un enigma · la lettera aperta (enigma 10)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/6/#v16006005 */
+ 'Ne 6:5-7':``,
+ /* Versetto di un enigma · la risposta di Neemia (enigma 10)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/6/#v16006008 */
+ 'Ne 6:8':``,
+ /* Versetto di un enigma · la data delle mura completate (enigma 12)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/neemia/6/#v16006015 */
+ 'Ne 6:15':``,
+ /* Versetto di un enigma · chi poteva servire nel santuario (enigma 11)
+    https://www.jw.org/it/biblioteca-digitale/bibbia/bibbia-per-lo-studio/libri/numeri/18/#v4018007 */
+ 'Nu 18:7':``,
 };
