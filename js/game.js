@@ -987,11 +987,78 @@ function zoneA(){sky('#e6d1a6','interior');ground(0,0,70,50,'#b89a6c','dryearth'
  for(let i=0;i<7;i++)amphora(-19.3+i*.55,11.4,null,.8);
  // cancelleria
  boxM(15,.45,-6,3,.9,1.4,WD,true,2);for(let k=0;k<4;k++){const sc=new THREE.Mesh(GEO.scr,mStd('papyrus',{}));sc.rotation.z=Math.PI/2;sc.position.set(14+k*.6,.96,-6.3+k%2*.4);world.add(sc);}act(15,-6,'Leggi le bozze delle lettere',bozze);
- // cortile
+ // cortile regale e porta del re
+ royalCourt(colG);
  npc('Scorta',14,8,'#6a5a38',null,{face:-Math.PI/2});npc('Scorta',16,9,'#6a5a38',null,{face:-Math.PI/2});
  label('Scriptorium',-13,3.5,-11.4);label('Cantina reale',-13,3.5,11.4);label('Sala del banchetto',2,3.2,11.4);label('Cancelleria',15,3.5,-11.4);label('Cortile e porta',15,3.5,11.4);label('Uscita verso Gerusalemme',21,3.2,5,.8);
  triggers.push({test:(x,z)=>x>20.6,fn:done=>{if(S.f.e3){endAct1();}else{toast('Non puoi partire senza le lettere del re.');P.x=19.5;done();}}});
  place(-13,-9,Math.PI);setObj(!S.f.e1?'o1':!S.f.coppa?'o2':!S.f.e2?'o2b':!S.f.e3?'o3':'o3b');}
+/* ===== Cortile regale e porta del re (Susa) =====
+   Basato su Est 1:5-6 (tende bianche e azzurre, corde di lino fine e di porpora, anelli d'argento, colonne di marmo,
+   pavimento di porfido, marmo, madreperla e marmo nero) e su Perspicacia, «Susa» (mattoni smaltati, capitelli, cedro, oro).
+   Disposizione, proporzioni e fregi sono una ricostruzione del gioco. */
+function mosaicTex(){if(TX.mosaic)return TX.mosaic;const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');
+ const C={por:'#7a2e2a',mar:'#e9e3d6',mad:'#d9dfe0',ner:'#26221f',sab:'#c9b79a'};const n=16,s=1024/n;
+ g.fillStyle=C.mar;g.fillRect(0,0,1024,1024);
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=i*s,y=j*s,k=(i+j)%2;g.fillStyle=k?C.mar:C.sab;g.fillRect(x,y,s,s);
+  g.fillStyle=(i%4===0||j%4===0)?C.ner:(k?C.por:C.mad);g.beginPath();g.moveTo(x+s/2,y+6);g.lineTo(x+s-6,y+s/2);g.lineTo(x+s/2,y+s-6);g.lineTo(x+6,y+s/2);g.closePath();g.fill();
+  g.fillStyle=(i+j)%3?C.mad:C.por;g.beginPath();g.arc(x+s/2,y+s/2,s*.12,0,7);g.fill();}
+ g.strokeStyle='rgba(40,30,20,.35)';g.lineWidth=2;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,1024);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(1024,i*s);g.stroke();}
+ const id=g.getImageData(0,0,1024,1024),d=id.data;for(let i=0;i<d.length;i+=4){const v=(Math.random()-.5)*14;d[i]+=v;d[i+1]+=v;d[i+2]+=v;}g.putImageData(id,0,0);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return TX.mosaic=t;}
+function stepMerlons(x0,z0,x1,z1,y,step=.9){const parts=[];const L=Math.hypot(x1-x0,z1-z0),n=Math.floor(L/step),ux=(x1-x0)/L,uz=(z1-z0)/L,rot=Math.atan2(-uz,ux);
+ for(let i=0;i<n;i++){const t=(i+.5)*L/n,cx=x0+ux*t,cz=z0+uz*t;[[.56,.22],[.4,.22],[.24,.22]].forEach(([w,h],k)=>{const b=new THREE.BoxGeometry(w,h,.5);b.translate(0,y+h/2+k*.22,0);b.rotateY(rot);b.translate(cx,0,cz);parts.push(b);});}
+ const m=new THREE.Mesh(mergeGeometries(parts),mPlaster());m.castShadow=m.receiveShadow=true;world.add(m);}
+function hanging(x0,x1,z,yTop,sag,color){const seg=24,g=new THREE.PlaneGeometry(x1-x0,1.1,seg,4);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const u=(p.getX(i)+(x1-x0)/2)/(x1-x0),y=p.getY(i),s=Math.sin(u*Math.PI)*sag;p.setY(i,yTop-.55+y-s*(1-(y+.55)/1.1*.3));p.setZ(i,Math.sin(u*Math.PI*6)*.05);}
+ g.computeVertexNormals();const m=new THREE.Mesh(g,mStd('hang'+color,{color,roughness:.95,side:THREE.DoubleSide,map:clothTex()}));m.position.set((x0+x1)/2,0,z);m.castShadow=true;world.add(m);
+ const cord=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,x1-x0,6),mStd('cordaPorpora',{color:'#5a1f63',roughness:.8}));cord.rotation.z=Math.PI/2;cord.position.set((x0+x1)/2,yTop+.02,z);world.add(cord);}
+function royalCourt(colG){const PL=mPlaster(),WD=mWood(),GD=mGold();
+ const MAR=mStd('marmoBianco',{color:'#f2efe8',roughness:.32,metalness:0}),SIL=mStd('argento',{color:'#d9dde2',roughness:.25,metalness:1});
+ const BR=mStd('bronzo',{color:'#9a6a32',roughness:.35,metalness:1}),CED=mStd('cedro',{color:'#7a4a2a',roughness:.6,map:(mWood().map||null)});
+ // pavimento a mosaico (Est 1:6)
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(9.5,11.5),mStd('mosaico',{map:mosaicTex(),roughness:.45,polygonOffset:true,polygonOffsetFactor:-2}));const fuv=fl.geometry.attributes.uv;for(let i=0;i<fuv.count;i++){fuv.setX(i,fuv.getX(i)*9.5/6.5);fuv.setY(i,fuv.getY(i)*11.5/6.5);}
+ fl.rotation.x=-Math.PI/2;fl.position.set(15,.02,6);fl.receiveShadow=true;world.add(fl);
+ // mattoni smaltati con leoni e arcieri sulle pareti del cortile
+ frieze(13.1,.27,5.7,0);frieze(18.9,.27,1.7,0);frieze(15,11.73,9.5,Math.PI);frieze(10.27,6,11.5,Math.PI/2);frieze(19.73,1.1,1.7,-Math.PI/2);frieze(19.73,9.9,3.7,-Math.PI/2);
+ // merli a gradini sulle mura
+ stepMerlons(10,0,20,0,5);stepMerlons(10,12,20,12,5);stepMerlons(20,0,20,2,5);stepMerlons(20,8,20,12,5);
+ // colonne di marmo con anelli d'argento e tende bianche e azzurre (Est 1:6)
+ const PIL=[[11,1.5],[13.5,1.5],[15.6,1.5],[11,10.5],[13.5,10.5],[16,10.5],[18.5,10.5]];
+ for(const [x,z] of PIL){const c=new THREE.Mesh(GEO.pil||(GEO.pil=new THREE.CylinderGeometry(.17,.21,4.3,20)),MAR);c.position.set(x,2.15,z);c.castShadow=c.receiveShadow=true;world.add(c);
+  const b=new THREE.Mesh(GEO.pilb||(GEO.pilb=new THREE.CylinderGeometry(.3,.34,.24,20)),MAR);b.position.set(x,.12,z);world.add(b);
+  const cap=new THREE.Mesh(GEO.pilc||(GEO.pilc=new THREE.CylinderGeometry(.3,.2,.3,20)),MAR);cap.position.set(x,4.45,z);world.add(cap);
+  const ring=new THREE.Mesh(GEO.ring||(GEO.ring=new THREE.TorusGeometry(.2,.035,8,20)),SIL);ring.rotation.x=Math.PI/2;ring.position.set(x,4.0,z);world.add(ring);addCol(x-.25,x+.25,z-.25,z+.25);}
+ const row=(pts,z)=>{for(let i=0;i<pts.length-1;i++)hanging(pts[i]+.2,pts[i+1]-.2,z,4.0,.45,i%2?'#3d6fa8':'#f3efe6');};
+ row([11,13.5,15.6],1.5);row([11,13.5,16,18.5],10.5);
+ act(13.5,9.6,'Esamina le tende del cortile',()=>say([N('Nel cortile del palazzo di Susa pendono tende di lino bianco e di stoffa azzurra, fissate con corde di lino fine e di porpora ad anelli d\'argento e a colonne di marmo. Il pavimento è un mosaico di porfido, marmo, madreperla e marmo nero.','Est 1:5-6'),N('Qui regnò Assuero, il re del libro di Ester; Artasèrse, il re di Neemia, abitava nella stessa fortezza.','Ne 1:1; Est 1:2')]));
+ // --- porta del re: due torri, stipiti di pietra, cornice a gola, battenti di cedro con borchie di bronzo
+ for(const z of [3,7]){boxM(20,4.25,z,1.6,8.5,2,PL,false,2);frieze(19.19,z,2,-Math.PI/2);stepMerlons(20,z-1,20,z+1,8.5,.66);
+  const ban=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.8),mStd('stendardo',{color:'#7a3590',roughness:.9,map:clothTex(),side:THREE.DoubleSide}));ban.rotation.y=-Math.PI/2;ban.position.set(19.17,6.6,z);world.add(ban);
+  for(const y of [5.2,8.0])boxM(19.16,y,z,.04,.08,1.24,GD,false);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.32,24),mStd('oroLuce',{color:'#e0b050',emissive:'#6a4410',emissiveIntensity:.6,metalness:.8,roughness:.3}));disc.rotation.y=-Math.PI/2;disc.position.set(19.15,6.8,z);world.add(disc);}
+ const ST=mStone();
+ for(const z of [3.9,6.1])boxM(19.05,2.4,z,.55,4.8,.3,ST,false);
+ boxM(19.05,5.05,5,.6,.5,2.6,ST,false);[[5.4,.7,2.8],[5.58,.86,3.0],[5.76,1.0,3.2]].forEach(([y,d,w])=>boxM(19.3-d/2+.25,y,5,d,.18,w,ST,false));
+ boxM(20,7.2,5,1.2,2.6,2,PL,false);const lp=new THREE.Mesh(new THREE.PlaneGeometry(2,1.2),mBand(lionsTex(),'lion'));lp.rotation.y=-Math.PI/2;lp.position.set(19.38,6.95,5);world.add(lp);
+ const bp=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.25),mBand(borderTex(),'b'));bp.rotation.y=-Math.PI/2;bp.position.set(18.74,5.05,5);world.add(bp);
+ stepMerlons(20,4,20,6,8.5,.66);
+ // battenti aperti verso il cortile, addossati alle torri
+ for(const [z0,dir] of [[4.05,-1],[5.95,1]]){const g=new THREE.Group();g.position.set(19.08,0,z0);
+  const leaf=new THREE.Mesh(new THREE.BoxGeometry(.1,4.6,.95),CED);leaf.position.set(0,2.3,dir*.475);leaf.castShadow=true;g.add(leaf);
+  for(const y of [.6,2.3,4.0]){const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.1,.95),BR);band.position.set(0,y,dir*.475);g.add(band);}
+  const st=new THREE.InstancedMesh(GEO.stud||(GEO.stud=new THREE.SphereGeometry(.035,8,6)),BR,36);let k=0;const M=new THREE.Matrix4();
+  for(let i=0;i<4;i++)for(let j=0;j<9;j++){M.makeTranslation(-.065,.35+j*.48,dir*(.15+i*.22));st.setMatrixAt(k++,M);}g.add(st);world.add(g);}
+ // portico con due colonne persiane e travi di cedro
+ for(const z of [2.4,7.6]){for(const [geo,mat] of colG){const m=new THREE.Mesh(geo,mat);m.position.set(17.3,0,z);m.castShadow=m.receiveShadow=true;world.add(m);}addCol(16.8,17.8,z-.5,z+.5);}
+ boxM(17.3,8.36,5,1.0,.42,6.6,WD,false,2);for(const z of [2.4,5,7.6])boxM(18.4,8.36,z,2.2,.42,.42,WD,false,2);for(let z=2.6;z<=7.4;z+=.6)boxM(18.3,8.66,z,2.5,.14,.16,WD,false,2);
+ boxM(17.3,8.12,5,1.04,.08,6.64,GD,false);
+ // passaggio coperto oltre la porta
+ boxM(22,5.15,5,4,.3,2.4,WD,false,2);
+ brazier(16.1,3.5);brazier(16.1,6.5);
+ npc('Guardia',18.6,3.2,'#5f6a3e',null,{face:-Math.PI/2});npc('Guardia',18.6,6.8,'#5f6a3e',null,{face:-Math.PI/2});
+ act(18.2,5,'Esamina la porta del re',()=>say([N('È la porta del re: qui sedevano i funzionari del palazzo e passava chi entrava o usciva dalla fortezza.','Est 2:19, 21'),N('I mattoni smaltati, i capitelli e il cedro ricordano lo splendore del palazzo di Susa descritto in Perspicacia, alla voce «Susa». La forma della porta è una ricostruzione del gioco.')]));}
+
 function columnGeo(){if(GEO.col)return GEO.col;const ST=mPBR('column','#f6eee0');
  const lathe=(pts,seg=48)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);
  const plinth=new THREE.BoxGeometry(1.3,.2,1.3);plinth.translate(0,.1,0);

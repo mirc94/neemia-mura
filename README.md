@@ -80,3 +80,7 @@ Tutti i suoni sono generati nel browser con la Web Audio API (`js/sound.js`): ne
 ## Versetti negli enigmi
 
 Ogni enigma (e il registro del coppiere) si apre con un riquadro: **Che cosa devi fare**, in una frase, e **il versetto dell'enigma** con il riferimento cliccabile. Se il testo TNM di quel versetto è incollato in `js/tnm.js` compare il testo; altrimenti un riassunto fedele, segnato come tale. In fondo a `js/tnm.js` ci sono le voci dei versetti degli enigmi (Ne 1:1, 2:1, 2:7, 2:13-15, Ne 3, 4:6, 6:2-8, 6:15, Nu 18:7) con il link a ciascuno. I versetti e i compiti sono in `VERSI` dentro `js/game.js`.
+
+## Cortile regale e porta del re (Atto I)
+
+Il cortile del palazzo di Susa segue Ester 1:5-6: colonne di marmo con anelli d'argento, tende bianche e azzurre su corde di porpora, pavimento a mosaico di porfido, marmo, madreperla e marmo nero. Le pareti hanno fregi di mattoni smaltati con leoni e arcieri e merli a gradini; la porta del re ha due torri, stipiti e cornice di pietra, battenti di cedro con borchie di bronzo, stendardi, un portico con colonne persiane, bracieri e guardie. Fonte per i materiali: Perspicacia, voce «Susa» (mattoni smaltati, capitelli di marmo, cedro, oro). Disposizione e forma della porta sono una ricostruzione del gioco. Due nuovi punti da esaminare raccontano le tende (Est 1:5-6) e la porta del re (Est 2:19, 21).
