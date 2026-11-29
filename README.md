@@ -112,3 +112,14 @@ Il pulsante «Mappa (M)» mostra la piantina della zona in cui ti trovi, con il 
 - **Fregi**: leoni e arcieri dei mattoni smaltati ridisegnati, con criniera a ciocche, vesti ricamate e smalto screpolato.
 
 Fonte per i materiali: Perspicacia, voce «Susa» (cedro, mattoni smaltati, oro). Forme, colori dei tessuti e dei tappeti e disposizione degli arredi sono una ricostruzione del gioco.
+
+## Notte dell'Atto II e mura in rovina
+
+- **Cielo notturno**: cielo dipinto con circa 7000 stelle di grandezze e colori diversi che brillano piano, la Via Lattea e la luna con il suo alone, bassa sopra la valle. La foto del cielo serve solo per la luce ambiente. La fase e la posizione della luna sono una scelta del gioco.
+- **Lanterna**: luce calda più debole, tenuta in mano all'altezza del fianco, con una fiamma che oscilla e ombre morbide.
+- **Foschia**: strati di nebbia che si muovono lentamente nelle valli di Hinnom e del Chidron, e un velo basso fuori dalle mura.
+- **Brecce (Ne 1:3; 2:13)**: i bordi del muro sono spezzati a gradoni di conci squadrati, molti anneriti dal fuoco; nel varco restano i corsi più bassi e intorno ci sono conci caduti e fuliggine sulle pareti.
+- **Macerie**: ogni cumulo ha un dosso di terra e calcinacci con pietre e conci spezzati; anche il blocco di macerie della Porta della Fonte è fatto così.
+- **Porte bruciate (Ne 1:3; 2:13)**: della Porta dei Mucchi di Cenere restano cardini di ferro e mozziconi di assi carbonizzate, con un battente caduto a terra; la Porta della Fonte ha battenti carbonizzati, uno storto sul cardine; davanti alla Porta della Valle c'è una catasta di travi bruciate e cenere.
+
+Forma delle brecce, numero dei conci e aspetto delle porte sono una ricostruzione del gioco.
