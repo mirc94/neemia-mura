@@ -1306,6 +1306,85 @@ function stoneStack(x,z,nx,ny,nz,seed){const r=rng(seed),list=[];for(let i=0;i<n
 function basket(x,z,full=true){if(MDL.wicker_basket_02){mdlMesh('wicker_basket_02',.62,'max',x,0,z,(x*3.1)%6.28);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('rubble','#e8e0d0'));f.scale.set(.22,.09,.16);f.position.set(x,.3,z);world.add(f);}return;}const b=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.LatheGeometry([[0,0],[.2,0],[.27,.08],[.3,.32],[.31,.36]].map(p=>new THREE.Vector2(p[0],p[1])),18)),mPBR('wood','#d8b888'));b.position.set(x,0,z);b.castShadow=true;world.add(b);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('earth'));f.scale.set(.28,.12,.28);f.position.set(x,.33,z);world.add(f);}}
 function tent(x,z,ry,c='#d9c9a6'){const g=new THREE.CylinderGeometry(1.7,1.7,3.6,3,1,true);g.rotateZ(Math.PI/2);const t=new THREE.Mesh(g,MX['tentW'+c]||(MX['tentW'+c]=clothMat(mStd('tent'+c,{color:c,roughness:.95,map:clothTex(),side:THREE.DoubleSide}),'tent'+c,1e3,1,.035)));t.position.set(x,.85,z);t.rotation.y=ry;t.scale.y=1;t.castShadow=t.receiveShadow=true;world.add(t);const a=Math.abs(Math.cos(ry))*1.9+Math.abs(Math.sin(ry))*1.5,b=Math.abs(Math.sin(ry))*1.9+Math.abs(Math.cos(ry))*1.5;addCol(x-a,x+a,z-b,z+b);}
 let WALKERS=[],ACTORS=[];
+/* ===== Animali: rondini, piccioni, un falco, gatti e cani randagi (dettagli del gioco) ===== */
+const BIRDK={swallow:{c:'#1e2538',b:'#e9e1d2',L:.17,S:.2,fork:1},pigeon:{c:'#8c8e96',b:'#a6a8b0',L:.2,S:.24},hawk:{c:'#6a4a30',b:'#c8b08a',L:.32,S:.62}};
+function birdMesh(k){const K=BIRDK[k],g=new THREE.Group(),M=mStd('bird'+k,{color:K.c,roughness:.8,side:THREE.DoubleSide}),B=mStd('birdB'+k,{color:K.b,roughness:.8});
+ const body=new THREE.Mesh(GEO.bdy||(GEO.bdy=new THREE.SphereGeometry(1,10,7)),M);body.scale.set(K.L*.32,K.L*.3,K.L*.75);g.add(body);const bel=new THREE.Mesh(GEO.bdy,B);bel.scale.set(K.L*.27,K.L*.24,K.L*.6);bel.position.y=-K.L*.08;g.add(bel);
+ const hd=new THREE.Mesh(GEO.bdy,M);hd.scale.setScalar(K.L*.24);hd.position.set(0,K.L*.12,K.L*.66);g.add(hd);const bk=new THREE.Mesh(GEO.bbk||(GEO.bbk=new THREE.ConeGeometry(.2,1,4)),mStd('becco',{color:k==='hawk'?'#c8a040':'#3a3430',roughness:.6}));bk.scale.setScalar(K.L*.18);bk.rotation.x=Math.PI/2;bk.position.set(0,K.L*.1,K.L*.9);g.add(bk);
+ const wg=new THREE.BufferGeometry();const sp=K.S;wg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,K.L*.3,0,0,-K.L*.25,sp,0,-K.L*.15, 0,0,K.L*.3,sp,0,-K.L*.15,sp*.75,0,K.L*(k==='swallow'?.05:.18)],3));wg.computeVertexNormals();
+ const L=new THREE.Mesh(wg,M),Rw=new THREE.Mesh(wg,M);Rw.scale.x=-1;L.position.y=Rw.position.y=K.L*.08;g.add(L,Rw);
+ const tg=new THREE.BufferGeometry();const f=K.fork?.12:0;tg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-K.L*.5,-K.L*.25,0,-K.L*(1.25+f*3),0,0,-K.L*(1.0-f*2), 0,0,-K.L*.5,0,0,-K.L*(1.0-f*2),K.L*.25,0,-K.L*(1.25+f*3)],3));tg.computeVertexNormals();g.add(new THREE.Mesh(tg,M));
+ g.userData={L,Rw,hd};return g;}
+const _bv=new THREE.Vector3();
+/* stormo di rondini che sfreccia basso lungo le mura */
+function swallows(cx,cy,cz,n,rx,rz){if(Q==='bassa')n=Math.ceil(n/2);for(let i=0;i<n;i++){const b=birdMesh('swallow');world.add(b);const ph=Math.random()*20,w=.35+Math.random()*.25,a=rx*(.6+Math.random()*.4),c=rz*(.6+Math.random()*.4),h=cy+Math.random()*2;
+ const pos=t=>_bv.set(cx+Math.sin(w*t+ph)*a+Math.sin(w*2.7*t+ph*3)*a*.15,h+Math.sin(w*2.3*t+ph)*1.2,cz+Math.sin(w*1.6*t+ph*.7)*c);
+ ACTORS.push(tt=>{const p=pos(tt).clone();b.position.copy(p);b.lookAt(pos(tt+.05));const fl=Math.sin(tt*2+ph)>-.2?Math.sin(tt*26+ph)*.8:.15;b.userData.L.rotation.z=fl;b.userData.Rw.rotation.z=-fl;});}}
+/* piccioni posati sulle mura o a terra: beccano, ogni tanto volano su un altro posatoio */
+function pigeons(perch,n){if(Q==='bassa')n=Math.ceil(n/2);for(let i=0;i<n;i++){const b=birdMesh('pigeon');world.add(b);const st={c:Math.floor(Math.random()*perch.length),fly:null,ph:Math.random()*9,ry:Math.random()*6.3};
+ const at=j=>perch[j];const p0=at(st.c);b.position.set(p0[0]+(Math.random()-.5)*.6,p0[1],p0[2]+(Math.random()-.5)*.3);b.rotation.y=st.ry;
+ ACTORS.push((tt,dt)=>{const u=b.userData;if(!st.fly){const k=(tt*.6+st.ph)%3;u.hd.position.y=BIRDK.pigeon.L*(.12-(k<.4?Math.sin(k/.4*Math.PI)*.35:0));u.hd.position.z=BIRDK.pigeon.L*(.66+(k<.4?Math.sin(k/.4*Math.PI)*.15:0));u.L.rotation.z=u.Rw.rotation.z=0;
+   if(Math.random()<dt/(18+st.ph*3)){const j=(st.c+1+Math.floor(Math.random()*(perch.length-1)))%perch.length,q=at(j);st.fly={a:b.position.clone(),b:new THREE.Vector3(q[0]+(Math.random()-.5)*.8,q[1],q[2]+(Math.random()-.5)*.3),t:0};st.fly.d=Math.max(1.2,st.fly.a.distanceTo(st.fly.b)/6);st.c=j;}}
+  else{const F=st.fly;F.t+=dt/F.d;const k=Math.min(1,F.t),hh=Math.max(1.5,F.a.distanceTo(F.b)*.25);const p=F.a.clone().lerp(F.b,k);p.y+=Math.sin(Math.PI*k)*hh;const q=F.a.clone().lerp(F.b,Math.min(1,k+.02));q.y+=Math.sin(Math.PI*Math.min(1,k+.02))*hh;b.position.copy(p);if(k<.99){b.lookAt(q);b.rotation.x=0;b.rotation.z=0;}
+   const fl=Math.sin(tt*30)*.9;u.L.rotation.z=fl;u.Rw.rotation.z=-fl;if(k>=1){st.fly=null;b.rotation.set(0,b.rotation.y,0);}}});}}
+/* falco che plana in cerchi larghi sopra la valle */
+function hawk(cx,cy,cz,rad){const b=birdMesh('hawk');b.scale.setScalar(1.4);world.add(b);const ph=Math.random()*6,sp=.09;
+ ACTORS.push(tt=>{const a=ph+tt*sp,p=new THREE.Vector3(cx+Math.cos(a)*rad,cy+Math.sin(tt*.2)*3,cz+Math.sin(a)*rad);b.position.copy(p);b.lookAt(cx+Math.cos(a+.05)*rad,p.y,cz+Math.sin(a+.05)*rad);b.rotateZ(-.32);const fl=Math.sin(tt*.31+ph)>.85?Math.sin(tt*9)*.5:.05+Math.sin(tt*1.3)*.04;b.userData.L.rotation.z=fl;b.userData.Rw.rotation.z=-fl;});}
+/* quadrupede piccolo: gatto o cane randagio, rivolto verso +z */
+function beast(k){const C=k==='cat'?{c:['#8a6a48','#5e5a56','#c49a62'][Math.floor(Math.random()*3)],s:.55}:{c:['#b89a6a','#c8b08a','#8a7050'][Math.floor(Math.random()*3)],s:1};const M=mStd(k+C.c,{color:C.c,roughness:.95}),g=new THREE.Group(),s=C.s;
+ const body=new THREE.Group();body.position.y=.42*s;g.add(body);const tr=new THREE.Mesh(GEO.bdy||(GEO.bdy=new THREE.SphereGeometry(1,10,7)),M);tr.scale.set(.13*s,.14*s,.36*s);body.add(tr);
+ const head=new THREE.Group();head.position.set(0,.12*s,.38*s);body.add(head);const hm=new THREE.Mesh(GEO.bdy,M);hm.scale.set(.1*s,.1*s,.11*s);head.add(hm);
+ if(k==='dog'){const sn=new THREE.Mesh(GEO.bdy,M);sn.scale.set(.05,.05,.1);sn.position.set(0,-.03,.12);head.add(sn);const no=new THREE.Mesh(GEO.bdy,mStd('naso',{color:'#1a1614'}));no.scale.setScalar(.018);no.position.set(0,-.01,.22);head.add(no);}
+ for(const sx of [-1,1]){const e=new THREE.Mesh(GEO.ear2||(GEO.ear2=new THREE.ConeGeometry(.5,1,4)),M);e.scale.set(.045*s,.09*s*(k==='cat'?1.1:1.3),.03*s);e.position.set(sx*.055*s,.1*s,0);e.rotation.z=-sx*.25;head.add(e);
+  const ey=new THREE.Mesh(GEO.eye||(GEO.eye=new THREE.SphereGeometry(.014,8,6)),mStd(k==='cat'?'occhioGatto':'eye',{color:k==='cat'?'#9aa030':'#1a120c',roughness:.3}));ey.scale.setScalar(s*(k==='cat'?1.4:1.2));ey.position.set(sx*.045*s,.03*s,.09*s);head.add(ey);}
+ const legs=[];for(const [lx,lz] of [[-.07,.24],[.07,.24],[-.07,-.24],[.07,-.24]]){const lg=new THREE.Group();lg.position.set(lx*s,.36*s,lz*s);const m=new THREE.Mesh(GEO.leg2||(GEO.leg2=new THREE.CylinderGeometry(.5,.4,1,6)),M);m.scale.set(.06*s,.36*s,.06*s);m.position.y=-.18*s;lg.add(m);g.add(lg);legs.push(lg);}
+ const tail=new THREE.Group();tail.position.set(0,.06*s,-.34*s);body.add(tail);const tm=new THREE.Mesh(GEO.leg2,M);tm.scale.set(.035*s,.34*s,.035*s);tm.position.y=.15*s;tail.add(tm);tail.rotation.x=k==='cat'?-.5:-1.0;
+ g.traverse(o=>o.castShadow=true);g.userData={body,head,legs,tail,s,k};return g;}
+/* va avanti e indietro, si ferma ad annusare o a guardarsi intorno */
+function strayWalk(k,path,speed=.6){if(Q==='bassa')return;const g=beast(k),u=g.userData;world.add(g);const len=Math.hypot(path[2]-path[0],path[3]-path[1]);let t=Math.random()*2.8,ph=0;
+ ACTORS.push((tt,dt)=>{t+=dt*speed/len*.5;const c=t%2.8;let f,dir,mv=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;mv=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;mv=false;}
+  const sm=f*f*(3-2*f);g.position.set(path[0]+(path[2]-path[0])*sm,0,path[1]+(path[3]-path[1])*sm);if(mv){g.rotation.y=Math.atan2((path[2]-path[0])*dir,(path[3]-path[1])*dir);ph+=dt*9*speed;}
+  u.legs.forEach((l,i)=>{l.rotation.x=mv?Math.sin(ph+(i===0||i===3?0:Math.PI))*.5:0;});u.head.rotation.x=mv?(k==='dog'?.35+Math.sin(tt*3)*.1:0):Math.sin(tt*.8)*.15;u.head.rotation.y=mv?0:Math.sin(tt*.5)*.6;u.tail.rotation.z=Math.sin(tt*(k==='dog'?5:1.6))*.4;});}
+/* fermo: gatto seduto o cane sdraiato; muove la testa e la coda */
+function strayRest(k,x,z,ry,y=0){const g=beast(k),u=g.userData,s=u.s;g.position.set(x,y,z);g.rotation.y=ry;world.add(g);
+ if(k==='cat'){u.body.rotation.x=-.75;u.body.position.y=.3*s;u.body.position.z=-.1*s;u.legs[2].position.y=u.legs[3].position.y=.18*s;u.legs[2].scale.y=u.legs[3].scale.y=.5;u.head.rotation.x=.7;u.tail.rotation.x=.9;}
+ else{u.body.position.y=.18;u.legs.forEach(l=>{l.rotation.x=1.45;l.position.y=.12;});u.head.position.y=.02;}
+ const ph=Math.random()*6;ACTORS.push(tt=>{u.head.rotation.y=Math.sin(tt*.35+ph)*.5;u.tail.rotation.z=Math.sin(tt*(k==='cat'?.9:2)+ph)*(k==='cat'?.5:.25);if(k==='dog')u.head.rotation.x=Math.sin(tt*.2+ph)>.6?-.3:.15;});addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s);}
+/* ===== Il cantiere che avanza (Ne 4:6; 6:1, 15) =====
+   Atto III: le mura arrivano a metà altezza, con l'ultimo corso ancora in posa, malta fresca, impalcature, scale e carrucole.
+   Enigma 12 (tramonto): mura alte e merlate, resta solo un'impalcatura da smontare. Forme e posizioni sono del gioco. */
+function scaf(x0,x1,z,h,seed){const r=rng(seed),W=[],K=[];const pole=(x,zz,H)=>{const g=new THREE.CylinderGeometry(.055,.065,H,6);g.translate(x+(r()-.5)*.05,H/2,zz);W.push(g);};
+ const zs=[z+.45,z+1.45];const xs=[];for(let x=x0;x<=x1+.01;x+=2.1)xs.push(x);
+ for(const x of xs)for(const zz of zs){pole(x,zz,h+1.3+r()*.3);addCol(x-.1,x+.1,zz-.1,zz+.1);}
+ const levels=[];for(let y=1.25;y<h+.4;y+=1.25)levels.push(y);
+ for(const y of levels){for(const zz of zs){const g=new THREE.CylinderGeometry(.04,.04,x1-x0+.3,6);g.rotateZ(Math.PI/2);g.translate((x0+x1)/2,y,zz);W.push(g);for(const x of xs){const k=new THREE.TorusGeometry(.07,.022,5,8);k.rotateX(Math.PI/2);k.translate(x,y,zz);K.push(k);}}
+  for(const x of xs){const g=new THREE.CylinderGeometry(.035,.035,1.7,6);g.rotateX(Math.PI/2);g.translate(x,y+.04,z+.75);W.push(g);}
+  for(let x=x0;x<x1-.1;x+=.9+r()*.25){if(r()<.12)continue;const L=Math.min(1.0+r()*.2,x1-x);const g=new THREE.BoxGeometry(L,.05,.3);g.rotateY((r()-.5)*.04);g.translate(x+L/2,y+.1,z+.8+(r()-.5)*.2);W.push(g);const g2=g.clone();g2.translate(0,0,.32);W.push(g2);}}
+ for(let i=0;i<xs.length-1;i++)if(i%2===0){const a=new THREE.Vector3(xs[i],.2,zs[1]),b=new THREE.Vector3(xs[i+1],levels[levels.length-1],zs[1]);const L=a.distanceTo(b);const g=new THREE.CylinderGeometry(.03,.03,L,5);g.rotateZ(-Math.atan2(b.x-a.x,b.y-a.y));g.translate((a.x+b.x)/2,(a.y+b.y)/2,zs[1]);W.push(g);}
+ const nb=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g));const m=new THREE.Mesh(nb(W),mPBR('planks','#c8b090'));m.castShadow=m.receiveShadow=true;world.add(m);const mk=new THREE.Mesh(nb(K),mStd('corda',{color:'#8a7450',roughness:1}));world.add(mk);}
+function ladder2(x,z,h,ry=0){const g=new THREE.Group(),W=mPBR('planks','#c8b090');for(const sx of [-.22,.22]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,h,6),W);p.position.set(sx,h/2,0);g.add(p);}for(let y=.3;y<h-.1;y+=.32){const rg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.46,5),W);rg.rotation.z=Math.PI/2;rg.position.y=y;g.add(rg);}
+ g.position.set(x,0,z);g.rotation.set(-.26,ry,0);g.traverse(o=>o.castShadow=true);world.add(g);addCol(x-.3,x+.3,z-.2,z+.6);}
+/* carrucola su due pali divaricati: un cesto di pietre sale e scende */
+function hoist(x,z,h){const W=mPBR('planks','#c8b090');const top=h+1.6;
+ for(const sx of [-.9,.9]){const L=Math.hypot(sx,top);const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,L,7),W);p.position.set(x+sx/2,top/2,z+1.6);p.rotation.z=Math.atan2(sx,top);p.castShadow=true;world.add(p);addCol(x+sx-.12,x+sx+.12,z+1.48,z+1.72);}
+ const wh=new THREE.Mesh(new THREE.TorusGeometry(.16,.04,6,14),W);wh.position.set(x,top-.15,z+1.6);world.add(wh);
+ const rope=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,5),mStd('corda',{color:'#8a7450',roughness:1}));world.add(rope);
+ const bk=new THREE.Group();const b=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.CylinderGeometry(.3,.22,.24,14,1,true)),mStd('vimini',{color:'#a07a44',roughness:.95,map:clothTex(),side:THREE.DoubleSide}));bk.add(b);
+ const f=new THREE.Mesh(GEO.baskf||(GEO.baskf=new THREE.SphereGeometry(.27,10,6,0,Math.PI*2,0,Math.PI/2)),mPBR('ashlar','#e6dccb'));f.scale.y=.45;f.position.y=.08;bk.add(f);world.add(bk);
+ const tr=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,5),mStd('corda',{}));tr.position.set(x+.35,.6,z+1.75);tr.rotation.z=.6;world.add(tr);const ph=Math.random()*10;
+ ACTORS.push(tt=>{const k=((tt+ph)%14)/14;const u=k<.4?k/.4:k<.55?1:k<.9?1-(k-.55)/.35:0;const yb=.15+u*(h-.2);bk.position.set(x,yb,z+1.6);bk.rotation.y=Math.sin(tt*.7)*.2;const L=top-.3-yb-.15;rope.scale.y=Math.max(.05,L);rope.position.set(x,yb+.15+L/2,z+1.6);wh.rotation.z=-u*12;});}
+/* ultimo corso ancora in posa sopra il muro, con il letto di malta fresca */
+function topCourse(x0,x1,z,h,t,seed){const r=rng(seed),B=[];let x=x0+.05;while(x<x1-.2){const L=.55+r()*.45;if(r()<.62)B.push({x:x+L/2,y:h+.2,z:z+(r()-.5)*.04,w:Math.min(L,x1-x)-.04,h:.38,d:t-.08,ry:(r()-.5)*.02,tone:.7+r()*.15});x+=L;}blocks(B);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.035,t-.1),mStd('maltaFresca',{color:'#ddd6c6',roughness:1}));m.position.set((x0+x1)/2,h+.018,z);m.receiveShadow=true;world.add(m);}
+function siteWorks(fin){const z=-20,T=1.4;
+ if(fin){scaf(33,39.3,z+.7,5,91);ladder2(32.6,z+2.4,3.4,0);return;}
+ for(const [a,b] of [[-42,-31.6],[-28.3,-9.5],[-1.5,10.5],[13.5,29],[31,42]])topCourse(a,b,z,WH,T,a*7+5);
+ for(const [a,b,sd] of [[-26,-13.4,1],[1,9.4,2],[15,27.6,3],[33,39.3,4]])scaf(a,b,z+.7,WH,sd*17);
+ ladder2(-12.6,z+2.4,3.4,.1);ladder2(9.8,z+2.4,3.4,-.1);ladder2(28.2,z+2.4,3.4,0);
+ hoist(5.2,z+.7,WH);hoist(21.3,z+.7,WH);
+ const r=rng(55),P=[];for(const [cx,cz] of [[-20,-14.6],[4,-15],[19,-14.8],[36,-15]])for(let i=0;i<8;i++)P.push({x:cx+(r()-.5)*1.6,y:.13+Math.floor(i/4)*.26,z:cz+(r()-.5)*.8,w:.5+r()*.2,h:.25,d:.34,ry:r()*.4,tone:.72+r()*.14});blocks(P);
+ for(const [cx,cz] of [[-20,-14.6],[4,-15],[19,-14.8],[36,-15]])addCol(cx-1,cx+1,cz-.6,cz+.6);
+ for(const [cx,cz] of [[-16.4,-15.2],[8,-15.3],[25,-15.2]]){const tr=new THREE.Mesh(uvBox(1.2,.3,.7,1),mWood());tr.position.set(cx,.15,cz);tr.castShadow=true;world.add(tr);const mo=new THREE.Mesh(new THREE.BoxGeometry(1.08,.04,.58),mStd('malta',{color:'#cfc7b6',roughness:1}));mo.position.set(cx,.27,cz);world.add(mo);addCol(cx-.6,cx+.6,cz-.35,cz+.35);}}
 /* ===== Vita in città =====
    Muratori al lavoro, portatori di ceste (Ne 4:10, 17), le figlie di Sallum (Ne 3:12), asini e un gregge vicino alla Porta delle Pecore (Ne 3:1).
    Le figure e i loro percorsi sono una ricostruzione del gioco. */
@@ -1360,7 +1439,9 @@ function lifeE(){const lo=Q==='bassa';
  const fem={beard:null,hat:'veil',hatC:'#d8ccb0',mantle:'#6a5a4a',sash:'#8a6a3a'};
  if(!lo){carrier([-4,4,10,4],'#7a6050',Object.assign({},fem,{speed:.4}));carrier([0,10,0,-2],'#6a5a48',{speed:.45});}
  HOUSES.filter(h=>Math.hypot(h.x,h.z)<70).slice(0,lo?0:3).forEach(h=>smoke(h.x,(h.y||0)+4.2,h.z,14,.18,'#8a847c'));
- crowdE(lo);}
+ crowdE(lo);
+ pigeons([[-30,4.1,-16],[-24,4.1,-16],[-18,4.1,-16],[-31.9,4.1,-2],[6,4.1,8],[3,4.1,16],[20,1.75,-24],[28,1.75,-24],[-5,0,12.6],[-8,0,-21]],8);swallows(10,4,-10,10,22,12);hawk(70,34,-10,30);
+ strayRest('cat',9.4,4,-2.6,1.6);strayRest('cat',-15.4,-17,1.2);strayWalk('cat',[-2,-16,-2,-6],.35);strayRest('dog',-3.6,17.6,3.6);strayWalk('dog',[14,-26.6,32,-26.6],.65);}
 /* ===== La gente di Gerusalemme (Atto IV) =====
    Famiglie che rifiniscono il muro davanti alle proprie case (Ne 3:23, 28-30), bambini che portano l'acqua,
    donne alla macina a mano (De 24:6), venditori (in Ne 13:15-16 si vendono fichi, uva, vino e pesce a Gerusalemme).
@@ -1463,14 +1544,14 @@ function dressD(){const core=[-46,46,-24,32];
  terrain(0,0,'#ffffff',(x,z)=>{const m=sstep(0,12,rectDist(x,z,core));let h=0;if(z<-21)h-=1.8*gauss(z,-27,2.6);h+=m*(sstep(-34,-70,z)*6-14*gauss(x,72,14)+hill(x,z,150,-30,55,48)+hill(x,z,-120,-20,70,20)+wob(x,z)*1.4);return h;},
   [[[-30,-21],[-30,-27],[-34,-45],[-38,-80],[-46,-130]],[[30,-21],[30,-28],[36,-50],[46,-90]],[[-30,-19],[-24,-10],[-10,-4],[10,-4],[24,-10],[30,-19]],[[0,-4],[0,12],[2,30],[0,40]]]);
  farLand(0,0,JERU_PEAKS);
- wallTrim(-42,-31.6,-20,5,1.4);wallTrim(-28.3,-9.5,-20,5,1.4);wallTrim(-1.5,10.5,-20,5,1.4);wallTrim(13.5,29,-20,5,1.4);wallTrim(31,42,-20,5,1.4);
+ wallTrim(-42,-31.6,-20,WH,1.4);wallTrim(-28.3,-9.5,-20,WH,1.4);wallTrim(-1.5,10.5,-20,WH,1.4);wallTrim(13.5,29,-20,WH,1.4);wallTrim(31,42,-20,WH,1.4);
  for(const tx of [-8,12])for(const [dx,dz] of [[-1.2,-1.2],[0,-1.2],[1.2,-1.2],[-1.2,1.2],[0,1.2],[1.2,1.2],[-1.2,0],[1.2,0]])boxM(tx+dx,7.25,-20+dz,.6,.5,.6,mPBR('ashlar','#f2eadc'),false,1);
  townBlock(21,[-50,50,34,90],40,null);townBlock(22,[-90,-50,-10,60],18,null);groundDetail([[-110,160,-150,-26,4],[-44,44,-18,32,.5],[50,160,-60,60,1.5]],[-40,40,-19,30],72);
  lifeD();
  olives(scatter(70,31,[-110,110,-140,-36],null).concat(scatter(40,32,[52,160,-90,40],null)));palms(scatter(10,35,[-110,110,-140,-40],null));figs(scatter(16,36,[-110,110,-140,-36],null).concat(scatter(8,37,[52,160,-90,40],null)));
  wallFlowers([[-42,-31.6,-20],[-28.3,-9.5,-20],[-1.5,10.5,-20],[13.5,29,-20],[31,42,-20]],39);rocks(scatter(150,33,[-110,160,-140,-26],null));shrubs(scatter(240,34,[-110,160,-150,-25],null));
  // cantiere
- scaffold(15,22,-19.3,4.8);scaffold(-22,-15,-19.3,4.8);scaffold(33,38,-19.3,4.2);ladder(24,-18.6,4.2);ladder(-13.5,-18.6,4);
+
  stoneStack(-12.5,-15.5,4,3,2,1);stoneStack(17,-15.4,5,3,2,2);stoneStack(34,-15,3,2,2,3);stoneStack(-26,-14.5,3,2,2,4);
  for(const [x,z] of [[-10.6,-16.4],[-9.9,-16.2],[19.5,-16.3],[22.4,-16],[36,-16.2]])basket(x,z);
  const tr=new THREE.Mesh(uvBox(1.6,.4,.8,1),mPBR('wood','#c8b8a0'));tr.position.set(-7.8,.2,-14.6);tr.castShadow=true;world.add(tr);const mo=new THREE.Mesh(new THREE.BoxGeometry(1.45,.05,.65),mStd('mortar',{color:'#cfc6b4',roughness:.95}));mo.position.set(-7.8,.38,-14.6);world.add(mo);
@@ -1560,7 +1641,7 @@ function zoneA(){sky('#e6d1a6','interior');ground(0,0,70,50,'#b89a6c','dryearth'
  // cancelleria
  boxM(15,.45,-6,3,.9,1.4,WD,true,2);for(let k=0;k<4;k++){const sc=new THREE.Mesh(GEO.scr,mStd('papyrus',{}));sc.rotation.z=Math.PI/2;sc.position.set(14+k*.6,.96,-6.3+k%2*.4);world.add(sc);}act(15,-6,'Leggi le bozze delle lettere',bozze);
  // cortile regale e porta del re
- royalCourt(colG);
+ royalCourt(colG);swallows(15,6.5,6,6,4,4);pigeons([[11,5.45,.1],[13.5,5.45,.1],[17,5.45,.1],[19,5.45,12],[12,0,9],[14.5,0,10.2],[17.5,0,8.6]],6);
  npc('Scorta',14,8,'#6a5a38',null,{face:-Math.PI/2});npc('Scorta',16,9,'#6a5a38',null,{face:-Math.PI/2});
  label('Scriptorium',-13,3.5,-11.4);label('Cantina reale',-13,3.5,11.4);label('Sala del banchetto',2,3.2,11.4);label('Cancelleria',15,3.5,-11.4);label('Cortile e porta',15,3.5,11.4);label('Uscita verso Gerusalemme',21,3.2,5,.8);
  triggers.push({test:(x,z)=>x>20.6,fn:done=>{if(S.f.e3){endAct1();}else{toast('Non puoi partire senza le lettere del re.');P.x=19.5;done();}}});
@@ -1680,7 +1761,7 @@ function bozze(){if(!S.f.k2)return toast('Il re non ha ancora concesso nulla. Pa
 function endAct1(){card('Atto I concluso',[N('Neemia arriva dai governatori dell\'Oltrefiume e consegna le lettere del re.','Ne 2:9'),N('Sanballat l\'oronita e Tobia, il funzionario ammonita, sono molto contrariati: è arrivato qualcuno a occuparsi del bene degli israeliti.','Ne 2:10')],()=>{S.f.act1=true;loadZone('C',introC);});}
 
 /* ===== Zona C · mura sud, notte ===== */
-function zoneC(){sky('#0d1220','night');const wc='#8c8270',rb='#5e5548';
+function zoneC(){sky('#0d1220','night');strayRest('cat',-6.2,11.4,2.2);strayWalk('cat',[-38,11,-33,13],.35);const wc='#8c8270',rb='#5e5548';
  wall(-42,0,-31,0,5,wc,1.2);wall(-29,0,-23.1,0,5,wc,1.2);ghost(box(-20.5,.7,0,3,1.4,1.2,rb));wall(-17.9,0,-9.1,0,5,wc,1.2);ghost(box(-6.5,.7,0,3,1.4,1.2,rb));wall(-3.9,0,8,0,5,wc,1.2);const G9=ghost(box(9,2,0,2,4,.6,'#2a2420'));wall(10,0,18.9,0,5,wc,1.2);ghost(box(21.5,.7,0,3,1.4,1.2,rb));const G25=ghost(box(25,2,0,2,4,.6,'#2a2420'));
  breach(-20.5,0,1.5,1.2,5,11);breach(-6.5,0,1.5,1.2,5,12);breach(21.5,0,1.5,1.2,5,13);burntGates(G9,G25);wall(26,0,36,0,5,wc,1.2);wall(36,0,36,-32,5,wc,1.2);
  Z.beams=S.f.e4?null:beamPile(ghost(box(-30,1.4,0,2,2.8,1,'#2a2018')));sootGate(-31,-29,0,1.2);sootGate(8,10,0,1.2);sootGate(24,26,0,1.2,4.8,.2);
@@ -1735,11 +1816,14 @@ const GATES=['Porta delle Pecore','Porta dei Pesci','Porta della Città Vecchia'
 const TOK=['Eliasìb e i sacerdoti','Figli di Assenàa','Iòiada e Mesullàm','Anùn e gli abitanti di Zanòa','Malchìa, figlio di Rècab','Sallùn, figlio di Colòze','I sacerdoti','Semaìa, figlio di Secanìa'];
 const CLUE=['Il sommo sacerdote comincia dalla porta da cui entrano le greggi.','I figli di Assenàa costruiscono la porta che porta il nome di ciò che vendono i pescatori.','Iòiada e Mesullàm riparano la porta che nel nome è la più antica.','Anùn e gli abitanti di Zanòa lavorano alla porta da cui Neemia uscì di notte.','Malchìa, figlio di Rècab, ripara la porta che si trova 1.000 cubiti dopo quella di Anùn.','Sallùn ripara la porta vicina alla piscina dove l\'animale non passava.','I sacerdoti riparano davanti alle loro case, sopra la porta che porta il nome di un animale da cavalcare.','Il custode lavora vicino alla porta da cui si vede sorgere il sole.'];
 const CREF=['Ne 3:1','Ne 3:3','Ne 3:6','Ne 2:13; 3:13','Ne 3:13-14','Ne 2:14; 3:15','Ne 3:28','Ne 3:29'];
-function zoneD(){const fin=S.f.act4;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'day',fin);if(fin)startDusk();const wc='#bfa577';
- wall(-42,-20,-31.6,-20,5,wc,1.4);box(-31.3,3,-20,.9,6,1.9,'#a8916a');box(-28.7,3,-20,.9,6,1.9,'#a8916a');box(-30,6.2,-20,3.6,.5,2,'#a8916a');Z.gp=box(-30,2.2,-20,1.8,4.4,.4,S.f.e12?'#7a4a2a':'#3a2a1a');if(S.f.e12)Z.gp.material=mPBR('planks','#eadcc6');
- wall(-28.3,-20,-9.5,-20,5,wc,1.4);box(-8,3.5,-20,3,7,3,'#b39a6c');Z.tr=box(-4,S.f.e8?2.5:1,-20,5,S.f.e8?5:2,1.4,wc);if(!S.f.e8){for(let i=0;i<5;i++)box(-6+i,.3,-17.6+(i%2)*.5,.8,.6,.7,'#a8946c',false);}
- wall(-1.5,-20,10.5,-20,5,wc,1.4);box(12,3.5,-20,3,7,3,'#b39a6c');wall(13.5,-20,29,-20,5,wc,1.4);box(30,2.2,-20,2,4.4,.5,'#3a2a1a');wall(31,-20,42,-20,5,wc,1.4);
- sootGate(29,31,-20,1.4);windDust(fin?'#d8b48a':'#d2bd98',fin?.16:.2);birds(0,5,9);if(!S.f.e12){for(const sg of [-1,1]){decal('soot',-31.3,3,-20+sg*.95,.9,6,0,sg,0,.26);decal('soot',-28.7,3,-20+sg*.95,.9,6,0,sg,.74,1);decal('soot',-30,6.2,-20+sg*1,3.6,.5,0,sg,0,1);}}
+let WH=5;
+function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'day',fin);if(fin)startDusk();const wc='#bfa577';
+ wall(-42,-20,-31.6,-20,WH,wc,1.4);box(-31.3,3,-20,.9,6,1.9,'#a8916a');box(-28.7,3,-20,.9,6,1.9,'#a8916a');box(-30,6.2,-20,3.6,.5,2,'#a8916a');Z.gp=box(-30,2.2,-20,1.8,4.4,.4,S.f.e12?'#7a4a2a':'#3a2a1a');if(S.f.e12)Z.gp.material=mPBR('planks','#eadcc6');
+ wall(-28.3,-20,-9.5,-20,WH,wc,1.4);box(-8,3.5,-20,3,7,3,'#b39a6c');Z.tr=box(-4,S.f.e8?2.5:1,-20,5,S.f.e8?5:2,1.4,wc);if(!S.f.e8){for(let i=0;i<5;i++)box(-6+i,.3,-17.6+(i%2)*.5,.8,.6,.7,'#a8946c',false);}
+ wall(-1.5,-20,10.5,-20,WH,wc,1.4);box(12,3.5,-20,3,7,3,'#b39a6c');wall(13.5,-20,29,-20,WH,wc,1.4);box(30,2.2,-20,2,4.4,.5,'#3a2a1a');wall(31,-20,42,-20,WH,wc,1.4);
+ sootGate(29,31,-20,1.4,fin?4.8:WH-.1);siteWorks(fin);
+ {const pY=WH+(fin?.55:.42),per=[[-38,pY,-20],[-34,pY,-20.2],[-20,pY,-20],[-14,pY,-19.9],[2,pY,-20],[7,pY,-20.1],[20,pY,-20],[38,pY,-20],[-2,0,-13.5],[4.5,0,-12.2]];pigeons(per,fin?8:7);
+  swallows(0,fin?3.2:2.8,-14,fin?14:9,26,5);hawk(-10,32,-62,34);strayRest('dog',13.6,9.7,-1.2);strayWalk('dog',[-36,14,-26,16],.7);strayRest('cat',36.5,13.5,2.4);strayWalk('cat',[30,15.5,38,15.5],.4);}windDust(fin?'#d8b48a':'#d2bd98',fin?.16:.2);birds(0,5,9);if(!S.f.e12){for(const sg of [-1,1]){decal('soot',-31.3,3,-20+sg*.95,.9,6,0,sg,0,.26);decal('soot',-28.7,3,-20+sg*.95,.9,6,0,sg,.74,1);decal('soot',-30,6.2,-20+sg*1,3.6,.5,0,sg,0,1);}}
  if(fin)for(const [a,b] of [[-42,-31.8],[-28.2,-9.6],[-1.4,10.4],[13.6,28.9],[31.1,42]])merlons(a,b,-20,5.3,a*13+7);
  bound(-42,-20,-42,30);bound(42,-20,42,30);bound(-42,30,42,30);
  label('Porta dei Pesci',-30,6.6,-19);label('Torre di Ananèl',-8,7.8,-18.4);label('Torre di Mea',12,7.8,-18.4);label('Porta delle Pecore',30,5.4,-19);

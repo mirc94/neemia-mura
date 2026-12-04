@@ -142,3 +142,18 @@ Forma delle brecce, numero dei conci e aspetto delle porte sono una ricostruzion
   - due bancarelle vendono fichi, datteri, melagrane, uva e pane (in Ne 13:15-16 a Gerusalemme si vendono fichi, uva, vino e pesce), con il venditore seduto e un cliente che tratta.
 
 Persone, gesti, il pozzo e le bancarelle sono una ricostruzione del gioco.
+
+## Animali e cantiere che avanza
+
+- **Animali** (dettagli del gioco):
+  - rondini che sfrecciano basse lungo le mura, nel cortile di Susa e sul tempio, più numerose al tramonto;
+  - piccioni posati sulle mura e a terra, che beccano e ogni tanto volano su un altro posatoio;
+  - un falco che plana in cerchi larghi sopra la valle;
+  - gatti seduti o che passeggiano tra le case (anche di notte vicino alla Fonte), cani randagi che annusano o dormono vicino ai fuochi e alle bancarelle;
+  - di notte restano i grilli già presenti nell'audio.
+- **Cantiere che avanza**:
+  - Atto II (notte): mura in rovina con brecce e porte bruciate (Ne 2:13);
+  - Atto III: le mura sono a metà altezza (Ne 4:6), con l'ultimo corso di pietre ancora in posa sulla malta fresca, impalcature di pali legati con corde, scale, due carrucole con un cesto di pietre che sale e scende, mucchi di pietre e vasche di malta;
+  - Enigma 12 (tramonto): le mura sono alte e merlate (Ne 6:1, 15); resta un'ultima impalcatura da smontare.
+
+Altezze, impalcature e carrucole sono una ricostruzione del gioco.
