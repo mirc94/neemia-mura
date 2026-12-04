@@ -58,7 +58,7 @@ export function listener(x,z,yaw){if(!ctx)return;const L=ctx.listener,fx=-Math.s
  else{L.setPosition(x,1.65,z);L.setOrientation(fx,0,fz,0,1,0);}}
 
 /* ---------- ambienti ---------- */
-export function zone(kind,pts){stopAmb();stopMusic();zoneKind=kind;zonePts=pts||[];if(ctx)buildZone();}
+export function zone(kind,pts){stopAmb();WB=[];stopMusic();zoneKind=kind;zonePts=pts||[];if(ctx)buildZone();}
 function stopAmb(){timers.forEach(T=>clearTimeout(T.id));timers=[];if(!ctx)return;const old=nodes,o=ambOut;nodes=[];ambOut=null;ambBus=null;
  if(o){o.gain.cancelScheduledValues(now());o.gain.setTargetAtTime(0,now(),.4);}setTimeout(()=>{old.forEach(n=>{try{n.stop();}catch(e){}});try{o&&o.disconnect();}catch(e){}},2500);}
 function buildZone(){const k=zoneKind;ambOut=gain(0);ambOut.connect(master);const bus=gain(1);bus.connect(ambOut);ambBus=bus;
@@ -73,9 +73,11 @@ function buildZone(){const k=zoneKind;ambOut=gain(0);ambOut.connect(master);cons
 /* sorgente aggiunta mentre si gioca (per esempio i fuochi accesi al cantiere) */
 export function addPoint(p){zonePts.push(p);if(ctx&&ambBus&&p.t==='fire')fire(ambBus,p,.6);}
 /* vento: rumore filtrato con raffiche lente e un leggero sibilo */
-function wind(bus,lvl){const s=src('brown'),bp=filt('bandpass',380,.7),lp=filt('lowpass',1400),g=gain(lvl*.35);s.connect(bp).connect(lp).connect(g).connect(bus);s.start();nodes.push(s);
- every(2200,5200,()=>{const t=now();g.gain.setTargetAtTime(lvl*rr(.15,.6),t,rr(1,2.2));bp.frequency.setTargetAtTime(rr(200,700),t,1.6);});
- const s2=src('pink'),bp2=filt('bandpass',900,4),g2=gain(lvl*.03),p2=pan(rr(-.6,.6));s2.connect(bp2).connect(g2).connect(p2).connect(bus);s2.start();nodes.push(s2);
+/* il vento segue le raffiche del gioco (setWind) */
+let WB=[];export function setWind(k){if(!ctx)return;const t=now();WB=WB.filter(w=>w.context===ctx);for(const w of WB)w.gain.setTargetAtTime(.45+k*1.05,t,.6);}
+function wind(bus,lvl){const s=src('brown'),bp=filt('bandpass',380,.7),lp=filt('lowpass',1400),g=gain(lvl*.35),wb=gain(1);WB.push(wb);s.connect(bp).connect(lp).connect(g).connect(wb).connect(bus);s.start();nodes.push(s);
+ every(2200,5200,()=>{const t=now();g.gain.setTargetAtTime(lvl*rr(.28,.5),t,rr(1,2.2));bp.frequency.setTargetAtTime(rr(200,700),t,1.6);});
+ const s2=src('pink'),bp2=filt('bandpass',900,4),g2=gain(lvl*.03),p2=pan(rr(-.6,.6));s2.connect(bp2).connect(g2).connect(p2).connect(wb);s2.start();nodes.push(s2);
  every(3000,7000,()=>{const t=now();bp2.frequency.setTargetAtTime(rr(600,1500),t,2);g2.gain.setTargetAtTime(lvl*rr(.005,.06),t,1.5);});}
 
 /* scalpello su pietra: colpo secco e un breve tintinnio metallico */

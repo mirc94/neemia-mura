@@ -131,3 +131,14 @@ Forma delle brecce, numero dei conci e aspetto delle porte sono una ricostruzion
 - **Fiori secchi**: ciuffi di steli d'avena, cardi sbiaditi e ombrelle secche ai piedi delle mura e attorno ai cumuli di macerie.
 - **Pergamena e sigilli**: le schede (enigmi, Diario, dialoghi, fonti) sono su pergamena con bordi bruniti; le schede degli enigmi hanno un sigillo di cera rossa con nastri, il Diario un sigillo bruno. Pergamena e sigilli sono disegnati dal codice, senza immagini esterne.
 - **Icone dell'inventario**: ogni oggetto ha un'icona disegnata (lettere col sigillo, chiave, coppa, legname, mappa, regolo per le misure, sbarre, serratura, spada).
+
+## Vento e gente di Gerusalemme
+
+- **Vento**: un unico vento con raffiche lente muove l'erba, gli ulivi, le fronde delle palme, i fichi e i fiori secchi; le tende del cantiere, le bancarelle e i drappi del cortile di Susa sbattono di più durante le raffiche. All'aperto, di giorno e al tramonto, folate di polvere attraversano il terreno. Anche il suono del vento sale e scende con le raffiche. Dentro le sale di Susa il vento quasi non si sente.
+- **Atto IV, la città al lavoro**:
+  - due famiglie rifiniscono un tratto di muro davanti alle loro case (Ne 3:23, 28-30): il padre posa le pietre, la madre impasta la malta, un figlio porta le pietre;
+  - tre bambini portano l'acqua in giare dal pozzo ai cantieri;
+  - due donne macinano il grano con la macina a mano (De 24:6);
+  - due bancarelle vendono fichi, datteri, melagrane, uva e pane (in Ne 13:15-16 a Gerusalemme si vendono fichi, uva, vino e pesce), con il venditore seduto e un cliente che tratta.
+
+Persone, gesti, il pozzo e le bancarelle sono una ricostruzione del gioco.
