@@ -974,7 +974,85 @@ function antiTile(m){m.customProgramCacheKey=()=>'antitile';m.onBeforeCompile=sh
  float nr=.5+.5*sin(vRoughnessMapUv.x*.53+sin(vRoughnessMapUv.y*.41)*2.)*cos(vRoughnessMapUv.y*.47+sin(vRoughnessMapUv.x*.29)*2.);
  roughnessFactor*=mix(texture2D(roughnessMap,vRoughnessMapUv).g,texture2D(roughnessMap,uvR).g,smoothstep(.3,.7,nr));
 #endif`);};return m;}
-function mPBR(name,tint='#ffffff',vc=false){const k='p'+name+tint+(vc?'v':'');if(MX[k])return MX[k];const m=new THREE.MeshStandardMaterial(Object.assign({color:tint,roughness:1,metalness:0,vertexColors:vc},ptex(name)));return MX[k]=ANTITILE.has(name)?antiTile(m):m;}
+function mPBR(name,tint='#ffffff',vc=false){const k='p'+name+tint+(vc?'v':'');if(MX[k])return MX[k];const m=new THREE.MeshStandardMaterial(Object.assign({color:tint,roughness:1,metalness:0,vertexColors:vc},ptex(name)));const mm=ANTITILE.has(name)?antiTile(m):m;const sk=SURFK[name];return MX[k]=sk?surfDetail(mm,sk):mm;}
+/* ===== Legno consumato: soglie lisce al centro dove si cammina, porte con lo sporco in basso e lucide dove si spingono ===== */
+function sillTex(){if(TX.sill)return TX.sill;const W=512,H=128,r=rng(61);const [c,g]=cv(W,H),[hc,hg]=cv(W,H);
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#5a3e26');gr.addColorStop(.5,'#7a5a3a');gr.addColorStop(1,'#5a3e26');g.fillStyle=gr;g.fillRect(0,0,W,H);hg.fillStyle='#808080';hg.fillRect(0,0,W,H);
+ for(let k=0;k<70;k++){const y=r()*H,a=.04+r()*.1;g.strokeStyle=`rgba(${r()<.5?'40,25,12':'150,115,75'},${a})`;g.lineWidth=.7+r()*1.6;g.beginPath();g.moveTo(0,y);for(let x=0;x<=W;x+=32)g.lineTo(x,y+Math.sin(x*.01+k)*3+(r()-.5)*1.5);g.stroke();
+  hg.strokeStyle=`rgba(0,0,0,${a*1.6})`;hg.lineWidth=1;hg.beginPath();hg.moveTo(0,y);for(let x=0;x<=W;x+=32)hg.lineTo(x,y+Math.sin(x*.01+k)*3);hg.stroke();}
+ // conca consumata al centro: legno più chiaro, liscio e lucido
+ const wr=g.createRadialGradient(W/2,H/2,8,W/2,H/2,W*.36);wr.addColorStop(0,'rgba(196,160,112,.55)');wr.addColorStop(.6,'rgba(170,130,85,.25)');wr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=wr;g.fillRect(0,0,W,H);
+ const hw=hg.createRadialGradient(W/2,H/2,8,W/2,H/2,W*.36);hw.addColorStop(0,'rgba(0,0,0,.45)');hw.addColorStop(1,'rgba(0,0,0,0)');hg.fillStyle=hw;hg.fillRect(0,0,W,H);
+ // sporco e polvere negli angoli e alle estremità, bordi smussati
+ for(const x of [0,W]){const d=g.createRadialGradient(x,H/2,0,x,H/2,W*.22);d.addColorStop(0,'rgba(40,28,16,.6)');d.addColorStop(1,'rgba(40,28,16,0)');g.fillStyle=d;g.fillRect(0,0,W,H);}
+ for(let e=0;e<10;e++){g.strokeStyle=`rgba(30,20,10,${(1-e/10)*.25})`;g.strokeRect(e,e,W-2*e,H-2*e);hg.strokeStyle=`rgba(0,0,0,${(1-e/10)*.6})`;hg.strokeRect(e,e,W-2*e,H-2*e);}
+ for(let k=0;k<26;k++){const x=W*.25+r()*W*.5,y=r()*H;g.strokeStyle='rgba(230,200,160,.18)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-.5)*40,y+(r()-.5)*6);g.stroke();}
+ const t={map:ctex(c),normal:normalTex(hc,2.5)};t.map.wrapS=t.map.wrapT=THREE.ClampToEdgeWrapping;return TX.sill=t;}
+function mSill(){if(MX.sill)return MX.sill;const t=sillTex();return MX.sill=new THREE.MeshStandardMaterial({map:t.map,normalMap:t.normal,roughness:.62});}
+function doorTex(){if(TX.doorw)return TX.doorw;const W=256,H=512,r=rng(62);const [c,g]=cv(W,H),[hc,hg]=cv(W,H);hg.fillStyle='#808080';hg.fillRect(0,0,W,H);const n=5,pw=W/n;
+ for(let i=0;i<n;i++){const tone=95+r()*25;g.fillStyle=`rgb(${tone+20},${tone-5},${tone-35})`;g.fillRect(i*pw,0,pw,H);
+  for(let k=0;k<18;k++){const x=i*pw+4+r()*(pw-8);g.strokeStyle=`rgba(${r()<.5?'45,30,15':'170,140,100'},${.08+r()*.1})`;g.lineWidth=.8+r()*1.4;g.beginPath();g.moveTo(x,0);for(let y=0;y<=H;y+=40)g.lineTo(x+Math.sin(y*.02+k)*2,y);g.stroke();}
+  g.fillStyle='rgba(20,12,6,.75)';g.fillRect(i*pw,0,2,H);hg.fillStyle='#000';hg.fillRect(i*pw,0,3,H);
+  if(r()<.6){const y=60+r()*380;g.fillStyle='rgba(40,25,10,.6)';g.beginPath();g.ellipse(i*pw+pw/2,y,5,9,0,0,7);g.fill();}}
+ // traverse
+ for(const y of [70,H-90]){g.fillStyle='rgba(70,45,25,.85)';g.fillRect(0,y,W,30);hg.fillStyle='#c8c8c8';hg.fillRect(0,y,W,30);g.fillStyle='rgba(20,12,6,.5)';g.fillRect(0,y+28,W,3);}
+ // sporco e acqua schizzati in basso, zona lucida dove la mano spinge
+ const d=g.createLinearGradient(0,H,0,H-110);d.addColorStop(0,'rgba(60,45,30,.85)');d.addColorStop(1,'rgba(60,45,30,0)');g.fillStyle=d;g.fillRect(0,H-110,W,110);
+ const hd=g.createRadialGradient(W*.75,H*.5,4,W*.75,H*.5,70);hd.addColorStop(0,'rgba(40,24,12,.55)');hd.addColorStop(.5,'rgba(70,45,25,.25)');hd.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hd;g.fillRect(0,0,W,H);
+ g.fillStyle='#3a2616';g.beginPath();g.arc(W*.78,H*.5,8,0,7);g.fill();g.fillStyle='rgba(200,160,110,.4)';g.beginPath();g.arc(W*.77,H*.495,3,0,7);g.fill();hg.fillStyle='#fff';hg.beginPath();hg.arc(W*.78,H*.5,8,0,7);hg.fill();
+ for(let k=0;k<30;k++){const x=r()*W,y=H*.3+r()*H*.6;g.strokeStyle='rgba(30,18,8,.25)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-.5)*24,y+(r()-.5)*24);g.stroke();}
+ const t={map:ctex(c),normal:normalTex(hc,2)};for(const k of ['map','normal']){t[k].wrapS=t[k].wrapT=THREE.ClampToEdgeWrapping;t[k].repeat.set(1/.86,1/1.85);}return TX.doorw=t;}
+function mDoor(){if(MX.doorw)return MX.doorw;const t=doorTex();return MX.doorw=new THREE.MeshStandardMaterial({map:t.map,normalMap:t.normal,roughness:.85});}
+/* soglia di legno consumato in un vano di porta: lungo x (dir='x') o lungo z */
+function sill(x,z,len,dir='x',t=.5){const g=new THREE.BoxGeometry(len,.07,t);if(dir!=='x')g.rotateY(Math.PI/2);const m=new THREE.Mesh(g,mSill());m.position.set(x,.035,z);m.receiveShadow=true;world.add(m);}
+/* ===== Superfici più ricche (calcolate nello shader, in coordinate del mondo) =====
+   pietra: crepe sottili, licheni gialli e grigio-verdi sui lati in ombra, muschio e umidità alla base, sporco schizzato dal terreno;
+   intonaco di fango: crepe da ritiro a rete, paglia nell'impasto, chiazze cadute che scoprono i mattoni crudi, colature della pioggia. */
+const SURFK={ashlar:'stone',stonehouse:'stone',rubble:'stone',pavement:'floor',mudplaster:'mud',yplaster:'plaster'};
+/* rumore precalcolato e ripetibile (R: macchie grandi, G: medie, B: fini, A: rete di crepe) */
+function surfNoise(){if(TX.surfN)return TX.surfN;const N=256,r=rng(808),d=new Uint8Array(N*N*4);
+ const lat=p=>{const a=new Float32Array(p*p);for(let i=0;i<a.length;i++)a[i]=r();return a;};const L={};for(const p of [4,8,16,32,64,128])L[p]=lat(p);
+ const vn=(x,y,p)=>{const a=L[p],fx=x*p/N,fy=y*p/N,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);const g=(i,j)=>a[((j%p+p)%p)*p+((i%p+p)%p)];return (g(ix,iy)*(1-sx)+g(ix+1,iy)*sx)*(1-sy)+(g(ix,iy+1)*(1-sx)+g(ix+1,iy+1)*sx)*sy;};
+ const fbm=(x,y,ps)=>{let v=0,a=.5,t=0;for(const p of ps){v+=a*vn(x,y,p);t+=a;a*=.5;}return v/t;};
+ const pts=[];for(let k=0;k<26;k++)pts.push([r()*N,r()*N]);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){let d1=1e9,d2=1e9;for(const [px,py] of pts)for(let ox=-N;ox<=N;ox+=N)for(let oy=-N;oy<=N;oy+=N){const dd=Math.hypot(x-px-ox,y-py-oy);if(dd<d1){d2=d1;d1=dd;}else if(dd<d2)d2=dd;}
+  const i=(y*N+x)*4;d[i]=fbm(x,y,[4,8,16,32])*255;d[i+1]=fbm(x,y,[8,16,32,64])*255;d[i+2]=fbm(x,y,[32,64,128])*255;d[i+3]=Math.max(0,1-(d2-d1)/5)*255;}
+ const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return TX.surfN=t;}
+function surfDetail(m,kind){if(m.userData.surf||Q==='bassa')return m;m.userData.surf=kind;const pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'surf'+kind;const prev=m.onBeforeCompile;
+ m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);sh.uniforms.uSunD={value:sunDir};sh.uniforms.uSurfN={value:surfNoise()};
+  sh.vertexShader='varying vec3 vSWP;varying vec3 vSWN;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ vec4 sdw=vec4(transformed,1.);vec3 sdn=objectNormal;
+#ifdef USE_INSTANCING
+ sdw=instanceMatrix*sdw;sdn=mat3(instanceMatrix)*sdn;
+#endif
+ vSWP=(modelMatrix*sdw).xyz;vSWN=normalize(mat3(modelMatrix)*sdn);`);
+  sh.fragmentShader='varying vec3 vSWP;varying vec3 vSWN;uniform vec3 uSunD;uniform sampler2D uSurfN;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 P=vSWP,Nw=normalize(vSWN),aN=abs(Nw);vec2 fp=aN.y>.7?P.xz:(aN.x>aN.z?P.zy:P.xy);float up=Nw.y,wall=1.-step(.7,up);
+  float shade=smoothstep(.25,-.45,dot(Nw,normalize(vec3(uSunD.x,0.,uSunD.z)+vec3(1e-4))));float low=1.-smoothstep(.05,1.1,P.y);
+  vec4 nA=texture2D(uSurfN,fp*.07),nB=texture2D(uSurfN,fp*.33+.37),nC=texture2D(uSurfN,fp*1.9+.11);
+  vec3 c=diffuseColor.rgb;
+  ${kind==='stone'?`
+  float zone=smoothstep(.5,.6,nA.r);float r1=abs(texture2D(uSurfN,fp*.21+.53).g-.5);float crack=(1.-smoothstep(.004,.014,r1))*zone*wall;c*=1.-crack*.5;
+  float lich=smoothstep(.56,.68,nB.g)*smoothstep(.35,.62,nC.b)*(.3+.7*shade)*(1.-low*.5)*(1.-step(.75,up)*.6);
+  c=mix(c,mix(vec3(.66,.52,.18),vec3(.48,.54,.4),step(.5,nA.g)),lich*.72);
+  c=mix(c,vec3(.74,.73,.68),smoothstep(.62,.78,texture2D(uSurfN,fp*.6+.2).b)*smoothstep(.5,.7,nB.r)*.22*wall);
+  float moss=low*(.3+.7*shade)*smoothstep(.45,.62,nA.g+nC.b*.25)*wall;c=mix(c,vec3(.2,.25,.1),moss*.6);
+  c*=1.-low*smoothstep(.35,.65,nB.r)*.22;c=mix(c,c*vec3(.92,.86,.78),low*.35);`:''}
+  ${kind==='floor'?`
+  float zone=smoothstep(.45,.6,nA.r);float r1=abs(texture2D(uSurfN,fp*.25+.2).g-.5);c*=1.-(1.-smoothstep(.004,.013,r1))*zone*.5;
+  c=mix(c,c*vec3(.86,.82,.76),smoothstep(.5,.75,nA.g)*.45);`:''}
+  ${kind==='mud'||kind==='plaster'?`
+  float net=smoothstep(.72,.95,texture2D(uSurfN,fp*.3+.6).a);float zone=smoothstep(.48,.6,nA.b+nA.r*.5-.25);c*=1.-net*zone*.42*wall;
+  vec2 sc=fp*38.;vec2 ci=floor(sc);float hs=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453);float sa=hs*6.28;vec2 sf=fract(sc)-.5;vec2 sd=vec2(cos(sa),sin(sa));
+  float st=(1.-smoothstep(.03,.08,abs(dot(sf,vec2(-sd.y,sd.x)))))*step(abs(dot(sf,sd)),.42)*step(.55,fract(hs*7.13));c=mix(c,vec3(.78,.66,.38),st*.5*wall);
+  ${kind==='mud'?`
+  float bv=texture2D(uSurfN,fp*.09+.8).r;float bare=smoothstep(.64,.67,bv)*wall;vec2 bp=vec2(fp.x+step(1.,mod(floor(fp.y/.11),2.))*.2,fp.y);vec2 bc=fract(vec2(bp.x/.4,bp.y/.11));
+  float mortar=1.-step(.06,bc.x)*step(bc.x,.97)*step(.1,bc.y)*step(bc.y,.92);float bh=fract(sin(dot(floor(vec2(bp.x/.4,bp.y/.11)),vec2(41.3,17.7)))*43758.5);
+  vec3 brick=mix(vec3(.5,.39,.28)*(.8+.25*bh)*(.85+.3*nC.b),vec3(.46,.4,.32),mortar)*diffuseColor.rgb/max(dot(diffuseColor.rgb,vec3(.33)),.05)*.33;c=mix(c,brick*1.8,bare*.85);c*=1.-smoothstep(.6,.64,bv)*(1.-bare)*.25*wall;`:''}
+  float streak=smoothstep(.62,.85,texture2D(uSurfN,vec2(fp.x*.5,fp.y*.03)).g)*wall*(.4+.6*(1.-low));c*=1.-streak*.08;
+  c*=1.-low*smoothstep(.35,.65,nB.r)*.25;`:''}
+  diffuseColor.rgb=c;}`);};
+ return m;}
 /* modelli: tutte le parti con la stessa normalizzazione (centro in x/z, base a y=0, dimensione `size`) */
 function mdlGeos(id,size,axis='max',only){const key=id+'|'+size+axis+(only??'');if(GEO[key])return GEO[key];let parts=MDL[id];if(!parts)return null;if(only!=null)parts=[parts[only]];const box=new THREE.Box3();parts.forEach(p=>{p.geo.computeBoundingBox();box.union(p.geo.boundingBox);});const c=new THREE.Vector3(),d=new THREE.Vector3();box.getCenter(c);box.getSize(d);const k=size/(axis==='y'?d.y:Math.max(d.x,d.z));return GEO[key]=parts.map(p=>{const g=p.geo.clone();g.translate(-c.x,-box.min.y,-c.z);g.scale(k,k,k);return {geo:g,mat:p.mat};});}
 function mdlMesh(id,size,axis,x,y,z,ry=0,shadow=true){const parts=mdlGeos(id,size,axis);if(!parts)return null;const g=new THREE.Group();parts.forEach(p=>{const m=new THREE.Mesh(p.geo,p.mat);m.castShadow=shadow;m.receiveShadow=true;g.add(m);});g.position.set(x,y,z);g.rotation.y=ry;world.add(g);return g;}
@@ -1217,7 +1295,7 @@ function shrubs(list){if(!list.length)return;const NV=MDL.wild_rooibos_bush?MDL.
 /* case in mattoni crudi e intonaco: geometrie unite per ridurre i disegni */
 /* case: tetto piano con parapetto (De 22:8), travi del tetto sporgenti, porta di tavole con architrave,
    finestrelle alte, scala esterna verso il tetto; di notte alcune finestre illuminate dalle lucerne */
-function houses(list){if(!list.length)return;const bA=[],bB=[],bC=[],tops=[],dark=[],lit=[],doors=[],beams=[];const tmp=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),p=new THREE.Vector3();const night=SKYMODE==='night';
+function houses(list){if(!list.length)return;const bA=[],bB=[],bC=[],tops=[],dark=[],lit=[],doors=[],beams=[],sills=[];const tmp=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),p=new THREE.Vector3();const night=SKYMODE==='night';
  const add=(arr,w,h,d,x,y,z,ry,cx,cz,tm=2)=>{const g=uvBox(w,h,d,tm);const lp=new THREE.Vector3(x,y,z).applyAxisAngle(new THREE.Vector3(0,1,0),ry);e.set(0,ry,0);q.setFromEuler(e);p.set(cx+lp.x,lp.y,cz+lp.z);tmp.compose(p,q,s);g.applyMatrix4(tmp);arr.push(g);};
  const parapet=(w,d,top,lx0,lz0,ry,o,ph)=>{for(const [lx,lz,lw,ld] of [[0,d/2-.1,w,.2],[0,-d/2+.1,w,.2],[w/2-.1,0,.2,d-.4],[-w/2+.1,0,.2,d-.4]])add(tops,lw,ph,ld,lx0+lx,top+ph/2,lz0+lz,ry,o.x,o.z,1);};
  for(const o of list){const bodies=o.r<.5?bA:o.r<.78?bB:bC;const base=o.y-1.2,w=o.w,d=o.d,h=o.h+1.2,ry=o.ry,top=base+h,ph=.72+((o.r*17)%1)*.22,win=(k)=>night&&((o.r*31+k*.37)%1)<.45?lit:dark;
@@ -1225,7 +1303,7 @@ function houses(list){if(!list.length)return;const bA=[],bB=[],bC=[],tops=[],dar
   /* travi del tetto che sporgono dalle facciate */
   for(let bx=-w/2+.45;bx<w/2-.3;bx+=.62+((o.r*7)%1)*.2)for(const sz of [1,-1])add(beams,.13,.13,.3,bx,top-.22,sz*(d/2+.1),ry,o.x,o.z,1);
   /* porta di tavole con architrave e soglia */
-  const dx=(o.r-.5)*w*.5,gy=o.y;add(doors,.86,1.85,.08,dx,gy+.93,d/2+.03,ry,o.x,o.z,1);add(beams,1.18,.16,.2,dx,gy+1.93,d/2+.07,ry,o.x,o.z,1);add(tops,1.1,.08,.35,dx,gy+.02,d/2+.14,ry,o.x,o.z,1);
+  const dx=(o.r-.5)*w*.5,gy=o.y;add(doors,.86,1.85,.08,dx,gy+.93,d/2+.03,ry,o.x,o.z,1);add(beams,1.18,.16,.2,dx,gy+1.93,d/2+.07,ry,o.x,o.z,1);add(sills,1.1,.08,.35,dx,gy+.02,d/2+.14,ry,o.x,o.z,1);
   /* finestrelle alte */
   if(o.h>3.2)for(const sx of [-1,1])add(win(sx),.42,.42,.06,sx*w*.3,top-1.1,d/2+.02,ry,o.x,o.z,1);
   add(win(3),.06,.38,.38,w/2+.02,top-1.2,(o.r-.5)*d*.4,ry,o.x,o.z,1);
@@ -1236,7 +1314,7 @@ function houses(list){if(!list.length)return;const bA=[],bB=[],bC=[],tops=[],dar
    for(let k=0;k<n;k++){const hk=(k+1)*rise/n;add(bodies,.85,hk+.3,run,side*(w/2+.43),gy-.3+(hk+.3)/2,d/2-.3-k*run-run/2,ry,o.x,o.z,1);}}}
  const mk=(arr,mat,shadow=true)=>{if(!arr.length)return;const g=mergeGeometries(arr);const m=new THREE.Mesh(g,mat);m.castShadow=shadow;m.receiveShadow=true;world.add(m);arr.forEach(x=>x.dispose());};
  mk(bA,mPBR('mudplaster'));mk(bB,mPBR('stonehouse','#f2ebe0'));mk(bC,mPBR('yplaster','#f4ead8'));mk(tops,mPBR('mudplaster','#d9cdb6'));
- mk(doors,mPBR('planks','#a88a6a'));mk(beams,mPBR('wood2','#9a8470'));mk(dark,mStd('doorway',{color:'#1a140f',roughness:1}),false);
+ mk(doors,mDoor());mk(sills,mSill());mk(beams,mPBR('wood2','#9a8470'));mk(dark,mStd('doorway',{color:'#1a140f',roughness:1}),false);
  mk(lit,MX.litwin||(MX.litwin=new THREE.MeshStandardMaterial({color:'#2a1a0c',emissive:'#ffa04a',emissiveIntensity:3.2,roughness:1})),false);
  list.forEach(o=>HOUSES.push(o));}
 function townBlock(seed,area,n,avoid,opt={}){const r=rng(seed),out=[];let k=0;while(out.length<n&&k<n*40){k++;const x=area[0]+r()*(area[1]-area[0]),z=area[2]+r()*(area[3]-area[2]);const w=4+r()*4,d=4+r()*3.5;if(avoid&&rectDist(x,z,avoid)<Math.max(w,d)*.8)continue;if(out.some(o=>Math.abs(o.x-x)<(o.w+w)/2+1.2&&Math.abs(o.z-z)<(o.d+d)/2+1.2))continue;out.push({x,z,w,d,h:2.8+r()*2.4,ry:(opt.ry||0)+(r()<.5?0:Math.PI/2)+(r()-.5)*.12,y:TH(x,z),r:r(),up:r()<.35});}houses(out);return out;}
@@ -1262,7 +1340,7 @@ function blockTex(){if(TX.block)return TX.block;const N=256,r=rng(5);const [c,g]
  hg.strokeStyle='rgba(0,0,0,.12)';hg.lineWidth=2;for(let k=0;k<60;k++){const x=r()*N,y=r()*N,a=.6+r()*.3;hg.beginPath();hg.moveTo(x,y);hg.lineTo(x+Math.cos(a)*14,y+Math.sin(a)*14);hg.stroke();}
  for(let e=0;e<22;e++){const a=(1-e/22)*.5;g.strokeStyle=`rgba(40,34,26,${a*.55})`;g.lineWidth=1;g.strokeRect(e,e,N-2*e,N-2*e);hg.strokeStyle=`rgba(0,0,0,${a})`;hg.strokeRect(e,e,N-2*e,N-2*e);}
  const map=ctex(c),normal=normalTex(hc,2.2);return TX.block={map,normal};}
-function blockMat(){const t=blockTex();return mStd('block',{map:t.map,normalMap:t.normal,roughness:.92});}
+function blockMat(){if(MX.blockS)return MX.blockS;const t=blockTex();return MX.blockS=surfDetail(mStd('block',{map:t.map,normalMap:t.normal,roughness:.92}),'stone');}
 function blocks(list){if(!list.length)return;const IM=new THREE.InstancedMesh(GEO.blk||(GEO.blk=new THREE.BoxGeometry(1,1,1)),blockMat(),list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),p=new THREE.Vector3(),c=new THREE.Color();
  list.forEach((o,i)=>{e.set(o.rx||0,o.ry||0,o.rz||0);q.setFromEuler(e);p.set(o.x,o.y,o.z);sc.set(o.w,o.h,o.d);m.compose(p,q,sc);IM.setMatrixAt(i,m);
   const v=o.tone||(.66+((o.x*13.1+o.y*7.7+o.z*3.3)%1+1)%1*.2);if(o.soot){const k=typeof o.soot==='number'?o.soot:.75;c.setRGB(v*(1-k)+.14*k,v*(1-k)+.12*k,v*(1-k)+.1*k);}else c.setRGB(v,v*.98,v*.94);IM.setColorAt(i,c);});
@@ -1439,7 +1517,7 @@ function lifeE(){const lo=Q==='bassa';
  const fem={beard:null,hat:'veil',hatC:'#d8ccb0',mantle:'#6a5a4a',sash:'#8a6a3a'};
  if(!lo){carrier([-4,4,10,4],'#7a6050',Object.assign({},fem,{speed:.4}));carrier([0,10,0,-2],'#6a5a48',{speed:.45});}
  HOUSES.filter(h=>Math.hypot(h.x,h.z)<70).slice(0,lo?0:3).forEach(h=>smoke(h.x,(h.y||0)+4.2,h.z,14,.18,'#8a847c'));
- crowdE(lo);
+ crowdE(lo);sill(-16,9,2,'z',.5);sill(-24,-6,2,'x',.5);sill(-24,4,2,'x',.5);sill(0,12,2,'z',.5);
  pigeons([[-30,4.1,-16],[-24,4.1,-16],[-18,4.1,-16],[-31.9,4.1,-2],[6,4.1,8],[3,4.1,16],[20,1.75,-24],[28,1.75,-24],[-5,0,12.6],[-8,0,-21]],8);swallows(10,4,-10,10,22,12);hawk(70,34,-10,30);
  strayRest('cat',9.4,4,-2.6,1.6);strayRest('cat',-15.4,-17,1.2);strayWalk('cat',[-2,-16,-2,-6],.35);strayRest('dog',-3.6,17.6,3.6);strayWalk('dog',[14,-26.6,32,-26.6],.65);}
 /* ===== La gente di Gerusalemme (Atto IV) =====
@@ -1618,6 +1696,7 @@ function zoneA(){sky('#e6d1a6','interior');ground(0,0,70,50,'#b89a6c','dryearth'
  lampstand(-5.3,6.6,5);lampstand(9.3,6.6,5);lampstand(-5.3,-8.8);lampstand(9.3,-9.4);
  pot(-5.35,-11.35,'pithos',.9);pot(-4.6,-11.45,'jar',.75,0,'#b5784a');pot(9.3,-11.35,'pithos',.9,0,'#9a5a34');pot(8.6,-11.5,'jug',1,0,'#b5784a');
  scriptorium();
+ sill(-6,5,2,'z',.55);sill(-8,0,2,'x',.55);sill(10,-7,2,'z',.55);sill(17,0,2,'x',.55);sill(20,5,2,'z',.55);
  rug(-12.9,-7.7,3.4,4.8,Math.PI/2,0);tapestry(-14.6,2.3,-.28,2.4,3,Math.PI,0);tapestry(-19.72,3.4,-1.6,1.4,1.9,Math.PI/2,2);
  oilLamp(-16.3,.9,-3.25,0,3);pot(-19.3,-.55,'pithos',.85);pot(-18.55,-.45,'jar',.7,0,'#b5784a');pot(-19.35,-1.25,'bowl',1.2,0,'#9a5a34');
  // cantina: lucerne e vasellame

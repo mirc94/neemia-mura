@@ -157,3 +157,11 @@ Persone, gesti, il pozzo e le bancarelle sono una ricostruzione del gioco.
   - Enigma 12 (tramonto): le mura sono alte e merlate (Ne 6:1, 15); resta un'ultima impalcatura da smontare.
 
 Altezze, impalcature e carrucole sono una ricostruzione del gioco.
+
+## Superfici più ricche
+
+- **Pietra delle mura e delle case**: crepe sottili, licheni gialli e grigio-verdi più fitti sui lati in ombra, croste chiare, muschio scuro e umidità alla base, sporco schizzato dal terreno. Vale anche per i conci delle brecce e dei cantieri.
+- **Case di mattoni crudi intonacati di fango**: crepe da ritiro a rete, fili di paglia nell'impasto, chiazze di intonaco cadute che scoprono i mattoni crudi, colature della pioggia e sporco in basso.
+- **Legno consumato**: soglie di legno lisciate e più chiare al centro dove si cammina, con sporco agli angoli, sulle porte delle case, nel palazzo di Susa, nella residenza e nella casa di Semaia; battenti delle case con le assi, le traverse, lo sporco in basso e il legno scurito dove la mano spinge.
+
+I dettagli sono calcolati sulla scheda grafica a partire da un'unica texture di rumore, senza immagini nuove; con la grafica «bassa» sono spenti. Posizioni di crepe e licheni sono una ricostruzione del gioco.
