@@ -177,3 +177,13 @@ I dettagli sono calcolati sulla scheda grafica a partire da un'unica texture di 
 | Enigma 12 | tramonto | come prima |
 
 Il titolo dell'atto in alto mostra l'ora. Tranne l'alba dell'Atto III, le ore sono una scelta del gioco.
+
+## Fiamme vere
+
+- **Fiamme animate**: le fiamme di bracieri, lampade a muro, lucerne, candelabri e fuochi del cantiere non sono più coni fissi ma lingue di fuoco che ondeggiano, si sfrangiano e cambiano colore dal nucleo giallo ai bordi rosso-arancio; sono sempre rivolte verso chi guarda.
+- **Scintille**: dai bracieri, dalle fiaccole e dai fuochi del cantiere (dopo l'enigma dei segnali) salgono scintille che il vento piega e che si spengono salendo.
+- **Fumo**: i bracieri, le fiaccole e i fuochi fanno un filo di fumo.
+- **Luce che tremola**: ogni fuoco cambia intensità in modo irregolare e la sua luce si sposta di qualche centimetro, così ombre e riflessi si muovono sulle pareti.
+- **Fiaccole**: al tramonto dell'Enigma 12 sono accese le fiaccole alla Porta dei Pesci e sulle due torri (Ne 4:22 parla della guardia di notte). Nell'Atto II non ci sono fiaccole, perché Neemia ispeziona le mura di nascosto (Ne 2:12-16).
+
+Forme delle fiaccole e loro posizione sono una ricostruzione del gioco.
