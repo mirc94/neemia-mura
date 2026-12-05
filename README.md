@@ -194,3 +194,11 @@ Forme delle fiaccole e loro posizione sono una ricostruzione del gioco.
 - **Suoni dietro i muri**: voci, fuochi e colpi di scalpello che stanno dietro un muro o una casa si sentono attutiti (più piano e senza acuti); dietro due muri ancora di più.
 - **Da dove viene il suono**: le voci vengono da punti precisi (gli invitati nella sala di Susa, le persone alle tende del cantiere, i clienti alle bancarelle, le famiglie al lavoro, le donne alla macina, i bambini che giocano) e i colpi di martello e scalpello dai muratori. Con la grafica «alta» il suono usa l'ascolto in 3D (HRTF), che con le cuffie distingue anche davanti e dietro.
 - Le voci restano senza parole, come prima.
+
+## Oggetti in mano
+
+- **Lanterna** (Atto II, di notte): si vede in basso a destra, appoggiata sul palmo, con la fiamma della lucerna dentro; oscilla mentre si cammina e si gira; la sua luce parte dalla fiamma. Vicino a un muro la mano si abbassa, così la lanterna non entra nella pietra.
+- **Lettere del re** (dopo l'Atto I): con il tasto **L**, o toccando «Lettere del re» nell'inventario, Neemia apre il rotolo con il sigillo rosso e lo tiene davanti con le due mani; si ripone con L. Sono le lettere per i governatori e per Asaf, custode del parco del re (Ne 2:7-8).
+- **Spada alla cintura** (dopo l'enigma «Il tratto aperto»): appesa al fianco sinistro, si vede guardando in basso, nel cantiere e in città (Ne 4:18: i costruttori lavoravano con la spada alla cintura).
+
+Gli oggetti in mano sono disegnati in un passaggio separato, con una luce propria, dopo il mondo. La forma della lanterna e della spada è una ricostruzione del gioco.

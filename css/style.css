@@ -168,3 +168,5 @@ body.cine #guide{visibility:hidden}
 /* icone dell'inventario */
 #inv span{display:inline-flex;align-items:center;gap:6px}
 #inv .ic{width:20px;height:20px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#inv span.use{pointer-events:auto;cursor:pointer;border-color:#a8864a}
+#inv span.use:hover{background:rgba(60,48,30,.92)}
