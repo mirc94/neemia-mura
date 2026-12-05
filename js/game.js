@@ -9,6 +9,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import * as SND from './sound.js';
@@ -850,7 +851,15 @@ function person(o){const g=new THREE.Group(),sk=mStd('skin',{color:'#c08a60',rou
  const busy=[!!(o.sit||o.read||o.spearL||o.basket),!!(o.sit||o.read||(o.spear&&!o.spearL)||o.basket)];
  g.userData={body,head,arms,tall,feet,sit:!!o.sit,busy,armBase:arms.map(a=>({x:a.rotation.x,z:a.rotation.z}))};return g;}
 let NPCS=[];
-function npc(name,x,z,c,fn,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d8ccb0',beard:'#2a1c12'},CHAR[name]||{},opt);const g=person(o);const y=opt.y||0;g.position.set(x,y,z);g.rotation.y=opt.face!==undefined?opt.face:Math.random()*Math.PI*2;world.add(g);g.userData.col=addCol(x-.42,x+.42,z-.42,z+.42);if(!opt.nolabel)label(name,x,2.3+y,z,.75).npc=1;if(fn)act(x,z,'Parla con '+name,fn);NPCS.push({g,x,z,name,ph:Math.random()*6,turn:!!fn,base:g.rotation.y});return g;}
+/* ===== Personaggi 3D (modelli generati e alleggeriti: ~48.000 triangoli, texture 1024 WebP, compressione meshopt) =====
+   Finché il modello non è caricato resta la figura semplice; se il file manca, resta quella. */
+const CHARGLB={'Re Artasèrse':['re_artaserse',1.8],'Regina':['regina',1.66],'Hanàni':['hanani',1.72],'Uomo di Giuda':['uomo_di_giuda',1.7],'Altro uomo di Giuda':['uomo_di_giuda',1.67]};
+function charFor(name){if(name==='Neemia')return S.zone==='A'?['neemia_coppiere',1.76]:['neemia_governatore',1.77];return CHARGLB[name];}
+const CHL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),CHCACHE={};
+function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>CHL.load(`assets/characters/${id}.glb`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});res(g.scene);},undefined,rej)));}
+function attachChar(g,name){const cm=charFor(name);if(!cm)return;charModel(cm[0]).then(src=>{if(!g.parent)return;const m=src.clone(true);m.scale.setScalar(cm[1]);
+ g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6,h=cm[1];ACTORS.push(tt=>{m.scale.y=h*(1+.005*Math.sin(tt*1.7+ph));m.rotation.z=Math.sin(tt*.6+ph)*.006;});}).catch(()=>{});}
+function npc(name,x,z,c,fn,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d8ccb0',beard:'#2a1c12'},CHAR[name]||{},opt);const g=person(o);const y=opt.y||0;g.position.set(x,y,z);g.rotation.y=opt.face!==undefined?opt.face:Math.random()*Math.PI*2;world.add(g);g.userData.col=addCol(x-.42,x+.42,z-.42,z+.42);if(!opt.nolabel)label(name,x,2.3+y,z,.75).npc=1;if(fn)act(x,z,'Parla con '+name,fn);NPCS.push({g,x,z,name,ph:Math.random()*6,turn:!!fn,base:g.rotation.y});attachChar(g,name);return g;}
 function animNPC(t){for(const n of NPCS){const u=n.g.userData;u.body.scale.y=(n.g.userData.tall||1)*(1+Math.sin(t*1.7+n.ph)*.006);animPerson(n,u,t);if(n.turn){const d=Math.hypot(P.x-n.x,P.z-n.z);const target=d<6?Math.atan2(P.x-n.x,P.z-n.z):n.base;let df=target-n.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));n.g.rotation.y+=df*.06;}}}
 /* ===== Oggetti di scena ===== */
 function amphora(x,z,seal,s=1){const pr=[[0,0],[.06,0],[.12,.08],[.24,.35],[.27,.6],[.22,.85],[.1,.98],[.07,1.12],[.09,1.18],[0,1.18]];const g=new THREE.Group();const m=new THREE.Mesh(GEO.amph||(GEO.amph=new THREE.LatheGeometry(pr.map(p=>new THREE.Vector2(p[0],p[1])),28)),mClay());g.add(m);for(const sx of [-1,1]){const h=new THREE.Mesh(GEO.ah||(GEO.ah=new THREE.TorusGeometry(.09,.018,6,12,Math.PI)),mClay());h.position.set(sx*.12,1.0,0);h.rotation.set(0,sx>0?0:Math.PI,-Math.PI/2);g.add(h);}if(seal){const s2=new THREE.Mesh(GEO.seal||(GEO.seal=new THREE.SphereGeometry(.07,12,8)),mStd('wax'+seal,{color:seal,roughness:.4}));s2.position.y=1.2;s2.scale.y=.6;g.add(s2);}g.scale.setScalar(s);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});world.add(g);addCol(x-.3,x+.3,z-.3,z+.3);return g;}

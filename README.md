@@ -202,3 +202,24 @@ Forme delle fiaccole e loro posizione sono una ricostruzione del gioco.
 - **Spada alla cintura** (dopo l'enigma «Il tratto aperto»): appesa al fianco sinistro, si vede guardando in basso, nel cantiere e in città (Ne 4:18: i costruttori lavoravano con la spada alla cintura).
 
 Gli oggetti in mano sono disegnati in un passaggio separato, con una luce propria, dopo il mondo. La forma della lanterna e della spada è una ricostruzione del gioco.
+
+## Personaggi 3D
+
+Sei personaggi dell'Atto I e dell'Atto III ora sono modelli 3D (in `assets/characters/`):
+
+| File | Personaggio | Dove |
+|---|---|---|
+| `re_artaserse.glb` | Re Artasèrse | Atto I, sala del trono |
+| `regina.glb` | Regina (Ne 2:6) | Atto I, accanto al re |
+| `neemia_coppiere.glb` | Neemia coppiere | Atto I, scriptorium |
+| `hanani.glb` | Hanàni (Ne 1:2-3) | Atto I, scriptorium |
+| `uomo_di_giuda.glb` | i due uomini di Giuda | Atto I, scriptorium |
+| `neemia_governatore.glb` | Neemia governatore | Atto III, cantiere |
+
+I file originali (circa 28 MB e 4,8 milioni di triangoli ciascuno) sono stati alleggeriti con glTF-Transform: circa 48.000 triangoli, texture 1024 px in WebP, compressione meshopt. Ogni personaggio pesa 0,5–0,75 MB (in tutto 3,5 MB invece di 175 MB) e si carica solo quando entra in scena. I modelli non hanno scheletro: nel gioco respirano appena e si girano verso il giocatore quando ci parla. Se un file manca, resta la figura semplice di prima.
+
+Per alleggerire un nuovo modello:
+
+```
+gltf-transform optimize originale.glb personaggio.glb --simplify-ratio 0.01 --simplify-error 0.01 --texture-compress webp --texture-size 1024 --compress meshopt
+```
