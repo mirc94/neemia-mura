@@ -187,3 +187,10 @@ Il titolo dell'atto in alto mostra l'ora. Tranne l'alba dell'Atto III, le ore so
 - **Fiaccole**: al tramonto dell'Enigma 12 sono accese le fiaccole alla Porta dei Pesci e sulle due torri (Ne 4:22 parla della guardia di notte). Nell'Atto II non ci sono fiaccole, perché Neemia ispeziona le mura di nascosto (Ne 2:12-16).
 
 Forme delle fiaccole e loro posizione sono una ricostruzione del gioco.
+
+## Suono nello spazio
+
+- **Eco degli ambienti**: nella grande sala di Susa i passi, le voci e i bracieri hanno un'eco lunga; nello scriptorium, nella cantina, nella cancelleria e nelle stanze della residenza e della casa di Semaia il riverbero è breve; nei cortili c'è una piccola eco dai muri; all'aperto il suono è quasi asciutto. Il passaggio da un ambiente all'altro è graduale.
+- **Suoni dietro i muri**: voci, fuochi e colpi di scalpello che stanno dietro un muro o una casa si sentono attutiti (più piano e senza acuti); dietro due muri ancora di più.
+- **Da dove viene il suono**: le voci vengono da punti precisi (gli invitati nella sala di Susa, le persone alle tende del cantiere, i clienti alle bancarelle, le famiglie al lavoro, le donne alla macina, i bambini che giocano) e i colpi di martello e scalpello dai muratori. Con la grafica «alta» il suono usa l'ascolto in 3D (HRTF), che con le cuffie distingue anche davanti e dietro.
+- Le voci restano senza parole, come prima.

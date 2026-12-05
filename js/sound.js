@@ -5,9 +5,11 @@
    - Passi diversi su terra, pietrisco e lastricato.
    - Corno di montone (shofar).
    - Musica del finale (Ne 12:27): coro senza parole, arpe, strumenti a corda e cembali.
-     Invenzione del gioco: non sappiamo come suonasse la musica dell'epoca; è una ricostruzione libera. */
+     Invenzione del gioco: non sappiamo come suonasse la musica dell'epoca; è una ricostruzione libera.
+   - Suono nello spazio: eco della sala grande, riverbero breve nelle stanze, piccola eco nei cortili;
+     sorgenti attutite dietro i muri; voci, bambini e colpi di scalpello da punti precisi (HRTF con la grafica «alta»). */
 
-let ctx=null,master=null,out=null,revIn=null;
+let ctx=null,master=null,out=null,revIn=null,world=null,sendBig=null,sendSmall=null,PANM='equalpower';let OCC=[];
 const MUSV=2;let ON=true,zoneKind=null,zonePts=[],timers=[],nodes=[],ambOut=null,pendingMusic=false,MUS=null;
 let NZ={},PL={},ambBus=null;
 const R=Math.random,rr=(a,b)=>a+R()*(b-a);
@@ -21,7 +23,19 @@ function setup(c){ctx=c;NZ={};PL={};
  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.25;
  master=ctx.createGain();master.gain.value=.9;master.connect(comp).connect(out).connect(ctx.destination);
  const cv=ctx.createConvolver();cv.buffer=impulse(3.2,2.8);revIn=ctx.createGain();
- const damp=filt('lowpass',4200),rg=gain(.5);revIn.connect(cv).connect(damp).connect(rg).connect(master);}
+ const damp=filt('lowpass',4200),rg=gain(.5);revIn.connect(cv).connect(damp).connect(rg).connect(master);
+ /* acustica: i suoni del mondo passano dal bus «world»; due mandate di riverbero si aprono a seconda di dove si trova il giocatore */
+ world=gain(1);world.connect(master);
+ const cB=ctx.createConvolver();cB.buffer=impulse(3.4,2.4);sendBig=gain(0);world.connect(sendBig).connect(cB).connect(filt('lowpass',3800)).connect(master);
+ const cS=ctx.createConvolver();cS.buffer=impulse(.75,3.2);sendSmall=gain(0);world.connect(sendSmall).connect(cS).connect(filt('lowpass',5200)).connect(master);
+ if(ROOM)setRoom(ROOM,true);}
+/* sala: eco lunga; stanza: riverbero breve; cortile: piccola eco dai muri; aperto: quasi asciutto */
+const ROOMS={sala:[.95,.05],stanza:[0,.75],cortile:[.12,.32],aperto:[0,.07],notte:[0,.05]};let ROOM=null;
+export function setRoom(k,force){if(k===ROOM&&!force)return;ROOM=k;if(!ctx||!sendBig)return;const [b,sm]=ROOMS[k]||ROOMS.aperto;sendBig.gain.setTargetAtTime(b,now(),.35);sendSmall.gain.setTargetAtTime(sm,now(),.35);}
+export function setHQ(h){PANM=h?'HRTF':'equalpower';}
+/* occlusione: per ogni sorgente posizionata il gioco dice quanto è coperta dai muri (0 libera, 1 dietro un muro spesso) */
+export function occList(){return OCC;}
+export function setOcc(o,k){if(!ctx||Math.abs(o.k-k)<.04)return;o.k=k;const t=now();o.lp.frequency.setTargetAtTime(16000*Math.pow(520/16000,k),t,.12);o.g.gain.setTargetAtTime(1-.6*k,t,.12);}
 function impulse(sec,decay){const sr=ctx.sampleRate,n=sr*sec|0,b=ctx.createBuffer(2,n,sr);
  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++){const t=i/n;d[i]=(R()*2-1)*Math.pow(1-t,decay)*Math.min(1,i/(sr*.015));}}return b;}
 function noise(kind){if(NZ[kind])return NZ[kind];const sr=ctx.sampleRate,n=sr*3,b=ctx.createBuffer(1,n,sr),d=b.getChannelData(0);let last=0,b0=0,b1=0,b2=0;
@@ -33,8 +47,8 @@ function gain(v){const g=ctx.createGain();g.gain.value=v;return g;}
 function pan(p){if(ctx.createStereoPanner){const s=ctx.createStereoPanner();s.pan.value=Math.max(-1,Math.min(1,p));return s;}return gain(1);}
 function shot(kind,t,dur){const s=src(kind,false);s.start(t,R()*2.5);s.stop(t+dur);return s;}
 /* sorgente posizionata nel mondo 3D */
-function at(x,y,z,bus,ref=3,roll=1.1){const p=ctx.createPanner();p.panningModel='equalpower';p.distanceModel='inverse';p.refDistance=ref;p.rolloffFactor=roll;p.maxDistance=400;
- if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z;}else p.setPosition(x,y,z);p.connect(bus);return p;}
+function at(x,y,z,bus,ref=3,roll=1.1){const inp=gain(1),lp=filt('lowpass',16000,.5),og=gain(1);OCC.push({x,z,lp,g:og,k:0});inp.connect(lp).connect(og);const p=ctx.createPanner();og.connect(p);p.panningModel=PANM;p.distanceModel='inverse';p.refDistance=ref;p.rolloffFactor=roll;p.maxDistance=400;
+ if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z;}else p.setPosition(x,y,z);p.connect(bus);return inp;}
 function every(a,b,fn){const T={};const go=()=>{try{fn();}catch(e){}T.id=setTimeout(go,rr(a,b));};T.id=setTimeout(go,rr(0,b));timers.push(T);return T;}
 function loopT(){const T={};timers.push(T);return T;}
 
@@ -59,16 +73,20 @@ export function listener(x,z,yaw){if(!ctx)return;const L=ctx.listener,fx=-Math.s
 
 /* ---------- ambienti ---------- */
 export function zone(kind,pts){stopAmb();WB=[];stopMusic();zoneKind=kind;zonePts=pts||[];if(ctx)buildZone();}
-function stopAmb(){timers.forEach(T=>clearTimeout(T.id));timers=[];if(!ctx)return;const old=nodes,o=ambOut;nodes=[];ambOut=null;ambBus=null;
+function stopAmb(){timers.forEach(T=>clearTimeout(T.id));timers=[];OCC=[];if(!ctx)return;const old=nodes,o=ambOut;nodes=[];ambOut=null;ambBus=null;
  if(o){o.gain.cancelScheduledValues(now());o.gain.setTargetAtTime(0,now(),.4);}setTimeout(()=>{old.forEach(n=>{try{n.stop();}catch(e){}});try{o&&o.disconnect();}catch(e){}},2500);}
-function buildZone(){const k=zoneKind;ambOut=gain(0);ambOut.connect(master);const bus=gain(1);bus.connect(ambOut);ambBus=bus;
- bus.connect(gain(k==='susa'?.5:.16)).connect(revIn);ambOut.gain.setTargetAtTime(1.7,now(),.9);
+function buildZone(){const k=zoneKind;ambOut=gain(0);ambOut.connect(world);const bus=gain(1);bus.connect(ambOut);ambBus=bus;ambOut.gain.setTargetAtTime(1.7,now(),.9);
  const P=t=>zonePts.filter(p=>p.t===t);
- if(k==='susa'){roomTone(bus);crowd(bus);P('fire').forEach(p=>fire(bus,p,1));cups(bus);}
+ if(k==='susa'){roomTone(bus);crowd(bus,P('talk'));P('fire').forEach(p=>fire(bus,p,1));cups(bus);}
  else if(k==='notte'){wind(bus,.5);crickets(bus);P('fire').forEach(p=>fire(bus,p,.7));}
- else if(k==='cantiere'){wind(bus,.7);works(bus,P('work'),1);farWork(bus,1);farVoices(bus,1);P('fire').forEach(p=>fire(bus,p,.6));birds(bus,.4);}
- else if(k==='tramonto'){wind(bus,.6);works(bus,P('work').slice(0,2),.35);farVoices(bus,.6);birds(bus,.6);}
- else if(k==='citta'){wind(bus,.45);farVoices(bus,.8);birds(bus,1);farWork(bus,.45);}}
+ else if(k==='cantiere'){wind(bus,.7);works(bus,P('work'),1);farWork(bus,.8);farVoices(bus,.6);talkAt(bus,P('talk'),1);P('fire').forEach(p=>fire(bus,p,.6));birds(bus,.4);}
+ else if(k==='tramonto'){wind(bus,.6);works(bus,P('work').slice(0,2),.35);farVoices(bus,.45);talkAt(bus,P('talk'),.7);P('fire').forEach(p=>fire(bus,p,.6));birds(bus,.6);}
+ else if(k==='citta'){wind(bus,.45);farVoices(bus,.45);birds(bus,1);farWork(bus,.3);works(bus,P('work'),.8);talkAt(bus,P('talk'),1);kidsAt(bus,P('kids'));P('fire').forEach(p=>fire(bus,p,.6));}}
+/* conversazioni in punti precisi: due o tre voci che si alternano (bancarelle, famiglie, tende, invitati) */
+function talkAt(bus,pts,lvl){pts.forEach(p=>{const d=at(p.x,1.55,p.z,bus,2.2,1.25);const v0=rr(95,135),v1=p.f?rr(185,235):rr(110,160);
+ every(1800,5200,()=>{let t=now()+.05;const n=1+(R()*3|0);for(let i=0;i<n;i++){const du=rr(.6,1.8),f=i%2?v1:v0;voice(d,t,du,f,.11*lvl*(p.v||1));t+=du+rr(.15,.5);}});});}
+/* bambini: voci più acute, richiami e risate brevi */
+function kidsAt(bus,pts){pts.forEach(p=>{const d=at(p.x,1.1,p.z,bus,2,1.2);every(4000,11000,()=>{const t=now()+.05;R()<.5?voice(d,t,rr(.4,.9),rr(260,330),.09,true):voice(d,t,rr(.6,1.4),rr(250,320),.08);});});}
 
 /* sorgente aggiunta mentre si gioca (per esempio i fuochi accesi al cantiere) */
 export function addPoint(p){zonePts.push(p);if(ctx&&ambBus&&p.t==='fire')fire(ambBus,p,.6);}
@@ -119,8 +137,8 @@ function farVoices(bus,lvl){const lp=filt('lowpass',1300),g=gain(lvl);lp.connect
  every(1500,4500,()=>{const p=pan(rr(-.85,.85));p.connect(lp);voice(p,now()+.05,rr(.7,2.4),rr(95,200),.05);});
  every(6000,16000,()=>{const p=pan(rr(-.9,.9));p.connect(lp);voice(p,now()+.05,rr(.6,1.1),rr(150,230),.05,true);});}
 /* palazzo: brusio di molte persone nella sala */
-function crowd(bus){const lp=filt('lowpass',2200),g=gain(1);lp.connect(g).connect(bus);
- every(220,650,()=>{const p=pan(rr(-.8,.8));p.connect(lp);voice(p,now()+.05,rr(1,3.2),rr(90,235),rr(.025,.05));});}
+function crowd(bus,pts=[]){const lp=filt('lowpass',2200),g=gain(1);lp.connect(g).connect(bus);const D=pts.map(p=>at(p.x,1.5,p.z,lp,2.5,1.1));
+ every(220,650,()=>{const p=D.length&&R()<.75?D[R()*D.length|0]:pan(rr(-.8,.8));if(!D.includes(p))p.connect(lp);voice(p,now()+.05,rr(1,3.2),rr(90,235),rr(.025,.05)*(D.includes(p)?2.2:1));});}
 function roomTone(bus){const s=src('pink'),bp=filt('bandpass',420,.6),g=gain(.05);s.connect(bp).connect(g).connect(bus);s.start();nodes.push(s);}
 function cups(bus){every(5000,14000,()=>{const t=now()+.05,p=pan(rr(-.7,.7));p.connect(bus);for(const f of [rr(1800,2600),rr(3300,4200)]){const o=ctx.createOscillator();o.frequency.value=f;const g=gain(0);o.connect(g).connect(p);g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0005,t+rr(.3,.6));o.start(t);o.stop(t+.7);}});}
 /* braciere: fruscio della fiamma e scoppiettio della brace */
@@ -141,7 +159,7 @@ function birds(bus,lvl){every(2500,8000,()=>{const p=pan(rr(-.9,.9));p.connect(b
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl*.02,t+.01);g.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(g).connect(p);o.start(t);o.stop(t+d+.02);t+=d+rr(.03,.12);}});}
 
 /* ---------- passi ---------- */
-export function step(kind,run,at0){if(!ctx||!ON||(live()&&ctx.state!=='running'))return;const t=at0??now()+.005,v=(run?1:.75)*rr(.8,1.1),o=gain(.5);o.connect(master);
+export function step(kind,run,at0){if(!ctx||!ON||(live()&&ctx.state!=='running'))return;const t=at0??now()+.005,v=(run?1:.75)*rr(.8,1.1),o=gain(.5);o.connect(world||master);
  if(kind==='terra'){const n=shot('brown',t,.17),lp=filt('lowpass',rr(350,560)),g=gain(0);n.connect(lp).connect(g).connect(o);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.9,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.14);
   const n2=shot('white',t,.2),bp=filt('bandpass',rr(1600,2600),.8),g2=gain(0);n2.connect(bp).connect(g2).connect(o);g2.gain.setValueAtTime(0,t+.01);g2.gain.linearRampToValueAtTime(v*.09,t+.035);g2.gain.exponentialRampToValueAtTime(.001,t+.17);}
  else if(kind==='pietra'){const n=shot('brown',t,.12),lp=filt('lowpass',300),g=gain(0);n.connect(lp).connect(g).connect(o);g.gain.setValueAtTime(v*.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);
@@ -222,7 +240,7 @@ function startMusic(){const bus=gain(0);bus.connect(master);bus.connect(gain(.65
  tick();MUS={bus,T,parts:[hi,lo,dr]};}
 
 /* solo per i test automatici */
-export async function _offline(sec,fn){const save={ctx,master,out,revIn,NZ,PL};const off=new OfflineAudioContext(2,44100*sec|0,44100);setup(off);
- const api={musicAll:(from,sec)=>{const bus=gain(MUSV);bus.connect(master);bus.connect(gain(.65)).connect(revIn);const P=musicParts(bus),bd=.75;score().list.forEach(e=>{const t=e.b*bd-from;if(t>=0&&t<sec)e.f(t,bd,P);});},step,shofar,pluck:(t,m,v,i)=>pluck(master,t,m,v,i),cymbal:(t,v,l)=>cymbal(master,t,v,l),score,choirPart:(n,v,l)=>choirPart(master,n,v,l),hammer:(t,v)=>hammer(master,t,v),chisel:(t,v)=>chisel(master,t,v)};
- fn(api,off);const buf=await off.startRendering();({ctx,master,out,revIn,NZ,PL}=save);return [buf.getChannelData(0),buf.getChannelData(1)];}
+export async function _offline(sec,fn){const save={ctx,master,out,revIn,NZ,PL,world,sendBig,sendSmall,OCC};const off=new OfflineAudioContext(2,44100*sec|0,44100);setup(off);
+ const api={musicAll:(from,sec)=>{const bus=gain(MUSV);bus.connect(master);bus.connect(gain(.65)).connect(revIn);const P=musicParts(bus),bd=.75;score().list.forEach(e=>{const t=e.b*bd-from;if(t>=0&&t<sec)e.f(t,bd,P);});},step,shofar,pluck:(t,m,v,i)=>pluck(master,t,m,v,i),cymbal:(t,v,l)=>cymbal(master,t,v,l),score,choirPart:(n,v,l)=>choirPart(master,n,v,l),hammer:(t,v)=>hammer(master,t,v),chisel:(t,v)=>chisel(master,t,v),setRoom:k=>setRoom(k,true)};
+ fn(api,off);const buf=await off.startRendering();({ctx,master,out,revIn,NZ,PL,world,sendBig,sendSmall,OCC}=save);return [buf.getChannelData(0),buf.getChannelData(1)];}
 export function _probe(){if(!ctx)return null;const a=ctx.createAnalyser();a.fftSize=2048;master.connect(a);const rec=ctx.createMediaStreamDestination?ctx.createMediaStreamDestination():null;if(rec)master.connect(rec);return{a,rec,ctx};}
