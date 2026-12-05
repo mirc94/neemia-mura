@@ -165,3 +165,15 @@ Altezze, impalcature e carrucole sono una ricostruzione del gioco.
 - **Legno consumato**: soglie di legno lisciate e più chiare al centro dove si cammina, con sporco agli angoli, sulle porte delle case, nel palazzo di Susa, nella residenza e nella casa di Semaia; battenti delle case con le assi, le traverse, lo sporco in basso e il legno scurito dove la mano spinge.
 
 I dettagli sono calcolati sulla scheda grafica a partire da un'unica texture di rumore, senza immagini nuove; con la grafica «bassa» sono spenti. Posizioni di crepe e licheni sono una ricostruzione del gioco.
+
+## Ora del giorno per ogni atto
+
+| Atto | Ora | Come si vede |
+|---|---|---|
+| I – Susa | pomeriggio | sole basso da ovest-sud-ovest: entra dalle finestre a sud della sala e da quella ovest dello scriptorium; dalla finestra est della cancelleria entra solo la luce fredda del cielo; ombre lunghe nel cortile |
+| II – Gerusalemme | notte | luna, stelle, lanterna |
+| III – Cantiere nord | alba | sole appena sorto a est, luce rosata e ombre lunghe e morbide, aria fredda e azzurrina, banchi di foschia fuori dalle mura e un velo sul cantiere, raggi di luce nella foschia (Ne 4:21: si lavorava «dall'alba finché uscivano le stelle») |
+| IV – Residenza e tempio | mezzogiorno | sole quasi a picco, luce dura, ombre corte e nette, l'aria che tremola per il calore vicino all'orizzonte |
+| Enigma 12 | tramonto | come prima |
+
+Il titolo dell'atto in alto mostra l'ora. Tranne l'alba dell'Atto III, le ore sono una scelta del gioco.

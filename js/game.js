@@ -58,7 +58,7 @@ const OBJ={
  o11c:{t:"Prendi le sbarre alla Porta Orientale.",h:["La Porta Orientale è sul lato est del recinto del tempio.","C'è una cassa appena fuori dalla porta.","Avvicinati alla cassa e premi E."]},
  o12:{t:"Alla Porta dei Pesci, monta la porta prima del tramonto.",h:["L'iscrizione sullo stipite dice in che ordine montare le parti.","La data è in Ne 6:15. La frase dell'architrave è la risposta di Neemia agli oppositori.","Ordine: intelaiatura, battenti, serrature, sbarre. Ruota: 25 di elul. Architrave: inizio di Ne 2:20."]}
 };
-const ACTS={A:"Atto I · Fortezza di Susa · giorno",C:"Atto II · Mura sud · notte",D:"Atto III · Cantiere nord · giorno",E:"Atto IV · Residenza e tempio · giorno",D2:"Enigma 12 · Porta dei Pesci · tramonto"};
+const ACTS={A:"Atto I · Fortezza di Susa · pomeriggio",C:"Atto II · Mura sud · notte",D:"Atto III · Cantiere nord · alba",E:"Atto IV · Residenza e tempio · mezzogiorno",D2:"Enigma 12 · Porta dei Pesci · tramonto"};
 
 /* ---------- modalità Facile: freccia verso l'enigma successivo ----------
    Per ogni obiettivo, i passi in ordine: il primo non ancora fatto è la meta.
@@ -406,7 +406,16 @@ const godrays=new ShaderPass({uniforms:{tDiffuse:{value:null},sun:{value:new THR
  'void main(){vec4 b=texture2D(tDiffuse,vUv);if(str<.001){gl_FragColor=b;return;}vec2 d=(vUv-sun)*(.6/32.);vec2 uv=vUv-d*h(vUv*773.);float w=1.;vec3 acc=vec3(0.);'+
  'for(int i=0;i<32;i++){uv-=d;vec3 c=texture2D(tDiffuse,clamp(uv,0.,1.)).rgb;acc+=max(c-vec3(thr),vec3(0.))*w*smoothstep(ch.x,ch.y,c.b/max(c.r,.001));w*=.94;}gl_FragColor=vec4(b.rgb+acc*str*.06,b.a);}'});
 composer.addPass(godrays);
-const GR={day:.55,sunset:1.1,interior:1.6,night:0};let RAYSRC=null;const _gv=new THREE.Vector3(),_gf=new THREE.Vector3();
+/* calore che fa tremolare l'aria: lieve distorsione animata vicino alla linea dell'orizzonte, solo a mezzogiorno */
+const heat=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},str:{value:0},hy:{value:.5}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:'uniform sampler2D tDiffuse;uniform float t,str,hy;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'+
+ 'void main(){if(str<.001){gl_FragColor=texture2D(tDiffuse,vUv);return;}float d=vUv.y-hy;float m=exp(-d*d/.0035)+smoothstep(0.,-.3,d)*.25*smoothstep(-.45,-.1,d);vec2 q=vec2(vUv.x*55.,vUv.y*170.-t*2.2);'+
+ 'vec2 o=vec2(n(q)-.5,n(q+17.3)-.5)*vec2(.0032,.0018)*m*str;gl_FragColor=texture2D(tDiffuse,vUv+o);}'});
+composer.insertPass(heat,composer.passes.indexOf(godrays));const _hv=new THREE.Vector3();
+function heatTick(){const on=SKYMODE==='noon'&&Q!=='bassa'&&!S.ui;heat.uniforms.str.value+=((on?1:0)-heat.uniforms.str.value)*.05;heat.enabled=heat.uniforms.str.value>.01;if(!heat.enabled)return;
+ heat.uniforms.t.value=performance.now()/1000;cam.getWorldDirection(_hv);_hv.y=0;_hv.normalize();_hv.multiplyScalar(800).add(cam.position);_hv.project(cam);heat.uniforms.hy.value=THREE.MathUtils.clamp(_hv.y*.5+.5,-1,2);}
+const GR={day:.55,sunset:1.1,interior:1.6,night:0,dawn:1.25,noon:.3};let RAYSRC=null;const _gv=new THREE.Vector3(),_gf=new THREE.Vector3();
 function godTick(){let s=GR[SKYMODE]||0;if(DUSK)s=GR.sunset;if(!s||!godrays.enabled){godrays.uniforms.str.value=0;return;}const src=RAYSRC||sunDir;
  _gv.copy(cam.position).addScaledVector(src,500).project(cam);cam.getWorldDirection(_gf);const f=_gf.dot(src);
  godrays.uniforms.sun.value.set(_gv.x*.5+.5,_gv.y*.5+.5);const sn=SKYMODE==="sunset"||!!DUSK;godrays.uniforms.ch.value.set(sn?.12:.45,sn?.4:.8);godrays.uniforms.str.value=s*THREE.MathUtils.smoothstep(f,-.1,.45);}
@@ -416,7 +425,7 @@ let Q=TOUCH?'media':'alta';try{Q=localStorage.getItem('neemiaQ')||Q}catch(e){}
 function resize(){R.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 function applyQ(){const pr=Q==='bassa'?1:Math.min(devicePixelRatio,Q==='alta'?1.5:1.2);R.setPixelRatio(pr);composer.setPixelRatio(pr);gtao.enabled=Q==='alta';bloom.enabled=Q!=='bassa';smaa.enabled=Q!=='bassa';
  const sh=Q!=='bassa';if(R.shadowMap.enabled!==sh){R.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});}
- sun.shadow.radius=Q==='alta'?3.5:2.2;godrays.enabled=Q!=='bassa';
+ sun.shadow.radius=(Q==='alta'?3.5:2.2)*(sun.userData.shk||1);godrays.enabled=Q!=='bassa';
  const ms=Q==='alta'?4096:2048;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
  resize();$('#bQ').textContent='Grafica: '+Q;try{localStorage.setItem('neemiaQ',Q)}catch(e){}}
 $('#bQ').onclick=()=>{Q={alta:'media',media:'bassa',bassa:'alta'}[Q];applyQ();};
@@ -471,24 +480,27 @@ function act(x,z,name,fn){const o={x,z,name,fn};inter.push(o);return o;}
 const ATM={
  day:{ps:1,penv:1.0,pfog:.95,el:50,az:30,tu:3,ra:1,mie:.003,sunC:0xfff0d8,sunI:2.8,hemiS:0xffefd6,hemiG:0x9a7a50,hemiI:.45,env:.18,exp:.45,fog:'#c8c6bd',fd:.0018},
  sunset:{ps:.45,penv:.5,pfog:.9,el:6,az:290,tu:6,ra:2,mie:.006,sunC:0xff9a58,sunI:2.8,hemiS:0xffc090,hemiG:0x5a3a22,hemiI:.4,env:.3,exp:.6,fog:'#c08a66',fd:.004},
- interior:{ps:.5,penv:.22,pfog:0,el:50,az:30,tu:3,ra:1,mie:.003,sunC:0xfff0d8,sunI:3.4,hemiS:0xffe2c0,hemiG:0x5a4030,hemiI:.16,env:.08,exp:1.05,fog:'#3a3024',fd:.004},
+ interior:{ps:.5,penv:.22,pfog:0,el:32,az:300,tu:4,ra:1.4,mie:.004,sunC:0xffdcae,sunI:3.4,hemiS:0xffe2c0,hemiG:0x5a4030,hemiI:.16,env:.08,exp:1.05,fog:'#3a3024',fd:.004},
+ /* alba fredda con foschia (Atto III, Ne 4:21), mezzogiorno con luce dura (Atto IV) */
+ dawn:{ps:.4,penv:.5,pfog:.9,el:5,az:80,tu:5,ra:2.6,mie:.007,sunC:0xffb488,sunI:1.7,hemiS:0xa8b8d8,hemiG:0x4a443e,hemiI:.62,env:.32,exp:.72,fog:'#b6bfcc',fd:.0085},
+ noon:{ps:1.05,penv:1,pfog:.95,el:74,az:15,tu:2.2,ra:1.6,mie:.0025,sunC:0xfffaf0,sunI:3.9,hemiS:0xffefd6,hemiG:0xb08a5c,hemiI:.5,env:.2,exp:.47,fog:'#c8c6bd',fd:.0013},
  night:{ps:.035,penv:.05,pfog:.8,el:-8,az:60,sunC:0xa8bcff,sunI:1.45,hemiS:0x4a5c88,hemiG:0x15120e,hemiI:.5,env:0,exp:1.25,fog:'#0a1020',fd:.03}};
 function setSky(o,u){u.turbidity.value=o.tu;u.rayleigh.value=o.ra;u.mieCoefficient.value=o.mie;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(sunDir);}
 let SKYMODE='day';
 function sky(bg,mode,proc=false){SKYMODE=mode;RAYSRC=null;const o=ATM[mode];const phi=THREE.MathUtils.degToRad(90-o.el),th=THREE.MathUtils.degToRad(o.az);sunDir.setFromSphericalCoords(1,phi,th);
  if(mode==='night'){sunDir.set(-.42,.46,.78).normalize();skyMesh.visible=false;stars.visible=true;moon.visible=true;nightDome.visible=true;nightDome.material.uniforms.hz.value.set(o.fog);nightDome.material.uniforms.md.value.copy(sunDir);scene.background=new THREE.Color(o.fog);scene.environment=null;}
  else{skyMesh.visible=true;stars.visible=false;moon.visible=false;nightDome.visible=false;scene.background=null;setSky(o,skyMesh.material.uniforms);setSky(o,skyEnv.material.uniforms);if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene);scene.environment=envRT.texture;scene.environmentIntensity=o.env;}
- sun.color.setHex(o.sunC);sun.intensity=o.sunI;hemi.color.setHex(o.hemiS);hemi.groundColor.setHex(o.hemiG);hemi.intensity=o.hemiI;R.toneMappingExposure=o.exp;scene.fog=new THREE.FogExp2(o.fog,o.fd);lantern.visible=mode==='night';flick.length=0;if(proc)++skyToken;else photoSky(mode);}
+ sun.color.setHex(o.sunC);sun.intensity=o.sunI;sun.userData.shk=mode==='noon'?.45:mode==='dawn'?1.6:1;sun.shadow.radius=(Q==='alta'?3.5:2.2)*sun.userData.shk;hemi.color.setHex(o.hemiS);hemi.groundColor.setHex(o.hemiG);hemi.intensity=o.hemiI;R.toneMappingExposure=o.exp;scene.fog=new THREE.FogExp2(o.fog,o.fd);lantern.visible=mode==='night';flick.length=0;if(proc)++skyToken;else photoSky(mode);}
 /* cielo fotografico: HDRI Poly Haven (CC0) codificati in JPG da tools/fetch_sky.py; fa da sfondo e da luce ambiente,
    e la posizione del sole (o della luna) nella foto decide la direzione della luce */
 let SKYMETA=null;const SKYJ=fetch('assets/sky/sky.json').then(r=>r.json()).then(j=>{SKYMETA=j;}).catch(()=>{});
 const SKYTEX={};let skyToken=0;
-function photoSky(mode){const file=mode==='interior'?'day':mode,tok=++skyToken;
+function photoSky(mode){const file=mode==='interior'||mode==='noon'?'day':mode,tok=++skyToken;
  SKYJ.then(()=>{if(!SKYMETA||!SKYMETA[file])return;
   (SKYTEX[file]||(SKYTEX[file]=new Promise(res=>TLD.load(`assets/sky/${file}.jpg`,t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;res({t,env:pmrem.fromEquirectangular(t).texture});},undefined,()=>res(null))))).then(sk=>{
    if(!sk||tok!==skyToken)return;const m=SKYMETA[file],o=ATM[mode],k=m.K*o.ps;
    if(mode==='night'){scene.environment=sk.env;scene.environmentIntensity=o.penv;return;}// di notte: cielo disegnato (stelle e luna), la foto serve solo per la luce ambiente
-   const az=(m.sun[0]-.5)*Math.PI*2,el=(m.sun[1]-.5)*Math.PI;sunDir.set(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
+   if(mode!=='noon'){const az=(m.sun[0]-.5)*Math.PI*2,el=(m.sun[1]-.5)*Math.PI;sunDir.set(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));}// a mezzogiorno il sole resta alto
    skyMesh.visible=false;stars.visible=false;scene.background=sk.t;scene.backgroundIntensity=k;scene.environment=sk.env;scene.environmentIntensity=o.penv;
    if(o.pfog&&scene.fog)scene.fog.color.setRGB(m.horizon[0]*k*o.pfog,m.horizon[1]*k*o.pfog,m.horizon[2]*k*o.pfog);});});}
 
@@ -537,7 +549,7 @@ function update(dt){if(DUSK)dusk(dt);if(!S.ui&&S.started){let f=(keys.KeyW||keys
  SND.listener(P.x,P.z,P.yaw);guideTick(dt);if(CINE)cineCam(dt);else{cam.position.set(P.x,1.65,P.z);cam.rotation.set(P.pitch,P.yaw,0);}{const tt=performance.now()/1000,sw=Math.sin(tt*1.7)*.03;lantern.position.set(P.x-Math.sin(P.yaw)*.45+Math.cos(P.yaw)*(.32+sw),1.3+Math.sin(tt*2.3)*.015,P.z-Math.cos(P.yaw)*.45-Math.sin(P.yaw)*(.32+sw));if(lantern.visible)lantern.intensity=16*(.9+.05*Math.sin(tt*7.3)+.03*Math.sin(tt*13.1+1)+.025*Math.sin(tt*31.7+2));}sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,DUSK?.035:.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
  near=null;let best=2.7;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const o of inter){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(d<1.1||(dx*fx+dz*fz)/d>.35)){best=d;near=o;}}
  const pr=$('#prompt');if(near&&!S.ui){pr.innerHTML=`<b>${TOUCH?'Usa':'E'}</b> · ${esc(near.name)}`;pr.style.display='block';}else pr.style.display='none';document.body.classList.toggle('near',!!(near&&!S.ui));}
-let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;animAtmo(dt,tt);flick.forEach((f,i)=>{f.l.intensity=f.b*(.86+.1*Math.sin(tt*11+i*1.7)+.06*Math.sin(tt*23+i));});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(Q==='bassa')R.render(scene,cam);else{godTick();composer.render(dt);}drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;animAtmo(dt,tt);flick.forEach((f,i)=>{f.l.intensity=f.b*(.86+.1*Math.sin(tt*11+i*1.7)+.06*Math.sin(tt*23+i));});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(Q==='bassa')R.render(scene,cam);else{godTick();heatTick();composer.render(dt);}drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 
 /* ---------- zone ---------- */
 let Z={};
@@ -1162,7 +1174,7 @@ function pool(x,z,w,d,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.ro
 const OLV_T={value:0};
 /* ===== Vento: raffiche lente condivise da erba, alberi, tessuti, polvere e suono ===== */
 const WIND={g:{value:.5},d:{value:new THREE.Vector2(.82,.57)},base:.8,sndT:0};
-function windTick(tt,dt){WIND.base=SKYMODE==='interior'?.12:SKYMODE==='night'?.5:SKYMODE==='sunset'?.7:.85;
+function windTick(tt,dt){WIND.base=SKYMODE==='interior'?.12:SKYMODE==='night'?.5:SKYMODE==='dawn'?.35:SKYMODE==='sunset'?.7:.85;
  const n=.52+.3*Math.sin(tt*.17)+.22*Math.sin(tt*.41+1.1)+.12*Math.sin(tt*1.07+2.3);const g=WIND.base*THREE.MathUtils.clamp(n,.08,1.15);WIND.g.value+=(g-WIND.g.value)*Math.min(1,dt*2);
  const a=.6+Math.sin(tt*.023)*.25;WIND.d.value.set(Math.cos(a),Math.sin(a));
  if((WIND.sndT-=dt)<0){WIND.sndT=.3;SND.setWind&&SND.setWind(WIND.g.value/Math.max(.3,WIND.base));}gustTick(tt,dt);}
@@ -1188,7 +1200,7 @@ function clothMat(m,key,top=1e3,H=1,amp=.06){m.customProgramCacheKey=()=>'cloth'
  transformed+=objectNormal*cm*${amp.toFixed(3)}*(.35+uGust*1.6)*(sin(position.x*3.1-uTime*(4.+uGust*3.))*.7+sin(position.x*7.3+position.y*5.-uTime*7.)*.3);`);};return m;}
 /* folate di polvere che attraversano il terreno durante le raffiche (all'aperto, di giorno) */
 const GUSTS=[];function gustTex(){if(TX.gust)return TX.gust;const [c,g]=cv(256,128);const r=rng(9);for(let k=0;k<40;k++){const x=40+r()*176,y=40+r()*50,rr=14+r()*34,gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,'rgba(255,255,255,.22)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,256,128);}return TX.gust=new THREE.CanvasTexture(c);}
-function gustTick(tt,dt){const out=(SKYMODE==='day'||SKYMODE==='sunset')&&Q!=='bassa';
+function gustTick(tt,dt){const out=(SKYMODE==='day'||SKYMODE==='sunset'||SKYMODE==='noon')&&Q!=='bassa';
  if(out&&GUSTS.length<4&&WIND.g.value>WIND.base*.75&&Math.random()<dt*.8){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gustTex(),color:SKYMODE==='sunset'?'#c9a27a':'#d8c6a2',transparent:true,depthWrite:false,opacity:0,fog:true}));
   const d=WIND.d.value,side=(Math.random()-.5)*24,back=14+Math.random()*10;sp.position.set(P.x-d.x*back-d.y*side,.9+Math.random()*.6,P.z-d.y*back+d.x*side);sp.scale.set(7+Math.random()*5,2+Math.random()*1.2,1);sp.renderOrder=4;scene.add(sp);GUSTS.push({sp,t:0,life:4+Math.random()*2.5});}
  for(let i=GUSTS.length-1;i>=0;i--){const G=GUSTS[i];G.t+=dt;const k=G.t/G.life;const v=(5+WIND.g.value*5)*dt;G.sp.position.x+=WIND.d.value.x*v;G.sp.position.z+=WIND.d.value.y*v;G.sp.material.opacity=Math.sin(Math.PI*Math.min(1,k))*.38*(out?1:0);G.sp.scale.x*=1+dt*.08;
@@ -1646,7 +1658,7 @@ function dressE(){const core=[-36,44,-30,22];
  olives(scatter(50,61,[50,170,-100,90],null));palms(scatter(8,64,[50,170,-100,90],null));figs(scatter(12,65,[50,170,-100,90],null));dryFlowers(scatter(40,66,[-36,44,-30,22],[-34,42,-28,20]).filter(o=>rectDist(o.x,o.z,[-34,36,-26,18])>1.5));rocks(scatter(80,62,[50,170,-100,90],null));groundDetail([[46,170,-100,90,3],[-36,44,-30,22,.4]],[-34,40,-28,20],73);shrubs(scatter(70,63,[-36,44,-30,22],[-34,42,-28,20]).filter(o=>rectDist(o.x,o.z,[-34,36,-26,18])>1.5));}
 
 /* ===== Zona A · fortezza di Susa ===== */
-function zoneA(){sky('#e6d1a6','interior');ground(0,0,70,50,'#b89a6c','dryearth');
+function zoneA(){sky('#e6d1a6','interior',true);ground(0,0,70,50,'#b89a6c','dryearth');
  const PL=mPlaster(),ST=mStone(),WD=mWood();const H1=5,H2=9;
  for(const [a,b,c,d] of [[-20,-12,-6,0],[-20,0,-6,12],[-6,-12,10,12],[10,-12,20,0],[10,0,20,12]])floorM(a,b,c,d);
  // mura perimetrali
@@ -1685,8 +1697,7 @@ function zoneA(){sky('#e6d1a6','interior');ground(0,0,70,50,'#b89a6c','dryearth'
  for(const [x,z,f] of [[-1.6,-9.2,.3],[5.6,-9.2,-.3],[-4.9,-3,Math.PI/2],[-4.9,2,Math.PI/2],[8.9,-3,-Math.PI/2],[8.9,2,-Math.PI/2]])npc('Guardia',x,z,'#5f6a3e',null,{face:f,y:z<-8?.9:0});
  // finestre: raggi di sole e pulviscolo
  // la luce del sole entra dalle finestre alte (da sud-est) e disegna chiazze sul pavimento
- const LD=new THREE.Vector3(-.55,-.72,-.42).normalize();RAYSRC=LD.clone().negate();const inHall=c=>c[0]>-5.6&&c[0]<9.6&&c[2]>-11.6&&c[2]<11.6;const PC=[];
- for(const w of WZ){const C=sunPatch([[10,7.2,w-.6],[10,7.2,w+.6],[10,8.2,w+.6],[10,8.2,w-.6]],LD,1.7);if(inHall(C)){PC.push(C);shaftDir(10,7.7,w,LD,10.6);}}
+ const LD=new THREE.Vector3(.45,-.75,-.48).normalize();RAYSRC=LD.clone().negate();const inHall=c=>c[0]>-5.6&&c[0]<9.6&&c[2]>-11.6&&c[2]<11.6;const PC=[];
  for(const w of WX){const C=sunPatch([[w-.6,7.2,12],[w+.6,7.2,12],[w+.6,8.2,12],[w-.6,8.2,12]],LD,1.7);if(inHall(C)){PC.push(C);shaftDir(w,7.7,12,LD,10.6);}}
  if(Q!=='bassa')for(const grp of [PC.filter(c=>c[2]<4),PC.filter(c=>c[2]>=4)])if(grp.length){const c=grp.reduce((a,p)=>[a[0]+p[0]/grp.length,0,a[2]+p[2]/grp.length],[0,0,0]);const l=new THREE.PointLight(0xffd2a0,14,11,2);l.position.set(c[0],1.2,c[2]);world.add(l);}
  dust(-6,10,-12,12,8,420);
@@ -1705,8 +1716,8 @@ function zoneA(){sky('#e6d1a6','interior');ground(0,0,70,50,'#b89a6c','dryearth'
  rug(15,-6,3.6,4.8,Math.PI/2,1);tapestry(13,2.5,-11.72,2.2,2.8,0,1);tapestry(10.28,2.5,-3.2,1.6,2.4,Math.PI/2,0);
  oilLamp(16.1,.9,-6.35,0,3);pot(10.65,-11.35,'pithos',.85);pot(19.35,-11.35,'jar',.85,0,'#b5784a');pot(19.4,-.7,'jug',1);pot(18.8,-.6,'bowl',1.1,0,'#9a5a34');
  {const WW=mOld();for(let k=-2;k<=2;k++)boxM(20,3.2,-3+k*.22,.06,1.2,.03,WW,false,1);for(let k=-2;k<=2;k++)boxM(20,3.2+k*.22,-3,.06,.03,1.2,WW,false,1);boxM(19.8,2.58,-3,.4,.06,1.3,mStone(),false,1);
-  const sp=new THREE.SpotLight(0xffe2b8,150,12,.3,1,2);sp.position.set(21.4,5,-1.7);sp.target.position.set(17.5,0,-5.1);world.add(sp,sp.target);
-  const cd=new THREE.Vector3().subVectors(sp.target.position,sp.position).normalize();sunPatch([[20,2.6,-3.6],[20,2.6,-2.4],[20,3.8,-2.4],[20,3.8,-3.6]],cd,2.8,4);shaftDir(20,3.2,-3,cd,5.2);dust(12,19.6,-9,-1,3.6,140);}
+  // di pomeriggio il sole è dall'altra parte: dalla finestra est entra solo la luce fredda del cielo
+  const sp=new THREE.SpotLight(0xcfe0ff,90,10,.55,1,2);sp.position.set(21.2,3.4,-3);sp.target.position.set(16,0,-3.6);world.add(sp,sp.target);dust(12,19.6,-9,-1,3.6,140);}
  wallLamp(-19.7,2.4,6,Math.PI/2);wallLamp(-13,2.4,11.7,Math.PI);wallLamp(15,2.4,-11.7,0);wallLamp(19.7,2.4,-6,-Math.PI/2);
  npc('Neemia',-12,-8,'#2c4a78',()=>talkH('h0',[T('Neemia','Ne 1:2 (seconda parte)','Neemia chiede notizie dei giudei rimasti e di Gerusalemme')]),{face:Math.PI});
  npc('Hanàni',-9,-5,'#6b7a44',()=>talkH('h1',[T('Hanàni','Ne 1:3 (prima parte; versetto diviso tra tre personaggi)','chi è rimasto nella provincia è in grande difficoltà')]));
@@ -1896,7 +1907,7 @@ const TOK=['Eliasìb e i sacerdoti','Figli di Assenàa','Iòiada e Mesullàm','A
 const CLUE=['Il sommo sacerdote comincia dalla porta da cui entrano le greggi.','I figli di Assenàa costruiscono la porta che porta il nome di ciò che vendono i pescatori.','Iòiada e Mesullàm riparano la porta che nel nome è la più antica.','Anùn e gli abitanti di Zanòa lavorano alla porta da cui Neemia uscì di notte.','Malchìa, figlio di Rècab, ripara la porta che si trova 1.000 cubiti dopo quella di Anùn.','Sallùn ripara la porta vicina alla piscina dove l\'animale non passava.','I sacerdoti riparano davanti alle loro case, sopra la porta che porta il nome di un animale da cavalcare.','Il custode lavora vicino alla porta da cui si vede sorgere il sole.'];
 const CREF=['Ne 3:1','Ne 3:3','Ne 3:6','Ne 2:13; 3:13','Ne 3:13-14','Ne 2:14; 3:15','Ne 3:28','Ne 3:29'];
 let WH=5;
-function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'day',fin);if(fin)startDusk();const wc='#bfa577';
+function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'dawn',true);if(fin)startDusk();const wc='#bfa577';
  wall(-42,-20,-31.6,-20,WH,wc,1.4);box(-31.3,3,-20,.9,6,1.9,'#a8916a');box(-28.7,3,-20,.9,6,1.9,'#a8916a');box(-30,6.2,-20,3.6,.5,2,'#a8916a');Z.gp=box(-30,2.2,-20,1.8,4.4,.4,S.f.e12?'#7a4a2a':'#3a2a1a');if(S.f.e12)Z.gp.material=mPBR('planks','#eadcc6');
  wall(-28.3,-20,-9.5,-20,WH,wc,1.4);box(-8,3.5,-20,3,7,3,'#b39a6c');Z.tr=box(-4,S.f.e8?2.5:1,-20,5,S.f.e8?5:2,1.4,wc);if(!S.f.e8){for(let i=0;i<5;i++)box(-6+i,.3,-17.6+(i%2)*.5,.8,.6,.7,'#a8946c',false);}
  wall(-1.5,-20,10.5,-20,WH,wc,1.4);box(12,3.5,-20,3,7,3,'#b39a6c');wall(13.5,-20,29,-20,WH,wc,1.4);box(30,2.2,-20,2,4.4,.5,'#3a2a1a');wall(31,-20,42,-20,WH,wc,1.4);
@@ -1918,6 +1929,8 @@ function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin
  for(const [x,z,n,t] of MS)npc(n,x,z,'#6a7a5a',()=>{if(!S.f.e9a)return say([N('Il messaggero non ha ancora notizie.')]);S.f['m'+n[0]]=true;say([G(n,t)]);});
  act(-6,-18.2,'Esamina il tratto aperto',e8);act(-30,-18.6,'Monta la porta dei Pesci',e12);
  dressD();if(fin)place(-30,-10,0);else place(0,14,0);
+ // foschia dell'alba: banchi bassi fuori dalle mura e un velo leggero sul cantiere
+ if(!fin){for(let x=-60;x<=60;x+=24)for(const z of [-34,-56])mist(x,z,26,22,TH(x,z)+.35,.3,'#dfe4ec',.045);for(let x=-36;x<=36;x+=24)mist(x,-4,26,30,.2,.12,'#e4e8ee',.07,2);}
  setObj(fin?'o12':!S.f.e7?'o7':!S.f.e8?'o8':'o9');}
 function e7(){if(S.f.e7)return toast('I lavori sono già assegnati.');openPanel(`<h2>Il plastico delle mura</h2><p>Metti ogni gettone sulla porta giusta. Gli indizi sono sui cartelli del cantiere.</p><div class="grid2">${TOK.map((t,i)=>`<span>${esc(t)}</span><select data-t="${i}"><option value="">—</option>${GATES.map((g,j)=>`<option value="${j}">${esc(g)}</option>`).join('')}</select>`).join('')}</div><div class="row"><button id="ok">Controlla</button><button class="sec" id="cl">Chiudi</button></div>`);
  $('#cl').onclick=closePanel;$('#ok').onclick=()=>{const s=[...panel.querySelectorAll('select')];const ok=s.filter(e=>e.value===e.dataset.t).length;if(ok===8){S.f.e7=true;closePanel();say([N('Ogni famiglia lavora al proprio tratto di muro. Lungo le mura si accendono i fuochi.','Ne 3')],()=>{[[-12,8],[0,10],[12,8]].forEach(([x,z])=>SND.addPoint({t:'fire',x,z,y:.8}));Z.fires.forEach(f=>{f.visible=true;if(f.isLight)flick.push({l:f,b:14});});addInv('Chiave del deposito');setObj('o8');});}else toast(`${ok} gettoni su 8 sono al posto giusto.`);};}
@@ -1951,7 +1964,7 @@ function architrave(){let t=tnmText('Ne 2:20 (inizio)').replace(/^[«“"']+|[»
 function finale(){SND.music();say([N('La porta è montata. Le mura di Gerusalemme sono di nuovo complete.','Ne 6:15; 7:1'),N('Per l\'inaugurazione delle mura vengono cercati i leviti in tutti i luoghi dove abitano, per celebrare con gioia, canti di ringraziamento e strumenti musicali.','Ne 12:27'),N('I sacerdoti e i leviti si purificano, e purificano il popolo, le porte e le mura.','Ne 12:30'),N('Neemia fa salire sulle mura i principi di Giuda e organizza due grandi cori di ringraziamento.','Ne 12:31'),N('Il primo coro cammina sulle mura verso la Porta dei Mucchi di Cenere; davanti a loro c\'è Esdra, il copista.','Ne 12:31, 36'),N('Il secondo coro va nella direzione opposta, seguito da Neemia e da metà del popolo, oltre la Porta dei Pesci e la Porta delle Pecore, fino alla Porta della Guardia.','Ne 12:38-39'),N('I due cori si fermano davanti alla casa del vero Dio.','Ne 12:40'),N('Quel giorno il popolo si rallegra grandemente, perché è Dio a farlo rallegrare; la gioia di Gerusalemme si sente da lontano.','Ne 12:43')],()=>{openPanel(`<h2>Hai aiutato Neemia a ricostruire le mura di Gerusalemme</h2>${tnmBox('Ne 2:20 (inizio)','Neemia risponde che il Dio dei cieli darà loro successo')}<p class="small" style="margin-top:16px">Il racconto completo è nel libro biblico di Neemia, capitoli 1–7 e 12.<br>Citazioni bibliche dalla Traduzione del Nuovo Mondo delle Sacre Scritture (edizione per lo studio), © Watch Tower Bible and Tract Society of Pennsylvania, su jw.org.<br>Ideazione e sviluppo: [nomi]</p><details class="srcbox" open><summary>Per approfondire</summary>${pubList([...SRC.finale,...GENERALI.filter(k=>!SRC.finale.includes(k))])}</details><div class="row"><button id="again">Ricomincia</button></div>`);$('#again').onclick=()=>location.reload();});}
 
 /* ===== Zona E · residenza e tempio ===== */
-function zoneE(){sky('#d9e6ee','day');birds(14,-10,6);const wc='#d3bf98',lw='#d9cfb8';
+function zoneE(){sky('#d9e6ee','noon');birds(14,-10,6);const wc='#d3bf98',lw='#d9cfb8';
  wall(-32,-16,-16,-16,4,wc);wall(-32,14,-16,14,4,wc);wall(-32,-16,-32,14,4,wc);wall(-16,-16,-16,8,4,wc);wall(-16,10,-16,14,4,wc);wall(-32,-6,-25,-6,4,wc);wall(-23,-6,-16,-6,4,wc);wall(-32,4,-25,4,4,wc);wall(-23,4,-16,4,4,wc);
  label('Studio di Neemia',-24,3.5,-15.6);label('Sala dei pasti',-24,3.5,-5.5);label('Cortile della residenza',-24,3.5,13.6);
  box(-24,.45,-11,3,.9,1.4,'#8a6a44');act(-24,-11,'Esamina le lettere',e10);
