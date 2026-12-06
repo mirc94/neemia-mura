@@ -246,7 +246,7 @@ gltf-transform meshopt tmp2.glb personaggio_lo.glb
 
 ### Animazioni con scheletro (Meshy)
 
-Il **costruttore** è il primo personaggio con scheletro e movimenti veri, fatti con Meshy (rigging automatico più animazioni dal catalogo):
+Tutti i personaggi in piedi hanno scheletro e movimenti veri, tranne il suonatore di corno (Meshy non riesce a stimarne la posa per via del corno alzato: resta il modello statico). Il **costruttore** è stato il primo personaggio con scheletro e movimenti veri, fatti con Meshy (rigging automatico più animazioni dal catalogo):
 
 | Clip | Origine | Uso nel gioco |
 |---|---|---|
@@ -256,4 +256,8 @@ Il **costruttore** è il primo personaggio con scheletro e movimenti veri, fatti
 
 Le tre clip stanno in un unico file, `assets/characters/costruttore_anim.glb` (circa 0,7 MB, 20.000 triangoli). Viene caricato con `SkeletonUtils.clone` e animato da un `AnimationMixer`; oltre 30 m dal giocatore l'animazione si aggiorna 10 volte al secondo invece che a ogni fotogramma. Se il file non si carica, il gioco torna al modello statico con il movimento simulato. Per aggiungere altri personaggi animati basta inserire il loro id in `ANIMGLB`.
 
+Gli altri 17 personaggi (`<id>_anim.glb`, 0,45–0,86 MB ciascuno) hanno le clip `idle` (catalogo Meshy «Idle») e `walk` (inclusa nel rigging); i portatori passano dalla camminata alla posa ferma quando si fermano. La clip «Idle» di Meshy tiene il bacino ruotato di circa 43°: `uprightClip()` la riporta di fronte al caricamento. Per Hanàni, i due uomini di Giuda e Tobia, il cui modello originale non si lasciava semplificare, è stata usata la semplificazione «sloppy» di meshoptimizer (~23.000 triangoli). Giudei poveri (due persone nello stesso modello) restano statici.
+
 Preparazione: modello originale ridotto a ~100.000 triangoli (limite Meshy per il rigging: 300.000), rigging, clip unite in un solo file con uno script `@gltf-transform/core`, poi `gltf-transform optimize --simplify-ratio 0.2 --texture-compress webp --texture-size 1024 --compress meshopt`.
+
+Con la qualità grafica **bassa** il gioco usa i modelli statici (con il movimento simulato) invece di quelli con scheletro, per non appesantire i dispositivi più deboli.
