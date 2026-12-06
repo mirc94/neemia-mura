@@ -205,7 +205,7 @@ Gli oggetti in mano sono disegnati in un passaggio separato, con una luce propri
 
 ## Personaggi 3D
 
-Sei personaggi dell'Atto I e dell'Atto III ora sono modelli 3D (in `assets/characters/`):
+Dieci personaggi dell'Atto I e dell'Atto III ora sono modelli 3D (in `assets/characters/`):
 
 | File | Personaggio | Dove |
 |---|---|---|
@@ -215,8 +215,12 @@ Sei personaggi dell'Atto I e dell'Atto III ora sono modelli 3D (in `assets/chara
 | `hanani.glb` | Hanàni (Ne 1:2-3) | Atto I, scriptorium |
 | `uomo_di_giuda.glb` | i due uomini di Giuda | Atto I, scriptorium |
 | `neemia_governatore.glb` | Neemia governatore | Atto III, cantiere |
+| `uomo_di_giuda_2.glb` | il secondo uomo di Giuda | Atto I, scriptorium |
+| `scorta.glb` | i soldati di scorta (Ne 2:9) | Atto I, cortile di Susa |
+| `scriba.glb` | lo scriba in piedi dell'archivio | Atto I, scriptorium |
+| `tobia.glb` | Tobia l'ammonita (Ne 4:3) | Atto III, fuori dalle mura |
 
-I file originali (circa 28 MB e 4,8 milioni di triangoli ciascuno) sono stati alleggeriti con glTF-Transform: circa 48.000 triangoli, texture 1024 px in WebP, compressione meshopt. Ogni personaggio pesa 0,5–0,75 MB (in tutto 3,5 MB invece di 175 MB) e si carica solo quando entra in scena. I modelli non hanno scheletro: nel gioco respirano appena e si girano verso il giocatore quando ci parla. Se un file manca, resta la figura semplice di prima.
+I file originali (circa 28 MB e 4,8 milioni di triangoli ciascuno) sono stati alleggeriti con glTF-Transform: circa 48.000 triangoli, texture 1024 px in WebP, compressione meshopt. Ogni personaggio pesa 0,5–0,75 MB (in tutto 3,5 MB invece di 175 MB) e si carica solo quando entra in scena. I modelli non hanno scheletro: nel gioco respirano appena e si girano verso il giocatore quando ci parla. Se un file manca, resta la figura semplice di prima. I modelli sono in piedi: i personaggi seduti (i due scribi alla scrivania) restano figure semplici finché non c'è un modello seduto.
 
 Per alleggerire un nuovo modello:
 
