@@ -205,7 +205,7 @@ Gli oggetti in mano sono disegnati in un passaggio separato, con una luce propri
 
 ## Personaggi 3D
 
-Dieci personaggi dell'Atto I e dell'Atto III ora sono modelli 3D (in `assets/characters/`):
+Sedici tipi di personaggi ora sono modelli 3D (in `assets/characters/`):
 
 | File | Personaggio | Dove |
 |---|---|---|
@@ -219,11 +219,21 @@ Dieci personaggi dell'Atto I e dell'Atto III ora sono modelli 3D (in `assets/cha
 | `scorta.glb` | i soldati di scorta (Ne 2:9) | Atto I, cortile di Susa |
 | `scriba.glb` | lo scriba in piedi dell'archivio | Atto I, scriptorium |
 | `tobia.glb` | Tobia l'ammonita (Ne 4:3) | Atto III, fuori dalle mura |
+| `semaia.glb` | Semaia (Ne 6:10) | Atto IV, casa di Semaia |
+| `suonatore_corno.glb` | il suonatore di corno (Ne 4:20) | Atto III ed Enigma 12 |
+| `messaggero.glb` | i tre messaggeri | Atto III |
+| `costruttore.glb` | i muratori (si piegano a ritmo come chi batte la pietra) | Atti III e IV |
+| `portatore.glb` | i portatori di ceste (sobbalzano a ogni passo) | Atti III e IV |
+| `guardia_mura.glb` | guardie dietro le mura (Ne 4:13) e in cima alle mura al tramonto (Ne 4:22) | Atto III ed Enigma 12 |
 
-I file originali (circa 28 MB e 4,8 milioni di triangoli ciascuno) sono stati alleggeriti con glTF-Transform: circa 48.000 triangoli, texture 1024 px in WebP, compressione meshopt. Ogni personaggio pesa 0,5–0,75 MB (in tutto 3,5 MB invece di 175 MB) e si carica solo quando entra in scena. I modelli non hanno scheletro: nel gioco respirano appena e si girano verso il giocatore quando ci parla. Se un file manca, resta la figura semplice di prima. I modelli sono in piedi: i personaggi seduti (i due scribi alla scrivania) restano figure semplici finché non c'è un modello seduto.
+I file originali (circa 28 MB e 4,8 milioni di triangoli ciascuno) sono stati alleggeriti con glTF-Transform: circa 48.000 triangoli, texture 1024 px in WebP, compressione meshopt. Ogni personaggio pesa 0,5–0,85 MB e si carica solo quando entra in scena. Accanto a ciascuno c'è una versione leggera (`_lo.glb`, circa 6.000–12.000 triangoli, texture 512) usata quando il personaggio è a più di 14 m: così un atto affollato resta fluido anche su computer meno potenti. La decodifica dei modelli avviene fuori dal thread principale. I modelli non hanno scheletro: nel gioco respirano appena e si girano verso il giocatore quando ci parla. Se un file manca, resta la figura semplice di prima. I modelli sono in piedi: i personaggi seduti (i due scribi alla scrivania) restano figure semplici finché non c'è un modello seduto.
 
 Per alleggerire un nuovo modello:
 
 ```
 gltf-transform optimize originale.glb personaggio.glb --simplify-ratio 0.01 --simplify-error 0.01 --texture-compress webp --texture-size 1024 --compress meshopt
+gltf-transform simplify personaggio.glb tmp.glb --ratio 0.13 --error 0.02
+gltf-transform resize tmp.glb tmp2.glb --width 512 --height 512
+gltf-transform meshopt tmp2.glb personaggio_lo.glb
 ```
+(il rapporto di semplificazione del primo comando va scelto in modo da arrivare a circa 48.000 triangoli)

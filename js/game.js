@@ -853,13 +853,23 @@ function person(o){const g=new THREE.Group(),sk=mStd('skin',{color:'#c08a60',rou
 let NPCS=[];
 /* ===== Personaggi 3D (modelli generati e alleggeriti: ~48.000 triangoli, texture 1024 WebP, compressione meshopt) =====
    Finché il modello non è caricato resta la figura semplice; se il file manca, resta quella. */
-const CHARGLB={'Re Artasèrse':['re_artaserse',1.8],'Regina':['regina',1.66],'Hanàni':['hanani',1.72],'Uomo di Giuda':['uomo_di_giuda',1.7],'Altro uomo di Giuda':['uomo_di_giuda_2',1.68],'Scorta':['scorta',1.78],'Scriba':['scriba',1.7],'Tobia':['tobia',1.74]};
+const CHARGLB={'Re Artasèrse':['re_artaserse',1.8],'Regina':['regina',1.66],'Hanàni':['hanani',1.72],'Uomo di Giuda':['uomo_di_giuda',1.7],'Altro uomo di Giuda':['uomo_di_giuda_2',1.68],'Scorta':['scorta',1.78],'Scriba':['scriba',1.7],'Tobia':['tobia',1.74],'Semaia':['semaia',1.72],'Suonatore di corno':['suonatore_corno',1.74],
+ 'Primo messaggero':['messaggero',1.72],'Secondo messaggero':['messaggero',1.7],'Terzo messaggero':['messaggero',1.74]};
 function charFor(name){if(name==='Neemia')return S.zone==='A'?['neemia_coppiere',1.76]:['neemia_governatore',1.77];return CHARGLB[name];}
+try{MeshoptDecoder.useWorkers&&MeshoptDecoder.useWorkers(2);}catch(e){}// decodifica fuori dal thread principale
 const CHL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),CHCACHE={};
-function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>CHL.load(`assets/characters/${id}.glb`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});res(g.scene);},undefined,rej)));}
-function attachChar(g,name,opt={}){const cm=charFor(name);if(!cm||opt.sit)return;// i modelli sono in piedi: chi è seduto resta la figura semplice
- charModel(cm[0]).then(src=>{if(!g.parent)return;const m=src.clone(true);m.scale.setScalar(cm[1]);
- g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6,h=cm[1];ACTORS.push(tt=>{m.scale.y=h*(1+.005*Math.sin(tt*1.7+ph));m.rotation.z=Math.sin(tt*.6+ph)*.006;});}).catch(()=>{});}
+function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>CHL.load(`assets/characters/${id}.glb`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});
+ const b=new THREE.Box3().setFromObject(g.scene),c=b.getCenter(new THREE.Vector3());g.scene.userData.fit={h:b.max.y-b.min.y,y0:b.min.y,cx:c.x,cz:c.z};res(g.scene);},undefined,rej)));}
+function attachChar(g,name,opt={}){const cm=charFor(name);if(!cm||opt.sit)return;attachModel(g,cm);}// i modelli sono in piedi: chi è seduto resta la figura semplice
+/* mette un modello dentro il gruppo g (appoggiato a terra, all'altezza giusta) e lo anima:
+   idle = respira; work = si piega a ritmo come chi batte la pietra; walk = sobbalza a ogni passo quando si muove */
+/* due livelli di dettaglio: versione leggera (~6.000 triangoli, texture 512) oltre i 14 m, completa da vicino */
+function fitClone(src,shadow){const f=src.userData.fit,o=src.clone(true);o.position.set(-f.cx,-f.y0,-f.cz);if(!shadow)o.traverse(c=>{if(c.isMesh)c.castShadow=false;});return o;}
+function attachModel(g,cm,anim='idle'){Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
+ const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
+ ACTORS.push((tt,dt)=>{if(anim==='work'){const h=Math.max(0,Math.sin(tt*3.1+ph));m.rotation.x=.04+h*h*.1;m.position.y=-h*.015;}
+  else if(anim==='walk'){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,(dt||.016)*8);const st=tt*5.6+ph;m.position.y=Math.abs(Math.sin(st))*.035*mv;m.rotation.z=Math.sin(st)*.025*mv;m.rotation.x=.03*mv;}
+  else{m.scale.y=k*(1+.005*Math.sin(tt*1.7+ph));m.rotation.z=Math.sin(tt*.6+ph)*.006;}});}).catch(()=>{});}
 function npc(name,x,z,c,fn,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d8ccb0',beard:'#2a1c12'},CHAR[name]||{},opt);const g=person(o);const y=opt.y||0;g.position.set(x,y,z);g.rotation.y=opt.face!==undefined?opt.face:Math.random()*Math.PI*2;world.add(g);g.userData.col=addCol(x-.42,x+.42,z-.42,z+.42);if(!opt.nolabel)label(name,x,2.3+y,z,.75).npc=1;if(fn)act(x,z,'Parla con '+name,fn);NPCS.push({g,x,z,name,ph:Math.random()*6,turn:!!fn,base:g.rotation.y});attachChar(g,name,opt);return g;}
 function animNPC(t){for(const n of NPCS){const u=n.g.userData;u.body.scale.y=(n.g.userData.tall||1)*(1+Math.sin(t*1.7+n.ph)*.006);animPerson(n,u,t);if(n.turn){const d=Math.hypot(P.x-n.x,P.z-n.z);const target=d<6?Math.atan2(P.x-n.x,P.z-n.z):n.base;let df=target-n.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));n.g.rotation.y+=df*.06;}}}
 /* ===== Oggetti di scena ===== */
@@ -1596,12 +1606,14 @@ function mason(x,z,face,c){const g=person({robe:c,sash:'#6a4a2a',hat:'cloth',hat
  const hm=new THREE.Group();const hd=new THREE.Mesh(GEO.hmh||(GEO.hmh=new THREE.CylinderGeometry(.018,.018,.34,6)),mWood());hd.position.y=-.17;hm.add(hd);
  const hh=new THREE.Mesh(GEO.hmk||(GEO.hmk=new THREE.BoxGeometry(.16,.07,.07)),mStd('ferro',{color:'#6d6a66',metalness:.8,roughness:.45}));hh.position.y=-.34;hm.add(hh);hm.position.y=-.6;hm.rotation.x=1.5;g.userData.arms[1].add(hm);
  const la=g.userData.arms[0];la.rotation.x=-1.0;la.rotation.z=-.35;g.userData.busy=[true,true];
- world.add(g);g.userData.col=addCol(x-.35,x+.35,z-.35,z+.35);MASONS.push({g,ph:Math.random(),sp:.75+Math.random()*.35});}
+ world.add(g);g.userData.col=addCol(x-.35,x+.35,z-.35,z+.35);MASONS.push({g,ph:Math.random(),sp:.75+Math.random()*.35});attachModel(g,['costruttore',1.72],'work');}
 function carrier(path,c,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12',basket:1},opt);const g=person(o);
  const bk=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.CylinderGeometry(.3,.22,.24,14,1,true)),mStd('vimini',{color:'#a07a44',roughness:.95,map:clothTex(),side:THREE.DoubleSide}));bk.position.y=2.0*(o.tall||1);g.add(bk);
  const fill=new THREE.Mesh(GEO.baskf||(GEO.baskf=new THREE.SphereGeometry(.27,10,6,0,Math.PI*2,0,Math.PI/2)),mPBR('ashlar','#e6dccb'));fill.scale.y=.45;fill.position.y=2.1*(o.tall||1);g.add(fill);
  for(const a of g.userData.arms){a.rotation.x=0;a.rotation.z=a.position.x<0?-2.75:2.75;}g.userData.armBase=g.userData.arms.map(a=>({x:a.rotation.x,z:a.rotation.z}));
- world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed:opt.speed||.55,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:[]});return g;}
+ world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed:opt.speed||.55,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:[]});if(o.hat!=='veil')attachModel(g,['portatore',1.72],'walk');return g;}
+/* guardia armata ferma: dietro le mura nei punti bassi (Ne 4:13) o in cima alle mura di notte (Ne 4:22) */
+function wallGuard(x,y,z,face){const g=person({robe:'#5a5a3e',sash:'#3a2a1a',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12',spear:1});g.position.set(x,y,z);g.rotation.y=face;world.add(g);if(y<.5)addCol(x-.35,x+.35,z-.35,z+.35);NPCS.push({g,x,z,name:'Guardia sulle mura',ph:Math.random()*6,turn:false,base:face});attachModel(g,['guardia_mura',1.76],'idle');return g;}
 function donkey(x,z,face,load=true){const g=new THREE.Group(),C=mStd('asino',{color:'#7d736a',roughness:.95,map:clothTex()}),D=mStd('asinoScuro',{color:'#4a433d',roughness:.95});
  const body=new THREE.Mesh(GEO.dkb||(GEO.dkb=new THREE.CapsuleGeometry(.24,.62,6,12)),C);body.rotation.z=Math.PI/2;body.position.y=.72;g.add(body);
  const neck=new THREE.Mesh(GEO.dkn||(GEO.dkn=new THREE.CylinderGeometry(.1,.15,.45,10)),C);neck.position.set(.45,.95,0);neck.rotation.z=-.75;g.add(neck);
@@ -2030,6 +2042,7 @@ function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin
  sootGate(29,31,-20,1.4,fin?4.8:WH-.1);siteWorks(fin);
  // al tramonto si accendono le fiaccole alla Porta dei Pesci e sulle torri (Ne 4:22: guardia di notte)
  if(fin){torch(-31.3,2.3,-19.05,0);torch(-28.7,2.3,-19.05,0);torch(-8,2.6,-18.5,0,7);torch(12,2.6,-18.5,0,7);}
+ if(fin)for(const x of [-20,4,22])wallGuard(x,5.02,-20,Math.PI);else for(const [x,z] of [[-36,-17.6],[12,-17.4],[40.8,-17.2]])wallGuard(x,0,z,Math.PI);
  {const pY=WH+(fin?.55:.42),per=[[-38,pY,-20],[-34,pY,-20.2],[-20,pY,-20],[-14,pY,-19.9],[2,pY,-20],[7,pY,-20.1],[20,pY,-20],[38,pY,-20],[-2,0,-13.5],[4.5,0,-12.2]];pigeons(per,fin?8:7);
   swallows(0,fin?3.2:2.8,-14,fin?14:9,26,5);hawk(-10,32,-62,34);strayRest('dog',13.6,9.7,-1.2);strayWalk('dog',[-36,14,-26,16],.7);strayRest('cat',36.5,13.5,2.4);strayWalk('cat',[30,15.5,38,15.5],.4);}windDust(fin?'#d8b48a':'#d2bd98',fin?.16:.2);birds(0,5,9);if(!S.f.e12){for(const sg of [-1,1]){decal('soot',-31.3,3,-20+sg*.95,.9,6,0,sg,0,.26);decal('soot',-28.7,3,-20+sg*.95,.9,6,0,sg,.74,1);decal('soot',-30,6.2,-20+sg*1,3.6,.5,0,sg,0,1);}}
  if(fin)for(const [a,b] of [[-42,-31.8],[-28.2,-9.6],[-1.4,10.4],[13.6,28.9],[31.1,42]])merlons(a,b,-20,5.3,a*13+7);
