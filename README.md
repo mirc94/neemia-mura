@@ -282,3 +282,28 @@ Meshy fonde gli oggetti con il corpo in un'unica maglia, così con lo scheletro 
 Come funziona: i vertici dell'oggetto si trovano con una retta adattata all'asta (riadattata più volte per seguirla fino in fondo) o con un riquadro; i triangoli che collegavano l'oggetto alle vesti vengono tolti, perché altrimenti si stirano come una membrana. Nel gioco `HOLD` toglie dalle clip le tracce di spalla, braccio e mano che reggono l'oggetto, così il braccio resta nella posa in cui tiene l'oggetto invece di dondolare; per i bastoni e le lance dritte l'osso `Prop_RightHand` viene spostato a ogni fotogramma sulla posizione della mano senza prenderne la rotazione.
 
 Restano da sistemare l'arco di Ghesem e l'arco con la faretra della guardia, portati sulla schiena: nei personaggi fermi il movimento è minimo.
+
+## Oggetti 3D modellati (Meshy)
+
+17 oggetti generati con Meshy e ridotti per il web (`assets/props/`, 4,3 MB in tutto: saldatura dei vertici, semplificazione a 4.000–16.000 triangoli, texture WebP 512–1024 px, compressione meshopt). Lancia, spada e scala sono state anche raddrizzate in verticale (script `tools/props/align.mjs`: asse principale → +Y).
+
+Il gioco li carica solo quando servono (`prop()` in `js/game.js`). Finché il modello non è arrivato, o se il caricamento non riesce, resta la forma semplice di prima.
+
+| Modello | Dove | Riferimento |
+|---|---|---|
+| `battenti_porta_pesci` | Porta dei Pesci, dopo l'enigma 12 | Ne 3:3; 7:1 |
+| `travi_bruciate` | rovine lungo le mura, Atto II | Ne 1:3; 2:13 |
+| `cumuli_macerie` | tutti i cumuli di macerie | Ne 4:2, 10 |
+| `conci_pietra` | pile di conci del cantiere | Ne 4:2-3 |
+| `cesta_macerie` | ceste piene del cantiere | Ne 4:10 |
+| `scala_pioli` | scale delle impalcature | — |
+| `impalcature` | due tratti di muro in costruzione, Atto III | — |
+| `attrezzi_muratore` | accanto ai trogoli della malta | Ne 4:17 |
+| `corno_montone` | su uno sgabello accanto al suonatore | Ne 4:18-20 |
+| `lancia`, `spada_fodero`, `scudo_rotondo`, `arco_faretra` | appoggiati al muro accanto alle guardie dell'Atto III; la spada anche alla cintura del giocatore | Ne 4:13, 16-18 |
+| `trono_re` | sala del trono di Susa | Ne 2:1-6 |
+| `colonna_persiana` | sala del trono (8) e portico (2) | — |
+| `rotoli_archivio` | due pile davanti agli scaffali dell'archivio | Esd 6:1-2 |
+| `rotolo_sigillo` | sul tavolo dello scriba | Ne 2:7-9 |
+
+Scelte di gioco: la posizione delle armi accanto alle guardie, del corno sullo sgabello e degli attrezzi è un'invenzione di scena. Le colonne e i battenti sono stati allungati in altezza per adattarli alla sala e al vano della porta.

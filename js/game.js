@@ -475,7 +475,7 @@ function vmRender(){if(!VM||!(VMI.lant.visible||VMI.scroll.visible))return;VM.ma
  vmKey.color.copy(sun.color);vmKey.intensity=night?.12:Math.min(1.8,sun.intensity*.45);vmKey.position.copy(cam.position).addScaledVector(sunDir,10);vmKey.target.position.copy(cam.position);
  vmLamp.intensity=night?lantern.intensity*.14:0;VMI.flame.getWorldPosition(vmLamp.position);vmLamp.position.y+=.05;vmFill.intensity=night?lantern.intensity*.09:0;vmFill.position.copy(cam.position).add(_vf.set(.1,.05,0).applyQuaternion(cam.quaternion));
  const ac=R.autoClear;R.autoClear=false;R.clearDepth();R.render(VMS,cam);R.autoClear=ac;}
-function vmInit(){VM=new THREE.Group();VM.matrixAutoUpdate=false;VMS.add(VM);return (()=>{const L=vmLantern(),sc=vmScroll(),sw=vmSword();VM.add(L.g,sc);L.g.visible=sc.visible=false;const belt=new THREE.Group();belt.add(sw);sw.position.set(-.25,.97,-.16);sw.rotation.set(-.3,0,-.14);scene.add(belt);belt.visible=false;return {lant:L.g,flame:L.fl,scroll:sc,belt};})();}
+function vmInit(){VM=new THREE.Group();VM.matrixAutoUpdate=false;VMS.add(VM);return (()=>{const L=vmLantern(),sc=vmScroll(),sw=vmSword();VM.add(L.g,sc);L.g.visible=sc.visible=false;const belt=new THREE.Group();belt.add(sw);prop('spada_fodero',{parent:sw,y:-.66,h:.8,shadow:false,hide:sw.children.slice(),onload:g=>g.traverse(o=>{o.userData.noAO=true;})});sw.position.set(-.25,.97,-.16);sw.rotation.set(-.3,0,-.14);scene.add(belt);belt.visible=false;return {lant:L.g,flame:L.fl,scroll:sc,belt};})();}
 let VMhold=null,VMk=0,VMbob=0,VMlast={x:0,z:0,yaw:0},VMsway=0,VMlow=0;const _vf=new THREE.Vector3();
 function useItem(k){if(k==='lettere'){if(!S.inv.some(i=>/^Lettere/.test(i)))return;VMhold=VMhold==='lettere'?null:'lettere';if(VMhold&&!S.f.vmTip){S.f.vmTip=1;toast('Le lettere del re per i governatori e per Asaf, custode del parco (Ne 2:7-8). Premi L per riporle.');}}}
 setTimeout(()=>document.getElementById('inv').addEventListener('click',e=>{const t=e.target.closest('[data-use]');if(t)useItem(t.dataset.use);}),0);
@@ -1009,6 +1009,8 @@ function archiveShelves(x0,x1,zBack){const WD=mPBR('finewood','#a8845e');const r
  instScrolls(scrolls);instBoxes(tags,.05,.075,.006,mStd('tag',{color:'#b89a68',roughness:.9}));instBoxes(strings,.004,.07,.004,mStd('string',{color:'#5a4630'}));}
 function scriptorium(){const PL=mPlaster();GEO.scr=GEO.scr||new THREE.CylinderGeometry(.05,.05,.38,10);
  archiveShelves(-19.75,-6.25,-11.75);
+ prop('rotoli_archivio',{x:-18.9,z:-10.75,ry:.3,w:.75});prop('rotoli_archivio',{x:-7.1,z:-10.8,ry:-.4,w:.7});
+ prop('rotolo_sigillo',{x:-8.72,y:.842,z:-9.58,ry:.35,w:.3,small:1});
  if(mdlMesh('wooden_table_02',1.2,'max',-12.6,0,-5.4,.05)){const tb=mdlGeos('wooden_table_02',1.2,'max');const ty=new THREE.Box3().setFromBufferAttribute(tb[0].geo.attributes.position).max.y;mdlMesh('wooden_bowl_01',.36,'max',-12.75,ty,-5.4,.4);for(const [dx,dz,r] of [[0,0,0],[.07,.05,1],[-.06,.06,2],[.02,-.07,3]])mdlMesh('food_pomegranate_01',.095,'max',-12.75+dx,ty+.045+(dx===0&&dz===0?.04:0),-5.4+dz,r,false);mdlMesh('food_pomegranate_01',.095,'max',-12.3,ty,-5.25,1.2,false);addCol(-13.2,-12,-5.8,-5);}
  // fascia in mattoni smaltati con guardie sulla parete ovest
  const gt=guardsTex();const gp=new THREE.Mesh((()=>{const g=new THREE.PlaneGeometry(11.5,2.2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*11.5/gt.w);return g;})(),mBand(gt,'guard'));gp.position.set(-19.73,1.1,-5.95);gp.rotation.y=Math.PI/2;gp.receiveShadow=true;world.add(gp);
@@ -1484,13 +1486,23 @@ function wallTrim(x0,x1,z,h,t,ruin=false,seed=1){const L=x1-x0,cx=(x0+x1)/2;boxM
  else{const r=rng(seed);let x=x0;while(x<x1-.3){const w=.6+r()*1.6,hh=r()*1.3;if(hh>.25)boxM(Math.min(x+w/2,x1-.3),h+hh/2,z+(r()-.5)*.2,Math.min(w,x1-x),hh,t*(.6+r()*.4),mPBR('ashlar','#e8e0d2'),false,2);x+=w;}}}
 function wallTrimZ(z0,z1,x,h,t){const L=z1-z0,cz=(z0+z1)/2;boxM(x,.6,cz,t+.7,1.2,L,mPBR('rubble','#e8e0d0'),false,2);boxM(x,h+.15,cz,t+.3,.3,L+.1,mPBR('ashlar','#f4ecde'),false,2);}
 let TGT=null;
+/* ===== oggetti 3D modellati (assets/props, ridotti con gltf-transform): sostituiscono le forme semplici quando sono caricati ===== */
+const PROPC={};
+function propModel(id){return PROPC[id]||(PROPC[id]=new Promise((res,rej)=>CHL.load(`assets/props/${id}.glb`,g=>{const sc=g.scene;sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});sc.userData.box=new THREE.Box3().setFromObject(sc,true);res(sc);},undefined,rej)));}
+/* prop(id,{x,y,z,rx,ry,rz, w|h|d (misure volute: con più misure la scala non è uniforme), max, center, parent, hide:[oggetti procedurali da nascondere], onload}) */
+function prop(id,o={}){const g=new THREE.Group();g.position.set(o.x||0,o.y||0,o.z||0);g.rotation.set(o.rx||0,o.ry||0,o.rz||0);(o.parent||TGT||world).add(g);
+ propModel(id).then(src=>{const b=src.userData.box,sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+  const u=o.h?o.h/sz.y:o.w?o.w/sz.x:o.d?o.d/sz.z:(o.max||1)/Math.max(sz.x,sz.y,sz.z),kx=o.w?o.w/sz.x:u,ky=o.h?o.h/sz.y:u,kz=o.d?o.d/sz.z:u;
+  const m=src.clone();m.scale.set(kx,ky,kz);m.position.set(-c.x*kx,-(o.center?c.y:b.min.y)*ky,-c.z*kz);if(o.shadow===false||Q==='bassa')m.traverse(q=>{if(q.isMesh)q.castShadow=o.shadow!==false&&!o.small;});g.add(m);
+  (o.hide||[]).forEach(q=>{if(q)q.visible=false;});if(o.onload)o.onload(g);}).catch(()=>{});return g;}
 /* cumulo di macerie: un dosso di terra e calcinacci, pietre, conci squadrati spezzati (alcuni anneriti) */
 function rubbleHeap(x,z,n,spread,seed,soot=.25){RUBBLE.push([x,z,spread+.7]);const r=rng(seed),list=[];const H=.35+spread*.12,RX=spread+.5,RZ=(spread+.5)*.72;
  const mg=new THREE.SphereGeometry(1,22,9,0,Math.PI*2,0,Math.PI/2);const mp=mg.attributes.position;for(let i=0;i<mp.count;i++){const vx=mp.getX(i),vy=mp.getY(i),vz=mp.getZ(i);const k=1+(r()-.5)*.22*(vy>.05?1:.4);mp.setXYZ(i,vx*RX*k,vy*H*(1+(r()-.5)*.35)-.04,vz*RZ*k);}mg.computeVertexNormals();
  const mound=new THREE.Mesh(mg,mPBR('dirtfloor','#bcae96'));mound.position.set(x,0,z);mound.rotation.y=r()*6;mound.receiveShadow=true;(TGT||world).add(mound);
+ prop('cumuli_macerie',{x,y:H*.35,z,ry:r()*6.3,w:RX*1.9,d:RZ*1.9,h:Math.max(.45,H*1.25)});const RK=[],BK=[];
  const hAt=(px,pz)=>{const dx=(px-x)/RX,dz=(pz-z)/RZ,q=1-dx*dx-dz*dz;return q>0?H*Math.sqrt(q):0;};
- for(let i=0;i<n;i++){const a=r()*6.28,d=r()**.6*spread;const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.7;list.push({x:px,z:pz,y:hAt(px,pz)*.85,r:r(),r2:r(),r3:r(),s:.12+r()**2*.42});}rocks(list,'#ece4d4');
- const nb=Math.round(n*.45),B=[];for(let i=0;i<nb;i++){const a=r()*6.28,d=r()**.7*(spread+.3);const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.72,w=.3+r()*.55,h=.22+r()*.28,dd=.28+r()*.4;
+ for(let i=0;i<Math.round(n*.3);i++){const a=r()*6.28,d=(.85+r()*.3)*spread;const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.7;list.push({x:px,z:pz,y:hAt(px,pz)*.85,r:r(),r2:r(),r3:r(),s:.1+r()**2*.25});}rocks(list,'#ece4d4');
+ const nb=Math.round(n*.12),B=[];for(let i=0;i<nb;i++){const a=r()*6.28,d=(.9+r()*.35)*(spread+.3);const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.72,w=.3+r()*.55,h=.22+r()*.28,dd=.28+r()*.4;
   B.push({x:px,y:hAt(px,pz)+h*.25,z:pz,w,h,d:dd,rx:(r()-.5)*.9,ry:r()*6.3,rz:(r()-.5)*.9,soot:r()<soot});}blocks(B);
  const F=[];for(let i=0;i<Math.round(3+spread*1.5);i++){const a=r()*6.28,px=x+Math.cos(a)*RX*(.75+r()*.35),pz=z+Math.sin(a)*RZ*(.75+r()*.35);F.push({x:px,z:pz,y:hAt(px,pz),r:r(),r2:r(),r3:r()});}dryFlowers(F);}
 /* conci squadrati (InstancedMesh): pietra calcarea con spigoli consumati; soot = annerito dal fuoco */
@@ -1533,15 +1545,16 @@ const MISTM={};function mistMat(op,col,sc){const k=op+col+sc;if(MISTM[k])return 
  'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}void main(){vec2 p=wp.xz*sc+vec2(t*.035,t*.014);float f=fbm(p+1.7*fbm(p*.45-t*.01));float e=smoothstep(0.,.22,vUv.x)*smoothstep(1.,.78,vUv.x)*smoothstep(0.,.25,vUv.y)*smoothstep(1.,.75,vUv.y);'+
  'float d=length(wp-cameraPosition);float a=op*smoothstep(.3,.8,f)*e*smoothstep(1.5,9.,d);gl_FragColor=vec4(col,a);}'});}
 function mist(x,z,w,d,y,op=.3,col='#8796b4',sc=.06,layers=3){if(Q==='bassa')layers=1;for(let k=0;k<layers;k++){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mistMat(op*(1-k*.22),col,sc*(1+k*.35)));m.rotation.x=-Math.PI/2;m.position.set(x,y+k*.55,z);m.renderOrder=2;m.frustumCulled=true;world.add(m);}}
-function burntBeams(x,z,n,seed){const r=rng(seed);for(let i=0;i<n;i++){const b=new THREE.Mesh(uvBox(.22,.22,1.6+r()*1.8,1),mPBR('charred'));b.position.set(x+(r()-.5)*2.4,.12+r()*.25,z+(r()-.5)*1.6);b.rotation.set((r()-.5)*.3,r()*6.3,(r()-.5)*.25);b.castShadow=b.receiveShadow=true;world.add(b);}}
+function burntBeams(x,z,n,seed){const r=rng(seed);const hb=[];prop('travi_bruciate',{x,z,ry:r()*6.3,w:2.2+n*.25,hide:hb});for(let i=0;i<n;i++){const b=new THREE.Mesh(uvBox(.22,.22,1.6+r()*1.8,1),mPBR('charred'));b.position.set(x+(r()-.5)*2.4,.12+r()*.25,z+(r()-.5)*1.6);b.rotation.set((r()-.5)*.3,r()*6.3,(r()-.5)*.25);b.castShadow=b.receiveShadow=true;world.add(b);hb.push(b);}}
 /* cantiere: impalcature, cataste, scale, ceste, tende, operai */
 function scaffold(x0,x1,zw,h){const W=mPBR('wood2','#e2d6c6'),poles=[];for(let x=x0;x<=x1+.01;x+=1.6)for(const dz of [.35,1.35]){const p=new THREE.Mesh(GEO.pole||(GEO.pole=new THREE.CylinderGeometry(.05,.06,1,8)),W);p.scale.y=h+.6;p.position.set(x,(h+.6)/2,zw+dz);p.castShadow=true;world.add(p);}
  for(let y=1.6;y<h;y+=1.6){for(const dz of [.35,1.35]){const b=new THREE.Mesh(uvBox(x1-x0+.3,.07,.07,1),W);b.position.set((x0+x1)/2,y,zw+dz);world.add(b);}const pl=new THREE.Mesh(uvBox(x1-x0+.2,.05,1.1,2),W);pl.position.set((x0+x1)/2,y+.06,zw+.85);pl.castShadow=pl.receiveShadow=true;world.add(pl);}
  for(let x=x0;x<x1;x+=3.2){const br=new THREE.Mesh(uvBox(.05,Math.hypot(1.6,h*.6),.05,1),W);br.position.set(x+.8,h*.35,zw+1.36);br.rotation.z=Math.atan2(1.6,h*.6);world.add(br);}
  addCol(x0-.1,x1+.1,zw+.2,zw+1.5);}
-function ladder(x,z,h,lean=.25){const W=mPBR('wood2','#e6dacb'),g=new THREE.Group();for(const sx of [-.22,.22]){const r=new THREE.Mesh(uvBox(.06,h,.06,1),W);r.position.set(sx,h/2,0);g.add(r);}for(let y=.3;y<h;y+=.35){const k=new THREE.Mesh(uvBox(.44,.04,.04,1),W);k.position.set(0,y,0);g.add(k);}g.rotation.x=-lean;g.position.set(x,0,z+Math.sin(lean)*h*.5);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});world.add(g);}
-function stoneStack(x,z,nx,ny,nz,seed){const r=rng(seed),list=[];for(let i=0;i<nx;i++)for(let j=0;j<ny-(i%2);j++)for(let k=0;k<nz;k++)list.push({x:x+i*.82+(r()-.5)*.06,y:.22+j*.45,z:z+k*.5+(r()-.5)*.05,rz:(r()-.5)*.04});const im=new THREE.InstancedMesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'),list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),p=new THREE.Vector3();list.forEach((o,i)=>{e.set(0,o.rz,0);q.setFromEuler(e);p.set(o.x,o.y,o.z);m.compose(p,q,s);im.setMatrixAt(i,m);});im.castShadow=im.receiveShadow=true;world.add(im);addCol(x-.45,x+nx*.82,z-.3,z+nz*.5);}
-function basket(x,z,full=true){if(MDL.wicker_basket_02){mdlMesh('wicker_basket_02',.62,'max',x,0,z,(x*3.1)%6.28);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('rubble','#e8e0d0'));f.scale.set(.22,.09,.16);f.position.set(x,.3,z);world.add(f);}return;}const b=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.LatheGeometry([[0,0],[.2,0],[.27,.08],[.3,.32],[.31,.36]].map(p=>new THREE.Vector2(p[0],p[1])),18)),mPBR('wood','#d8b888'));b.position.set(x,0,z);b.castShadow=true;world.add(b);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('earth'));f.scale.set(.28,.12,.28);f.position.set(x,.33,z);world.add(f);}}
+function ladder(x,z,h,lean=.25){const W=mPBR('wood2','#e6dacb'),g=new THREE.Group();for(const sx of [-.22,.22]){const r=new THREE.Mesh(uvBox(.06,h,.06,1),W);r.position.set(sx,h/2,0);g.add(r);}for(let y=.3;y<h;y+=.35){const k=new THREE.Mesh(uvBox(.44,.04,.04,1),W);k.position.set(0,y,0);g.add(k);}g.rotation.x=-lean;g.position.set(x,0,z+Math.sin(lean)*h*.5);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});world.add(g);prop('scala_pioli',{parent:g,h,hide:g.children.slice()});}
+function stoneStack(x,z,nx,ny,nz,seed){const r=rng(seed),list=[];for(let i=0;i<nx;i++)for(let j=0;j<ny-(i%2);j++)for(let k=0;k<nz;k++)list.push({x:x+i*.82+(r()-.5)*.06,y:.22+j*.45,z:z+k*.5+(r()-.5)*.05,rz:(r()-.5)*.04});const im=new THREE.InstancedMesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'),list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),p=new THREE.Vector3();list.forEach((o,i)=>{e.set(0,o.rz,0);q.setFromEuler(e);p.set(o.x,o.y,o.z);m.compose(p,q,s);im.setMatrixAt(i,m);});im.castShadow=im.receiveShadow=true;world.add(im);addCol(x-.45,x+nx*.82,z-.3,z+nz*.5);
+ prop('conci_pietra',{x:x+(nx-1)*.41,z:z+(nz-1)*.25,w:nx*.82,h:ny*.45,d:nz*.5,hide:[im]});}
+function basket(x,z,full=true){if(full){prop('cesta_macerie',{x,z,ry:(x*3.1)%6.28,h:.6,small:1});return;}if(MDL.wicker_basket_02){mdlMesh('wicker_basket_02',.62,'max',x,0,z,(x*3.1)%6.28);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('rubble','#e8e0d0'));f.scale.set(.22,.09,.16);f.position.set(x,.3,z);world.add(f);}return;}const b=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.LatheGeometry([[0,0],[.2,0],[.27,.08],[.3,.32],[.31,.36]].map(p=>new THREE.Vector2(p[0],p[1])),18)),mPBR('wood','#d8b888'));b.position.set(x,0,z);b.castShadow=true;world.add(b);if(full){const f=new THREE.Mesh(GEO.shrub||(GEO.shrub=lumpy(3,.32,4.3,2.9)),mPBR('earth'));f.scale.set(.28,.12,.28);f.position.set(x,.33,z);world.add(f);}}
 function tent(x,z,ry,c='#d9c9a6'){const g=new THREE.CylinderGeometry(1.7,1.7,3.6,3,1,true);g.rotateZ(Math.PI/2);const t=new THREE.Mesh(g,MX['tentW'+c]||(MX['tentW'+c]=clothMat(mStd('tent'+c,{color:c,roughness:.95,map:clothTex(),side:THREE.DoubleSide}),'tent'+c,1e3,1,.035)));t.position.set(x,.85,z);t.rotation.y=ry;t.scale.y=1;t.castShadow=t.receiveShadow=true;world.add(t);const a=Math.abs(Math.cos(ry))*1.9+Math.abs(Math.sin(ry))*1.5,b=Math.abs(Math.sin(ry))*1.9+Math.abs(Math.cos(ry))*1.5;addCol(x-a,x+a,z-b,z+b);}
 let WALKERS=[],ACTORS=[];
 /* ===== Animali: rondini, piccioni, un falco, gatti e cani randagi (dettagli del gioco) ===== */
@@ -1601,7 +1614,7 @@ function scaf(x0,x1,z,h,seed){const r=rng(seed),W=[],K=[];const pole=(x,zz,H)=>{
  for(let i=0;i<xs.length-1;i++)if(i%2===0){const a=new THREE.Vector3(xs[i],.2,zs[1]),b=new THREE.Vector3(xs[i+1],levels[levels.length-1],zs[1]);const L=a.distanceTo(b);const g=new THREE.CylinderGeometry(.03,.03,L,5);g.rotateZ(-Math.atan2(b.x-a.x,b.y-a.y));g.translate((a.x+b.x)/2,(a.y+b.y)/2,zs[1]);W.push(g);}
  const nb=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g));const m=new THREE.Mesh(nb(W),mPBR('planks','#c8b090'));m.castShadow=m.receiveShadow=true;world.add(m);const mk=new THREE.Mesh(nb(K),mStd('corda',{color:'#8a7450',roughness:1}));world.add(mk);}
 function ladder2(x,z,h,ry=0){const g=new THREE.Group(),W=mPBR('planks','#c8b090');for(const sx of [-.22,.22]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,h,6),W);p.position.set(sx,h/2,0);g.add(p);}for(let y=.3;y<h-.1;y+=.32){const rg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.46,5),W);rg.rotation.z=Math.PI/2;rg.position.y=y;g.add(rg);}
- g.position.set(x,0,z);g.rotation.set(-.26,ry,0);g.traverse(o=>o.castShadow=true);world.add(g);addCol(x-.3,x+.3,z-.2,z+.6);}
+ g.position.set(x,0,z);g.rotation.set(-.26,ry,0);g.traverse(o=>o.castShadow=true);world.add(g);addCol(x-.3,x+.3,z-.2,z+.6);prop('scala_pioli',{parent:g,h,hide:g.children.slice()});}
 /* carrucola su due pali divaricati: un cesto di pietre sale e scende */
 function hoist(x,z,h){const W=mPBR('planks','#c8b090');const top=h+1.6;
  for(const sx of [-.9,.9]){const L=Math.hypot(sx,top);const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,L,7),W);p.position.set(x+sx/2,top/2,z+1.6);p.rotation.z=Math.atan2(sx,top);p.castShadow=true;world.add(p);addCol(x+sx-.12,x+sx+.12,z+1.48,z+1.72);}
@@ -1615,13 +1628,15 @@ function hoist(x,z,h){const W=mPBR('planks','#c8b090');const top=h+1.6;
 function topCourse(x0,x1,z,h,t,seed){const r=rng(seed),B=[];let x=x0+.05;while(x<x1-.2){const L=.55+r()*.45;if(r()<.62)B.push({x:x+L/2,y:h+.2,z:z+(r()-.5)*.04,w:Math.min(L,x1-x)-.04,h:.38,d:t-.08,ry:(r()-.5)*.02,tone:.7+r()*.15});x+=L;}blocks(B);
  const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.035,t-.1),mStd('maltaFresca',{color:'#ddd6c6',roughness:1}));m.position.set((x0+x1)/2,h+.018,z);m.receiveShadow=true;world.add(m);}
 function siteWorks(fin){const z=-20,T=1.4;
- if(fin){scaf(33,39.3,z+.7,5,91);ladder2(32.6,z+2.4,3.4,0);return;}
+ if(fin){scaf(33,39.3,z+.7,5,91);ladder2(32.6,z+2.4,3.4,0);prop('attrezzi_muratore',{x:31.4,z:z+2.2,ry:.5,w:.62,small:1});basket(30.6,z+2.6);return;}
  for(const [a,b] of [[-42,-31.6],[-28.3,-9.5],[-1.5,10.5],[13.5,29],[31,42]])topCourse(a,b,z,WH,T,a*7+5);
  for(const [a,b,sd] of [[-26,-13.4,1],[1,9.4,2],[15,27.6,3],[33,39.3,4]])scaf(a,b,z+.7,WH,sd*17);
  ladder2(-12.6,z+2.4,3.4,.1);ladder2(9.8,z+2.4,3.4,-.1);ladder2(28.2,z+2.4,3.4,0);
  hoist(5.2,z+.7,WH);hoist(21.3,z+.7,WH);
  const r=rng(55),P=[];for(const [cx,cz] of [[-20,-14.6],[4,-15],[19,-14.8],[36,-15]])for(let i=0;i<8;i++)P.push({x:cx+(r()-.5)*1.6,y:.13+Math.floor(i/4)*.26,z:cz+(r()-.5)*.8,w:.5+r()*.2,h:.25,d:.34,ry:r()*.4,tone:.72+r()*.14});blocks(P);
  for(const [cx,cz] of [[-20,-14.6],[4,-15],[19,-14.8],[36,-15]])addCol(cx-1,cx+1,cz-.6,cz+.6);
+ for(const [cx,cz] of [[-16.4,-15.2],[8,-15.3],[25,-15.2]])prop('attrezzi_muratore',{x:cx+1,z:cz+.1,ry:cx*.7,w:.62,small:1});
+ for(const [x,w] of [[-40,3.6],[-5.5,4]]){prop('impalcature',{x,z:-18.7,w,d:1.1});addCol(x-w/2,x+w/2,-19.3,-18.1);}
  for(const [cx,cz] of [[-16.4,-15.2],[8,-15.3],[25,-15.2]]){const tr=new THREE.Mesh(uvBox(1.2,.3,.7,1),mWood());tr.position.set(cx,.15,cz);tr.castShadow=true;world.add(tr);const mo=new THREE.Mesh(new THREE.BoxGeometry(1.08,.04,.58),mStd('malta',{color:'#cfc7b6',roughness:1}));mo.position.set(cx,.27,cz);world.add(mo);addCol(cx-.6,cx+.6,cz-.35,cz+.35);}}
 /* ===== Vita in città =====
    Muratori al lavoro, portatori di ceste (Ne 4:10, 17), le figlie di Sallum (Ne 3:12), asini e un gregge vicino alla Porta delle Pecore (Ne 3:1).
@@ -1640,6 +1655,11 @@ function carrier(path,c,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat
 /* guardia armata ferma: dietro le mura nei punti bassi (Ne 4:13) o in cima alle mura di notte (Ne 4:22) */
 /* leviti cantori sulle mura per l'inaugurazione (Ne 12:27, 31): compaiono con il finale */
 function levites(){for(const [x,i] of [[-25.5,0],[-23.5,1],[-21.5,2],[-19.5,3]]){const g=person({robe:'#e9e2d0',sash:'#2e5a8a',hat:'cloth',hatC:'#f0ead8',beard:'#2a1c12'});g.position.set(x,5.02,-20);g.rotation.y=0;world.add(g);attachModel(g,['levita_cantore',1.72-i*.02],'idle');}}
+/* armi appoggiate al muro accanto alle guardie: spade, lance e archi (Ne 4:13); scudi (Ne 4:16) */
+function armsRest(x,z){const zw=-19.15,s=x>30?-1:1;x+=s*(Math.abs(x-12)<1?2.6:0);
+ prop('lancia',{x:x+s*.9,z:zw+.12,h:2.3,rx:-.1,ry:.2});prop('lancia',{x:x+s*1.15,z:zw+.1,h:2.25,rx:-.09,ry:-.4});
+ prop('scudo_rotondo',{x:x+s*1.6,z:zw+.22,h:.78,rx:-.22,small:1});prop('arco_faretra',{x:x+s*2.25,z:zw+.15,h:1.05,rx:-.12,ry:.1});
+ prop('spada_fodero',{x:x+s*2.8,z:zw+.12,h:.82,rx:-.2,small:1});addCol(x+Math.min(s*.6,s*3.1),x+Math.max(s*.6,s*3.1),zw-.1,zw+.55);}
 function wallGuard(x,y,z,face){const g=person({robe:'#5a5a3e',sash:'#3a2a1a',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12',spear:1});g.position.set(x,y,z);g.rotation.y=face;world.add(g);if(y<.5)addCol(x-.35,x+.35,z-.35,z+.35);NPCS.push({g,x,z,name:'Guardia sulle mura',ph:Math.random()*6,turn:false,base:face});attachModel(g,['guardia_mura',1.76],'idle');return g;}
 function donkey(x,z,face,load=true){const g=new THREE.Group(),C=mStd('asino',{color:'#7d736a',roughness:.95,map:clothTex()}),D=mStd('asinoScuro',{color:'#4a433d',roughness:.95});
  const body=new THREE.Mesh(GEO.dkb||(GEO.dkb=new THREE.CapsuleGeometry(.24,.62,6,12)),C);body.rotation.z=Math.PI/2;body.position.y=.72;g.add(body);
@@ -1841,7 +1861,7 @@ function zoneA(){sky('#e6d1a6','interior',true);ground(0,0,70,50,'#b89a6c','drye
  // fregi della sala
  frieze(2,-11.73,16,0);frieze(-5.73,-4,16,Math.PI/2);frieze(-5.73,9,6,Math.PI/2);frieze(9.73,-10,4,-Math.PI/2);frieze(9.73,3,18,-Math.PI/2);frieze(2,11.73,16,Math.PI);
  // colonne persiane
- const colG=columnGeo();for(const x of [-3,7])for(const z of [-6,-1,4,9]){for(const [geo,mat] of colG){const m=new THREE.Mesh(geo,mat);m.position.set(x,0,z);m.castShadow=m.receiveShadow=true;world.add(m);}addCol(x-.5,x+.5,z-.5,z+.5);}
+ const colG=columnGeo(),colH=colHeight();for(const x of [-3,7])for(const z of [-6,-1,4,9]){const cm=[];for(const [geo,mat] of colG){const m=new THREE.Mesh(geo,mat);m.position.set(x,0,z);m.castShadow=m.receiveShadow=true;world.add(m);cm.push(m);}prop('colonna_persiana',{x,z,h:colH,w:1.3,d:1.3,hide:cm});addCol(x-.5,x+.5,z-.5,z+.5);}
  // podio, trono, baldacchino
  const DS=mStone();boxM(2,.15,-10.1,9,.3,3.8,DS,false,2);boxM(2,.45,-10.35,8.2,.3,3.3,DS,false,2);boxM(2,.75,-10.6,7.4,.3,2.8,DS,false,2);addCol(-2.5,6.5,-12,-8.2);
  throne(2,.9,-11.1);
@@ -1961,7 +1981,7 @@ function royalCourt(colG){const PL=mPlaster(),WD=mWood(),GD=mGold();
   const st=new THREE.InstancedMesh(GEO.stud||(GEO.stud=new THREE.SphereGeometry(.035,8,6)),BR,36);let k=0;const M=new THREE.Matrix4();
   for(let i=0;i<4;i++)for(let j=0;j<9;j++){M.makeTranslation(-.065,.35+j*.48,dir*(.15+i*.22));st.setMatrixAt(k++,M);}g.add(st);world.add(g);}
  // portico con due colonne persiane e travi di cedro
- for(const z of [2.4,7.6]){for(const [geo,mat] of colG){const m=new THREE.Mesh(geo,mat);m.position.set(17.3,0,z);m.castShadow=m.receiveShadow=true;world.add(m);}addCol(16.8,17.8,z-.5,z+.5);}
+ for(const z of [2.4,7.6]){const cm=[];for(const [geo,mat] of colG){const m=new THREE.Mesh(geo,mat);m.position.set(17.3,0,z);m.castShadow=m.receiveShadow=true;world.add(m);cm.push(m);}prop('colonna_persiana',{x:17.3,z,h:colHeight(),w:1.3,d:1.3,hide:cm});addCol(16.8,17.8,z-.5,z+.5);}
  boxM(17.3,8.36,5,1.0,.42,6.6,WD,false,2);for(const z of [2.4,5,7.6])boxM(18.4,8.36,z,2.2,.42,.42,WD,false,2);for(let z=2.6;z<=7.4;z+=.6)boxM(18.3,8.66,z,2.5,.14,.16,WD,false,2);
  boxM(17.3,8.12,5,1.04,.08,6.64,GD,false);
  // passaggio coperto oltre la porta
@@ -1970,6 +1990,7 @@ function royalCourt(colG){const PL=mPlaster(),WD=mWood(),GD=mGold();
  npc('Guardia',18.6,3.2,'#5f6a3e',null,{face:-Math.PI/2});npc('Guardia',18.6,6.8,'#5f6a3e',null,{face:-Math.PI/2});
  act(18.2,5,'Esamina la porta del re',()=>say([N('È la porta del re: qui sedevano i funzionari del palazzo e passava chi entrava o usciva dalla fortezza.','Est 2:19, 21'),N('I mattoni smaltati, i capitelli e il cedro ricordano lo splendore del palazzo di Susa descritto in Perspicacia, alla voce «Susa». La forma della porta è una ricostruzione del gioco.')]));}
 
+function colHeight(){return columnGeo().reduce((h,[geo])=>{geo.computeBoundingBox();return Math.max(h,geo.boundingBox.max.y);},0);}
 function columnGeo(){if(GEO.col)return GEO.col;const ST=mPBR('column','#f6eee0');
  const lathe=(pts,seg=48)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);
  const plinth=new THREE.BoxGeometry(1.3,.2,1.3);plinth.translate(0,.1,0);
@@ -1982,6 +2003,7 @@ function columnGeo(){if(GEO.col)return GEO.col;const ST=mPBR('column','#f6eee0')
 function throne(x,y,z){const G=mGold(),W=mWood(),g=new THREE.Group();g.position.set(x,y,z);const B=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=b.receiveShadow=true;g.add(b);};
  B(1,.12,.8,0,.55,0,W);B(1,.1,.82,0,.5,0,G);B(1.05,1.6,.1,0,1.3,-.38,W);B(1.1,.08,.14,0,2.12,-.38,G);for(const sx of [-1,1]){B(.08,.4,.7,sx*.5,.8,0,G);for(const sz of [-1,1]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.5,12),G);l.position.set(sx*.42,.25,sz*.32);g.add(l);const paw=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),G);paw.scale.y=.6;paw.position.set(sx*.42,.03,sz*.32+.03);g.add(paw);}}
  B(.9,.12,.6,0,.66,.03,mStd('cushion',{color:'#7a1e1a',roughness:.9,map:clothTex()}));B(.7,.2,.4,0,.1,.6,G);
+ prop('trono_re',{x,y,z:z+.2,h:1.75,hide:g.children.slice()});
  for(const sx of [-1,1])for(const sz of [-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,3.2,10),G);p.position.set(sx*1.3,1.6,-.5+sz*1.05);p.castShadow=true;g.add(p);}
  const top=new THREE.Mesh(new THREE.BoxGeometry(2.8,.18,2.3),mStd('canopy',{color:'#6a1a3a',roughness:.9,map:clothTex()}));top.position.set(0,3.25,-.5);top.castShadow=true;g.add(top);const fr=new THREE.Mesh(new THREE.BoxGeometry(2.85,.08,2.35),G);fr.position.set(0,3.13,-.5);g.add(fr);
  for(let i=0;i<14;i++){const tas=new THREE.Mesh(GEO.tas||(GEO.tas=new THREE.ConeGeometry(.03,.14,6)),G);tas.rotation.x=Math.PI;tas.position.set(-1.35+i*.208,3.02,.66);g.add(tas);}
@@ -2066,12 +2088,13 @@ const CREF=['Ne 3:1','Ne 3:3','Ne 3:6','Ne 2:13; 3:13','Ne 3:13-14','Ne 2:14; 3:
 let WH=5;
 function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin?'sunset':'dawn',true);if(fin)startDusk();const wc='#bfa577';
  wall(-42,-20,-31.6,-20,WH,wc,1.4);box(-31.3,3,-20,.9,6,1.9,'#a8916a');box(-28.7,3,-20,.9,6,1.9,'#a8916a');box(-30,6.2,-20,3.6,.5,2,'#a8916a');Z.gp=box(-30,2.2,-20,1.8,4.4,.4,S.f.e12?'#7a4a2a':'#3a2a1a');if(S.f.e12)Z.gp.material=mPBR('planks','#eadcc6');
+ Z.gd=prop('battenti_porta_pesci',{x:-30,y:-.02,z:-20,w:1.86,h:4.5,d:.62,onload:g=>{g.visible=!!S.f.e12;if(S.f.e12)Z.gp.visible=false;}});Z.gd.visible=!!S.f.e12;
  wall(-28.3,-20,-9.5,-20,WH,wc,1.4);box(-8,3.5,-20,3,7,3,'#b39a6c');Z.tr=box(-4,S.f.e8?2.5:1,-20,5,S.f.e8?5:2,1.4,wc);if(!S.f.e8){for(let i=0;i<5;i++)box(-6+i,.3,-17.6+(i%2)*.5,.8,.6,.7,'#a8946c',false);}
  wall(-1.5,-20,10.5,-20,WH,wc,1.4);box(12,3.5,-20,3,7,3,'#b39a6c');wall(13.5,-20,29,-20,WH,wc,1.4);box(30,2.2,-20,2,4.4,.5,'#3a2a1a');wall(31,-20,42,-20,WH,wc,1.4);
  sootGate(29,31,-20,1.4,fin?4.8:WH-.1);siteWorks(fin);
  // al tramonto si accendono le fiaccole alla Porta dei Pesci e sulle torri (Ne 4:22: guardia di notte)
  if(fin){torch(-31.3,2.3,-19.05,0);torch(-28.7,2.3,-19.05,0);torch(-8,2.6,-18.5,0,7);torch(12,2.6,-18.5,0,7);}
- if(fin)for(const x of [-20,4,22])wallGuard(x,5.02,-20,Math.PI);else for(const [x,z] of [[-36,-17.6],[12,-17.4],[40.8,-17.2]])wallGuard(x,0,z,Math.PI);
+ if(fin)for(const x of [-20,4,22])wallGuard(x,5.02,-20,Math.PI);else for(const [x,z] of [[-36,-17.6],[12,-17.4],[40.8,-17.2]]){wallGuard(x,0,z,Math.PI);armsRest(x,z);}
  {const pY=WH+(fin?.55:.42),per=[[-38,pY,-20],[-34,pY,-20.2],[-20,pY,-20],[-14,pY,-19.9],[2,pY,-20],[7,pY,-20.1],[20,pY,-20],[38,pY,-20],[-2,0,-13.5],[4.5,0,-12.2]];pigeons(per,fin?8:7);
   swallows(0,fin?3.2:2.8,-14,fin?14:9,26,5);hawk(-10,32,-62,34);strayRest('dog',13.6,9.7,-1.2);strayWalk('dog',[-36,14,-26,16],.7);strayRest('cat',36.5,13.5,2.4);strayWalk('cat',[30,15.5,38,15.5],.4);}windDust(fin?'#d8b48a':'#d2bd98',fin?.16:.2);birds(0,5,9);if(!S.f.e12){for(const sg of [-1,1]){decal('soot',-31.3,3,-20+sg*.95,.9,6,0,sg,0,.26);decal('soot',-28.7,3,-20+sg*.95,.9,6,0,sg,.74,1);decal('soot',-30,6.2,-20+sg*1,3.6,.5,0,sg,0,1);}}
  if(fin)for(const [a,b] of [[-42,-31.8],[-28.2,-9.6],[-1.4,10.4],[13.6,28.9],[31.1,42]])merlons(a,b,-20,5.3,a*13+7);
@@ -2087,6 +2110,8 @@ function zoneD(){const fin=S.f.act4;WH=fin?5:2.7;sky(fin?'#e29a62':'#cfe0ea',fin
  const PL=[[-26,'Porta dei Pesci','lungo · breve · breve'],[-8,'Torre di Ananèl','breve · lungo'],[12,'Torre di Mea','lungo · lungo'],[26,'Porta delle Pecore','breve · breve · lungo']];
  for(const [x,n,s] of PL){box(x,1.2,-16,.2,2.4,.2,'#6a5030');cyl(x,2.5,-16,.18,.2,'#d0a030',false);label('Segnale · '+n,x,3,-16,.6);act(x,-16,'Leggi il palo: '+n,()=>say([G('Palo · '+n,s)]));}
  npc('Neemia',3,-14,'#2f5d9e',neemiaD);npc('Suonatore di corno',6,-14,'#8a6a2a',horn);
+ // il corno di montone pronto per il segnale (Ne 4:18, 20)
+ stool(7.1,-14.7);prop('corno_montone',{x:7.1,y:.5,z:-14.7,rz:Math.PI/2,ry:.4,h:.5,center:1,small:1});
  const MS=[[-20,4,'Primo messaggero','Non verranno dalla parte della Porta dei Pesci: lì il fossato è troppo profondo.'],[0,6,'Secondo messaggero','Ho visto uomini armati nascosti vicino a una delle torri.'],[18,6,'Terzo messaggero','Non è la torre più vicina alla Porta delle Pecore.']];
  for(const [x,z,n,t] of MS)npc(n,x,z,'#6a7a5a',()=>{if(!S.f.e9a)return say([N('Il messaggero non ha ancora notizie.')]);S.f['m'+n[0]]=true;say([G(n,t)]);});
  act(-6,-18.2,'Esamina il tratto aperto',e8);act(-30,-18.6,'Monta la porta dei Pesci',e12);
@@ -2116,7 +2141,7 @@ function e12(){if(!S.f.act4)return toast(S.f.act3?'La porta si monterà alla fin
  const draw=()=>{openPanel(`<h2>La Porta dei Pesci</h2><p class="small" style="margin:0 0 4px">Iscrizione sullo stipite</p>${tnmBox('Ne 3:3','i figli di Assenàa costruirono la Porta dei Pesci: intelaiatura, battenti, serrature e sbarre')}<h3>1. Monta le parti</h3><div class="slot">${esc(po.join(' → ')||'—')}</div><div class="chips">${parts.filter(p=>!po.includes(p)).map(p=>`<button class="sec" data-p="${p}">${p}</button>`).join('')}<button class="sec" id="rp">Ricomincia</button></div><h3>2. Ruota del calendario</h3><div class="row" style="margin-top:6px"><label>Mese<select id="m">${MONTHS.map(m=>`<option>${m}</option>`).join('')}</select></label><label>Giorno<select id="g">${Array.from({length:30},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label></div><h3>3. Architrave</h3><div class="slot">${esc(wo.join(' ')||'—')}</div><div class="chips">${W.filter(w=>!wo.includes(w)).map(w=>`<button class="sec" data-w="${esc(w)}">${esc(w)}</button>`).join('')}<button class="sec" id="rw">Ricomincia</button></div>${AR.real?'':'<p class="small">Parole provvisorie: incolla in js/tnm.js l\'inizio di Ne 2:20 e i pezzi diventeranno quelli della Traduzione del Nuovo Mondo.</p>'}<div class="row"><button id="ok">Chiudi la porta</button><button class="sec" id="cl">Chiudi</button></div>`);
   const mv=$('#m'),gv=$('#g');mv.value=S.tm||'nisàn';gv.value=S.tg||'1';mv.onchange=()=>S.tm=mv.value;gv.onchange=()=>S.tg=gv.value;
   panel.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{po.push(b.dataset.p);draw();});panel.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wo.push(b.dataset.w);draw();});$('#rp').onclick=()=>{po=[];draw();};$('#rw').onclick=()=>{wo=[];draw();};$('#cl').onclick=closePanel;
-  $('#ok').onclick=()=>{const a=po.join()==='Intelaiatura,Battenti,Serrature,Sbarre',b=mv.value==='elul'&&gv.value==='25',c=wo.join(' ')===AR.answer;if(a&&b&&c){S.f.e12=true;if(DUSK)DUSK.after=true;closePanel();Z.gp.material=mPBR('planks','#eadcc6');finale();}else toast(!a?'Le parti non sono nell\'ordine dell\'iscrizione.':!b?'La data non è quella di Ne 6:15.':'La frase dell\'architrave non è completa.');};};draw();});}
+  $('#ok').onclick=()=>{const a=po.join()==='Intelaiatura,Battenti,Serrature,Sbarre',b=mv.value==='elul'&&gv.value==='25',c=wo.join(' ')===AR.answer;if(a&&b&&c){S.f.e12=true;if(DUSK)DUSK.after=true;closePanel();Z.gp.material=mPBR('planks','#eadcc6');if(Z.gd&&Z.gd.children.length){Z.gd.visible=true;Z.gp.visible=false;}finale();}else toast(!a?'Le parti non sono nell\'ordine dell\'iscrizione.':!b?'La data non è quella di Ne 6:15.':'La frase dell\'architrave non è completa.');};};draw();});}
 /* architrave dell'enigma 12: i pezzi vengono dall'inizio di Ne 2:20 incollata in js/tnm.js */
 function architrave(){let t=tnmText('Ne 2:20 (inizio)').replace(/^[«“"']+|[»”"'.;:,!]+$/g,'').trim();
  if(!t)return{real:false,answer:"L'Iddio dei cieli è colui che ci concederà successo",chips:['successo',"L'Iddio",'concederà','dei cieli','che ci','è colui']};
