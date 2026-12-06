@@ -261,3 +261,24 @@ Gli altri 17 personaggi (`<id>_anim.glb`, 0,45–0,86 MB ciascuno) hanno le clip
 Preparazione: modello originale ridotto a ~100.000 triangoli (limite Meshy per il rigging: 300.000), rigging, clip unite in un solo file con uno script `@gltf-transform/core`, poi `gltf-transform optimize --simplify-ratio 0.2 --texture-compress webp --texture-size 1024 --compress meshopt`.
 
 Con la qualità grafica **bassa** il gioco usa i modelli statici (con il movimento simulato) invece di quelli con scheletro, per non appesantire i dispositivi più deboli.
+
+
+### Oggetti tenuti in mano (lance, bastoni, coppa, rotolo, cesta, scudo, lira)
+
+Meshy fonde gli oggetti con il corpo in un'unica maglia, così con lo scheletro automatico lance e bastoni si piegavano insieme alle gambe e al mantello. Ora ogni oggetto è legato in modo rigido a un solo osso (script `tools/personaggi/rigid.mjs`, configurazione `tools/personaggi/props.json`):
+
+| Personaggio | Oggetto | Legato a |
+|---|---|---|
+| Re Artasèrse, Hanàni | bastone | osso `Prop_RightHand`: segue la mano ma resta dritto |
+| Neemia governatore, Scorta | lancia | `Prop_RightHand` (dritta); spada alla cintura su `Hips` |
+| Neemia coppiere | coppa | `RightHand` |
+| Scriba | rotolo | metà `RightHand`, metà `LeftHand` |
+| Semaia | ciotola | `RightHand` |
+| Portatore | bastone; cesta sulla spalla | `RightHand`; `LeftHand` |
+| Guardia sulle mura | lancia; scudo | `RightHand`; `LeftForeArm` |
+| Levita cantore | lira | `LeftHand` |
+| Costruttore | martello; pietra; coltello alla cintura | `RightHand`; `LeftHand`; `Hips` |
+
+Come funziona: i vertici dell'oggetto si trovano con una retta adattata all'asta (riadattata più volte per seguirla fino in fondo) o con un riquadro; i triangoli che collegavano l'oggetto alle vesti vengono tolti, perché altrimenti si stirano come una membrana. Nel gioco `HOLD` toglie dalle clip le tracce di spalla, braccio e mano che reggono l'oggetto, così il braccio resta nella posa in cui tiene l'oggetto invece di dondolare; per i bastoni e le lance dritte l'osso `Prop_RightHand` viene spostato a ogni fotogramma sulla posizione della mano senza prenderne la rotazione.
+
+Restano da sistemare l'arco di Ghesem e l'arco con la faretra della guardia, portati sulla schiena: nei personaggi fermi il movimento è minimo.

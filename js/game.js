@@ -870,20 +870,26 @@ function fitClone(src,shadow){const f=src.userData.fit,o=src.clone(true);o.posit
 /* personaggi con scheletro e movimenti veri (rigging e animazioni Meshy): un solo file <id>_anim.glb con le clip idle, walk, work */
 const ANIMGLB=new Set(['costruttore','re_artaserse','regina','neemia_coppiere','neemia_governatore','hanani','uomo_di_giuda','uomo_di_giuda_2','scorta','scriba','tobia','semaia','messaggero','portatore','guardia_mura','sanballat','ghesem','levita_cantore']);// suonatore_corno: Meshy non riesce a stimarne la posa, resta statico
 /* la clip «Idle» di Meshy tiene il bacino girato di ~43°: lo riportiamo di fronte (ruotando rotazione e posizione di Hips attorno alla verticale) */
+/* chi tiene un oggetto in mano non dondola quel braccio: le clip non muovono la spalla, il braccio e la mano che reggono l'oggetto */
+const HOLD={re_artaserse:['Right'],neemia_coppiere:['Right'],neemia_governatore:['Right'],hanani:['Right'],scorta:['Right'],scriba:['Right','Left'],semaia:['Right'],portatore:['Left'],guardia_mura:['Right','Left'],levita_cantore:['Left']};
+function holdClip(c,sides){const re=new RegExp('^('+sides.join('|')+')(Shoulder|Arm|ForeArm|Hand)\\.');c.tracks=c.tracks.filter(t=>!re.test(t.name));}
 function uprightClip(c){const qt=c.tracks.find(t=>/Hips\.quaternion$/.test(t.name));if(!qt)return;const v=qt.values,q0=new THREE.Quaternion(v[0],v[1],v[2],v[3]);
  const e=new THREE.Euler().setFromQuaternion(q0,'YXZ');if(Math.abs(e.y)<.15)return;const cq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-e.y),q=new THREE.Quaternion();
  for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]).premultiply(cq);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w;}
  const pt=c.tracks.find(t=>/Hips\.position$/.test(t.name));if(pt){const p=pt.values,cs=Math.cos(-e.y),sn=Math.sin(-e.y),x0=p[0],z0=p[2];for(let i=0;i<p.length;i+=3){const x=p[i]-x0,z=p[i+2]-z0;p[i]=x0+x*cs+z*sn;p[i+2]=z0-x*sn+z*cs;}}}
 function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
  const o=skClone(src);o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
- if(!src.userData.fixed){src.userData.fixed=1;for(const c of src.userData.clips||[])uprightClip(c);}
+ if(!src.userData.fixed){src.userData.fixed=1;for(const c of src.userData.clips||[]){uprightClip(c);if(HOLD[cm[0]])holdClip(c,HOLD[cm[0]]);}}
  const mx=new THREE.AnimationMixer(o),clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
  for(const n of ['idle','walk','work']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(n===anim||(anim==='walk'&&n==='idle')?1:0);}}
  if(!act[anim]&&act.idle)act.idle.setEffectiveWeight(1);
- mx.setTime(Math.random()*7);let lx=g.position.x,lz=g.position.z,mv=0,acc=0;const wp=new THREE.Vector3();
+ /* lance e bastoni: l'osso Prop_<mano> segue la posizione della mano ma non ne prende la rotazione, così l'oggetto resta dritto */
+ const props=[];o.traverse(b=>{if(b.isBone&&/^Prop_/.test(b.name)){const h=o.getObjectByName(b.name.slice(5));if(h&&h.isBone)props.push([b,h]);}});const pv=new THREE.Vector3();
+ const propTick=()=>{for(const [b,h] of props){h.updateWorldMatrix(true,false);h.getWorldPosition(pv);b.parent.updateWorldMatrix(true,false);b.parent.worldToLocal(pv);b.position.copy(pv);}};
+ mx.setTime(Math.random()*7);propTick();let lx=g.position.x,lz=g.position.z,mv=0,acc=0;const wp=new THREE.Vector3();
  ACTORS.push((tt,dt)=>{dt=dt||.016;acc+=dt;
   if(anim==='walk'&&act.walk){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,dt*8);act.walk.setEffectiveWeight(mv);if(act.idle)act.idle.setEffectiveWeight(1-mv);}
-  g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);acc=0;});}).catch(()=>attachModel(g,cm,anim,true));}
+  g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);acc=0;if(props.length)propTick();});}).catch(()=>attachModel(g,cm,anim,true));}
 function attachModel(g,cm,anim='idle',noAnim){if(!noAnim&&Q!=='bassa'&&ANIMGLB.has(cm[0]))return attachAnimated(g,cm,anim);Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
  const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
  ACTORS.push((tt,dt)=>{if(anim==='work'){const h=Math.max(0,Math.sin(tt*3.1+ph));m.rotation.x=.04+h*h*.1;m.position.y=-h*.015;}
