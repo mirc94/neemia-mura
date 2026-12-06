@@ -225,6 +225,10 @@ Sedici tipi di personaggi ora sono modelli 3D (in `assets/characters/`):
 | `costruttore.glb` | i muratori (si piegano a ritmo come chi batte la pietra) | Atti III e IV |
 | `portatore.glb` | i portatori di ceste (sobbalzano a ogni passo) | Atti III e IV |
 | `guardia_mura.glb` | guardie dietro le mura (Ne 4:13) e in cima alle mura al tramonto (Ne 4:22) | Atto III ed Enigma 12 |
+| `sanballat.glb` | Sanballat l'oronita, fuori dalle mura accanto a Tobia; deride i costruttori (Ne 4:1-2) | Atto III |
+| `ghesem.glb` | Ghesem l'arabo, con Sanballat e Tobia (Ne 2:19) | Atto III |
+| `giudei_poveri.glb` | un uomo e una donna davanti alla residenza: il grido del popolo (Ne 5:1-5) | Atto IV |
+| `levita_cantore.glb` | quattro leviti cantori sulle mura vicino alla Porta dei Pesci (Ne 12:27, 31) | finale |
 
 I file originali (circa 28 MB e 4,8 milioni di triangoli ciascuno) sono stati alleggeriti con glTF-Transform: circa 48.000 triangoli, texture 1024 px in WebP, compressione meshopt. Ogni personaggio pesa 0,5–0,85 MB e si carica solo quando entra in scena. Accanto a ciascuno c'è una versione leggera (`_lo.glb`, circa 6.000–12.000 triangoli, texture 512) usata quando il personaggio è a più di 14 m: così un atto affollato resta fluido anche su computer meno potenti. La decodifica dei modelli avviene fuori dal thread principale. I modelli non hanno scheletro: nel gioco respirano appena e si girano verso il giocatore quando ci parla. Se un file manca, resta la figura semplice di prima. I modelli sono in piedi: i personaggi seduti (i due scribi alla scrivania) restano figure semplici finché non c'è un modello seduto.
 
@@ -237,3 +241,5 @@ gltf-transform resize tmp.glb tmp2.glb --width 512 --height 512
 gltf-transform meshopt tmp2.glb personaggio_lo.glb
 ```
 (il rapporto di semplificazione del primo comando va scelto in modo da arrivare a circa 48.000 triangoli)
+
+**Scelte di gioco (nuovi personaggi):** la posizione di Sanballat e Ghesem fuori dal fossato e quella dei Giudei poveri davanti alla residenza sono invenzioni di scena; i testi rimandano a Ne 2:19, 4:1-2 e 5:1-5. I leviti cantori compaiono sulle mura soltanto quando parte il finale: nel racconto biblico l'inaugurazione delle mura (Ne 12:27-43) avviene dopo il completamento (Ne 6:15), quindi il gioco li mostra come anticipazione di quella festa.
