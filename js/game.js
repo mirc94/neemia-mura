@@ -11,6 +11,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import * as SND from './sound.js';
 import {TNM} from './tnm.js';
@@ -860,13 +861,24 @@ function charFor(name){if(name==='Neemia')return S.zone==='A'?['neemia_coppiere'
 try{MeshoptDecoder.useWorkers&&MeshoptDecoder.useWorkers(2);}catch(e){}// decodifica fuori dal thread principale
 const CHL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),CHCACHE={};
 function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>CHL.load(`assets/characters/${id}.glb`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});
- const b=new THREE.Box3().setFromObject(g.scene),c=b.getCenter(new THREE.Vector3());g.scene.userData.fit={h:b.max.y-b.min.y,y0:b.min.y,cx:c.x,cz:c.z};res(g.scene);},undefined,rej)));}
+ g.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});const b=new THREE.Box3().setFromObject(g.scene),c=b.getCenter(new THREE.Vector3());g.scene.userData.fit={h:b.max.y-b.min.y,y0:b.min.y,cx:c.x,cz:c.z};g.scene.userData.clips=g.animations;res(g.scene);},undefined,rej)));}
 function attachChar(g,name,opt={}){const cm=charFor(name);if(!cm||opt.sit)return;attachModel(g,cm);}// i modelli sono in piedi: chi è seduto resta la figura semplice
 /* mette un modello dentro il gruppo g (appoggiato a terra, all'altezza giusta) e lo anima:
    idle = respira; work = si piega a ritmo come chi batte la pietra; walk = sobbalza a ogni passo quando si muove */
 /* due livelli di dettaglio: versione leggera (~6.000 triangoli, texture 512) oltre i 14 m, completa da vicino */
 function fitClone(src,shadow){const f=src.userData.fit,o=src.clone(true);o.position.set(-f.cx,-f.y0,-f.cz);if(!shadow)o.traverse(c=>{if(c.isMesh)c.castShadow=false;});return o;}
-function attachModel(g,cm,anim='idle'){Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
+/* personaggi con scheletro e movimenti veri (rigging e animazioni Meshy): un solo file <id>_anim.glb con le clip idle, walk, work */
+const ANIMGLB=new Set(['costruttore']);
+function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
+ const o=skClone(src);o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
+ const mx=new THREE.AnimationMixer(o),clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
+ for(const n of ['idle','walk','work']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(n===anim||(anim==='walk'&&n==='idle')?1:0);}}
+ if(!act[anim]&&act.idle)act.idle.setEffectiveWeight(1);
+ mx.setTime(Math.random()*7);let lx=g.position.x,lz=g.position.z,mv=0,acc=0;const wp=new THREE.Vector3();
+ ACTORS.push((tt,dt)=>{dt=dt||.016;acc+=dt;
+  if(anim==='walk'&&act.walk){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,dt*8);act.walk.setEffectiveWeight(mv);if(act.idle)act.idle.setEffectiveWeight(1-mv);}
+  g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);acc=0;});}).catch(()=>attachModel(g,cm,anim,true));}
+function attachModel(g,cm,anim='idle',noAnim){if(!noAnim&&ANIMGLB.has(cm[0]))return attachAnimated(g,cm,anim);Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
  const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
  ACTORS.push((tt,dt)=>{if(anim==='work'){const h=Math.max(0,Math.sin(tt*3.1+ph));m.rotation.x=.04+h*h*.1;m.position.y=-h*.015;}
   else if(anim==='walk'){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,(dt||.016)*8);const st=tt*5.6+ph;m.position.y=Math.abs(Math.sin(st))*.035*mv;m.rotation.z=Math.sin(st)*.025*mv;m.rotation.x=.03*mv;}

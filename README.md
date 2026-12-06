@@ -243,3 +243,17 @@ gltf-transform meshopt tmp2.glb personaggio_lo.glb
 (il rapporto di semplificazione del primo comando va scelto in modo da arrivare a circa 48.000 triangoli)
 
 **Scelte di gioco (nuovi personaggi):** la posizione di Sanballat e Ghesem fuori dal fossato e quella dei Giudei poveri davanti alla residenza sono invenzioni di scena; i testi rimandano a Ne 2:19, 4:1-2 e 5:1-5. I leviti cantori compaiono sulle mura soltanto quando parte il finale: nel racconto biblico l'inaugurazione delle mura (Ne 12:27-43) avviene dopo il completamento (Ne 6:15), quindi il gioco li mostra come anticipazione di quella festa.
+
+### Animazioni con scheletro (Meshy)
+
+Il **costruttore** è il primo personaggio con scheletro e movimenti veri, fatti con Meshy (rigging automatico più animazioni dal catalogo):
+
+| Clip | Origine | Uso nel gioco |
+|---|---|---|
+| `idle` | catalogo Meshy «Idle» | personaggio fermo |
+| `walk` | camminata inclusa nel rigging | personaggio in movimento |
+| `work` | catalogo Meshy «Male Bend Over Pick Up» | costruttori al lavoro sulle mura |
+
+Le tre clip stanno in un unico file, `assets/characters/costruttore_anim.glb` (circa 0,7 MB, 20.000 triangoli). Viene caricato con `SkeletonUtils.clone` e animato da un `AnimationMixer`; oltre 30 m dal giocatore l'animazione si aggiorna 10 volte al secondo invece che a ogni fotogramma. Se il file non si carica, il gioco torna al modello statico con il movimento simulato. Per aggiungere altri personaggi animati basta inserire il loro id in `ANIMGLB`.
+
+Preparazione: modello originale ridotto a ~100.000 triangoli (limite Meshy per il rigging: 300.000), rigging, clip unite in un solo file con uno script `@gltf-transform/core`, poi `gltf-transform optimize --simplify-ratio 0.2 --texture-compress webp --texture-size 1024 --compress meshopt`.
