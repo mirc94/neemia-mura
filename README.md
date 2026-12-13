@@ -307,3 +307,14 @@ Il gioco li carica solo quando servono (`prop()` in `js/game.js`). Finché il mo
 | `rotolo_sigillo` | sul tavolo dello scriba | Ne 2:7-9 |
 
 Scelte di gioco: la posizione delle armi accanto alle guardie, del corno sullo sgabello e degli attrezzi è un'invenzione di scena. Le colonne e i battenti sono stati allungati in altezza per adattarli alla sala e al vano della porta.
+
+## Due versioni: telefono e PC
+
+| Versione | Link | Modelli | Grafica iniziale |
+|---|---|---|---|
+| **Telefono** | `…/neemia-mura/telefono/` (oppure `?v=telefono`) | `assets/characters`, `assets/props`: personaggi ~20.000 triangoli, texture 1024 px; oggetti 4.000–16.000 triangoli, texture 512–1024 px | media |
+| **PC** | `…/neemia-mura/pc/` (oppure `?v=pc`) | `assets/characters_hd`, `assets/props_hd`: personaggi animati ~60.000–70.000 triangoli, statici ~90.000, oggetti 15.000–50.000 triangoli, tutte le texture 1024–2048 px (46 MB in tutto) | alta |
+
+La versione si sceglie nella schermata iniziale («Versione») o in Opzioni › Versione (ricarica la pagina; la partita salvata resta). Senza scelta il gioco usa «telefono» sui dispositivi touch e «PC» sugli altri; la scelta resta salvata nel browser (`neemiaVer`).
+
+Nel codice: `HDSET` elenca i modelli che hanno una copia ad alta risoluzione; `hdLoad()` la carica nella versione PC e, se manca o non si carica, usa quella leggera. Le copie ad alta risoluzione partono dai file originali Meshy (oggetti, personaggi statici) o dai modelli con scheletro già corretti per gli oggetti in mano (personaggi animati); script in `tools/hd/`.

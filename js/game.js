@@ -97,7 +97,7 @@ function guideTick(dt){guideT+=dt;const show=MODE==='facile'&&S.started&&!CINE&&
  box.hidden=S.ui;box.querySelector('svg').style.transform=`rotate(${(-rel*180/Math.PI).toFixed(1)}deg)`;
  const txt=d<2?tg.l+' · sei arrivato':tg.l+' · '+Math.round(d)+' m';if($('#guideT').textContent!==txt)$('#guideT').textContent=txt;}
 function setMode(m){MODE=m==='facile'?'facile':'studioso';try{localStorage.setItem('neemiaMode',MODE);}catch(e){}
- document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.mode===MODE)));
+ document.querySelectorAll('.mode:not(.ver)').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.mode===MODE)));
  const b=document.getElementById('bMode');if(b)b.textContent='Modalità: '+(MODE==='facile'?'Facile':'Studioso');}
 
 /* ---------- introduzioni agli atti ---------- */
@@ -423,7 +423,10 @@ function godTick(){let s=GR[SKYMODE]||0;if(DUSK)s=GR.sunset;if(!s||!godrays.enab
  godrays.uniforms.sun.value.set(_gv.x*.5+.5,_gv.y*.5+.5);const sn=SKYMODE==="sunset"||!!DUSK;godrays.uniforms.ch.value.set(sn?.12:.45,sn?.4:.8);godrays.uniforms.str.value=s*THREE.MathUtils.smoothstep(f,-.1,.45);}
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.35,.5,.95);composer.addPass(bloom);
 composer.addPass(new OutputPass());const smaa=new SMAAPass(innerWidth,innerHeight);composer.addPass(smaa);
-let Q=TOUCH?'media':'alta';try{Q=localStorage.getItem('neemiaQ')||Q}catch(e){}
+/* due versioni: «telefono» (modelli leggeri) e «pc» (modelli ad alta risoluzione in assets/*_hd). Si sceglie con ?v=pc / ?v=telefono, dalla schermata iniziale o dalle Opzioni */
+let VER=(()=>{let v=new URLSearchParams(location.search).get('v');if(v==='pc'||v==='telefono'){try{localStorage.setItem('neemiaVer',v)}catch(e){}return v;}try{v=localStorage.getItem('neemiaVer')}catch(e){}return v==='pc'||v==='telefono'?v:(TOUCH?'telefono':'pc');})();
+let HD=VER==='pc';
+let Q=HD?'alta':'media';try{Q=localStorage.getItem('neemiaQ')||Q}catch(e){}
 function resize(){R.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 function applyQ(){SND.setHQ&&SND.setHQ(Q==='alta');const pr=Q==='bassa'?1:Math.min(devicePixelRatio,Q==='alta'?1.5:1.2);R.setPixelRatio(pr);composer.setPixelRatio(pr);gtao.enabled=Q==='alta';bloom.enabled=Q!=='bassa';smaa.enabled=Q!=='bassa';
  const sh=Q!=='bassa';if(R.shadowMap.enabled!==sh){R.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});}
@@ -431,6 +434,11 @@ function applyQ(){SND.setHQ&&SND.setHQ(Q==='alta');const pr=Q==='bassa'?1:Math.m
  const ms=Q==='alta'?4096:2048;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
  resize();$('#bQ').textContent='Grafica: '+Q;try{localStorage.setItem('neemiaQ',Q)}catch(e){}}
 $('#bQ').onclick=()=>{Q={alta:'media',media:'bassa',bassa:'alta'}[Q];applyQ();};
+function verLabel(){const b=document.getElementById('bVer');if(b)b.textContent='Versione: '+(HD?'PC (alta risoluzione)':'telefono (leggera)');document.querySelectorAll('.ver').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.ver===VER)));}
+function setVer(v,reload){VER=v;HD=v==='pc';try{localStorage.setItem('neemiaVer',v);localStorage.removeItem('neemiaQ');}catch(e){}Q=HD?'alta':'media';applyQ();verLabel();if(reload){const u=new URL(location.href);u.searchParams.set('v',v);location.href=u.href;}}
+document.querySelectorAll('.ver').forEach(b=>b.onclick=()=>setVer(b.dataset.ver,false));
+{const b=document.getElementById('bVer');if(b)b.onclick=()=>setVer(HD?'telefono':'pc',true);}
+verLabel();
 addEventListener('resize',resize);applyQ();
 const flick=[];
 let world=new THREE.Group();scene.add(world);let cols=[],inter=[],triggers=[];
@@ -860,7 +868,10 @@ const CHARGLB={'Re Artasèrse':['re_artaserse',1.8],'Regina':['regina',1.66],'Ha
 function charFor(name){if(name==='Neemia')return S.zone==='A'?['neemia_coppiere',1.76]:['neemia_governatore',1.77];return CHARGLB[name];}
 try{MeshoptDecoder.useWorkers&&MeshoptDecoder.useWorkers(2);}catch(e){}// decodifica fuori dal thread principale
 const CHL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),CHCACHE={};
-function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>CHL.load(`assets/characters/${id}.glb`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});
+/* versione PC: i modelli con una copia ad alta risoluzione (HDSET) si caricano da assets/<cartella>_hd; se manca o non si carica, si usa quella leggera */
+const HDSET=new Set(["characters/costruttore_anim","characters/ghesem_anim","characters/giudei_poveri","characters/giudei_poveri_lo","characters/guardia_mura_anim","characters/hanani_anim","characters/levita_cantore_anim","characters/messaggero_anim","characters/neemia_coppiere_anim","characters/neemia_governatore_anim","characters/portatore_anim","characters/re_artaserse_anim","characters/regina_anim","characters/sanballat_anim","characters/scorta_anim","characters/scriba_anim","characters/semaia_anim","characters/suonatore_corno","characters/suonatore_corno_lo","characters/tobia_anim","characters/uomo_di_giuda_2_anim","characters/uomo_di_giuda_anim","props/arco_faretra","props/attrezzi_muratore","props/battenti_porta_pesci","props/cesta_macerie","props/colonna_persiana","props/conci_pietra","props/corno_montone","props/cumuli_macerie","props/impalcature","props/lancia","props/rotoli_archivio","props/rotolo_sigillo","props/scala_pioli","props/scudo_rotondo","props/spada_fodero","props/travi_bruciate","props/trono_re"]);
+function hdLoad(dir,id,ok,prog,err){const n=`assets/${dir}/${id}.glb`;if(!HD||!HDSET.has(dir+'/'+id))return CHL.load(n,ok,prog,err);CHL.load(`assets/${dir}_hd/${id}.glb`,ok,prog,()=>CHL.load(n,ok,prog,err));}
+function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>hdLoad('characters',id,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});
  g.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});const b=new THREE.Box3().setFromObject(g.scene),c=b.getCenter(new THREE.Vector3());g.scene.userData.fit={h:b.max.y-b.min.y,y0:b.min.y,cx:c.x,cz:c.z};g.scene.userData.clips=g.animations;res(g.scene);},undefined,rej)));}
 function attachChar(g,name,opt={}){const cm=charFor(name);if(!cm||opt.sit)return;attachModel(g,cm);}// i modelli sono in piedi: chi è seduto resta la figura semplice
 /* mette un modello dentro il gruppo g (appoggiato a terra, all'altezza giusta) e lo anima:
@@ -1488,7 +1499,7 @@ function wallTrimZ(z0,z1,x,h,t){const L=z1-z0,cz=(z0+z1)/2;boxM(x,.6,cz,t+.7,1.2
 let TGT=null;
 /* ===== oggetti 3D modellati (assets/props, ridotti con gltf-transform): sostituiscono le forme semplici quando sono caricati ===== */
 const PROPC={};
-function propModel(id){return PROPC[id]||(PROPC[id]=new Promise((res,rej)=>CHL.load(`assets/props/${id}.glb`,g=>{const sc=g.scene;sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});sc.userData.box=new THREE.Box3().setFromObject(sc,true);res(sc);},undefined,rej)));}
+function propModel(id){return PROPC[id]||(PROPC[id]=new Promise((res,rej)=>hdLoad('props',id,g=>{const sc=g.scene;sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});sc.userData.box=new THREE.Box3().setFromObject(sc,true);res(sc);},undefined,rej)));}
 /* prop(id,{x,y,z,rx,ry,rz, w|h|d (misure volute: con più misure la scala non è uniforme), max, center, parent, hide:[oggetti procedurali da nascondere], onload}) */
 function prop(id,o={}){const g=new THREE.Group();g.position.set(o.x||0,o.y||0,o.z||0);g.rotation.set(o.rx||0,o.ry||0,o.rz||0);(o.parent||TGT||world).add(g);
  propModel(id).then(src=>{const b=src.userData.box,sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
@@ -2212,6 +2223,6 @@ function continueGame(sv){if(!MODELS_OK){document.body.style.cursor='progress';M
  $('#contInfo').textContent=`${act} · enigmi risolti: ${n} di 12 · salvata il ${d.toLocaleDateString('it-IT')} alle ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
  $('#contRow').style.display='';$('#bCont').onclick=()=>continueGame(sv);
  $('#bReset').onclick=()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}$('#contRow').style.display='none';};}}
-document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('#bMode').onclick=()=>{setMode(MODE==='facile'?'studioso':'facile');toast(MODE==='facile'?'Modalità Facile: segui la freccia dorata.':'Modalità Studioso: niente freccia, esplori da solo.');};setMode(MODE);
+document.querySelectorAll('.mode:not(.ver)').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('#bMode').onclick=()=>{setMode(MODE==='facile'?'studioso':'facile');toast(MODE==='facile'?'Modalità Facile: segui la freccia dorata.':'Modalità Studioso: niente freccia, esplori da solo.');};setMode(MODE);
 $('#bFonti').onclick=fontiPanel;$('#bStart').onclick=()=>begin(1);document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>begin(+b.dataset.a));
 }
