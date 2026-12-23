@@ -334,3 +334,14 @@ Procedura (`tools/bake/`):
 3. `pack.py` riduce il rumore, codifica in sRGB, salva le due risoluzioni e le UV (uint16) con le chiavi delle superfici.
 
 Nel gioco `applyBake()` riconosce ogni superficie dalla sua chiave (numero di vertici, centro e misure nel mondo), le dà la seconda UV (`uv1`) e una copia del materiale con `lightMap` (intensità π/k). In Opzioni › «Luce cotta» si può spegnere per confrontare.
+
+
+## Ombre negli incavi cotte in Blender (AO) e personaggi più leggeri sul telefono
+
+Tutti i modelli Meshy (18 personaggi animati, 2 statici, 17 oggetti) hanno ora una texture di **occlusione ambientale** cotta in Blender (Cycles, 24 campioni, 2048 px) sul modello pesante originale: pieghe delle vesti, barbe, cinture, fregi e fessure tra le pietre diventano più scuri e danno profondità. Il gioco la usa come `aoMap` (glTF `occlusionTexture`); vale su telefono (1024 o 512 px) e su PC (2048 o 1024 px).
+
+Sul telefono i personaggi animati scendono da circa 20.000 a **12.000 triangoli**: con la normal map originale di Meshy e l'AO cotta dal modello pesante restano quasi uguali alla versione PC.
+
+Perché solo l'AO e non una nuova normal map: i modelli Meshy hanno già una normal map dettagliata, che resta valida anche sul modello semplificato. Una normal map ricotta dal modello pesante (provata sulla scorta, script `tools/dettagli/nbake.py`) non migliorava il risultato e dava macchie dove il modello semplificato si discosta troppo da quello pesante.
+
+Procedura (`tools/dettagli/`): `aobake.py` cuoce l'AO nelle UV del modello pesante, che sono le stesse del modello semplificato perché questo ne deriva; `apply.mjs` la aggiunge al materiale; `run_all.sh` (personaggi) e `run_props.sh` (oggetti e personaggi statici) rifanno tutte le versioni telefono e PC. I file Meshy compressi con meshopt vanno prima decompressi (`decomp.mjs`), perché l'importatore di Blender non li legge.
