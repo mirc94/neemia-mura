@@ -358,3 +358,27 @@ Quando un personaggio posa ciò che teneva, il braccio torna libero (clip `idle_
 **Vesti.** `tools/vesti/smooth.mjs` fa ciò che in Blender fa lo «Smooth» del Weight Paint: smussa i pesi dello scheletro sulla parte bassa di tuniche e mantelli, anche attraverso le cuciture delle UV, e lega di più al bacino la parte alta della veste. Mani, braccia, piedi, testa e oggetti restano esclusi. Risultato: meno stiramenti scuri tra le gambe durante la camminata e meno rigonfiamenti (per esempio la veste del coppiere). Applicato con intensità piena a 13 personaggi con vesti lunghe e moderata al messaggero; scorta, guardia, portatore e costruttore (tuniche corte o calzoni) restano com'erano.
 
 `tools/vesti/build.sh` rifà tutto (vesti, oggetti, AO, versioni telefono e PC) partendo dai modelli con scheletro di Meshy.
+
+## Gesti legati al racconto
+
+I personaggi non stanno solo fermi a respirare: alcuni gesti seguono il racconto. Sono fatti nel codice, sopra l'animazione di Meshy, perché il catalogo di Meshy non ha gesti di preghiera, scrittura o corno e i crediti sono finiti. `gestTick()` aggiunge piccole rotazioni alle ossa di busto, collo, testa e braccia, espresse nello spazio del personaggio (avanti, su, sinistra), e le fa entrare e uscire con dolcezza. Per dare un gesto di una volta: `gesture(gruppo, 'pray', secondi)`.
+
+| Gesto | Chi | Quando | Riferimento |
+|---|---|---|---|
+| Preghiera silenziosa: capo chino, una mano sul petto | Neemia (Atto I) | quando si sceglie «Prega in silenzio l'Iddio dei cieli» | Ne 2:4 |
+| Volto triste: capo e spalle un po' abbassati | Neemia (Atto I) | da quando sa delle mura in rovina finché il re non gli chiede che cosa vuole | Ne 1:4; 2:2 |
+| Parlare: cenni del capo e una mano che accompagna le parole | ogni personaggio animato | mentre la sua battuta è sullo schermo | — |
+| Scrutare l'orizzonte, con soste | guardie sulle mura | sempre | Ne 4:9, 22 |
+| Chinarsi, posare la cesta, rialzarla sulla spalla | portatori (Atto III) | presso le mura | Ne 4:10 |
+| Arma nell'altra mano: la lancia resta dritta anche quando si china | portatori | sempre | Ne 4:17 |
+| Spada al fianco mentre si lavora | costruttori | sempre | Ne 4:18 |
+| Si piega indietro mentre suona | suonatore di corno | quando si suona il segnale | Ne 4:18, 20 |
+| Scrive con la penna, con pause per rileggere | scribi seduti a Susa | sempre | — |
+
+Note:
+
+- Nel testo, chi porta i carichi lavora con una mano e con l'altra tiene l'arma (Ne 4:17), mentre chi costruisce ha la spada legata al fianco (Ne 4:18). Per questo la lancia è in mano al portatore (prima aveva un bastone) e il costruttore ha la spada nel fodero alla cintura (prima un coltello). Sono oggetti 3D del gioco (`SWAP` in `game.js`), allineati alla mano o al fianco.
+- Il portatore posa e riprende la cesta con un passaggio graduale: il braccio scende mentre si china, la cesta arriva a terra, poi sale di nuovo fino alla spalla.
+- Il mantello di Neemia governatore è pesato sul braccio sinistro: muovendo quel braccio si deformerebbe, quindi per lui i gesti usano solo capo e busto.
+- **Invenzioni del gioco**: la mano sul petto nella preghiera, le pause della guardia, il modo di chinarsi del portatore e il suonatore che si piega indietro. La Bibbia dice solo che Neemia pregò prima di rispondere al re, che c'erano guardie, che chi portava i carichi teneva l'arma e che il suonatore di corno stava accanto a Neemia.
+- **Limiti**: i modelli di Meshy non hanno ossa del viso né forme per la bocca, quindi non ci sono espressioni del volto né labbra che si muovono con la voce. La tristezza di Neemia si vede dalla postura. Il suonatore di corno è un modello senza scheletro (Meshy non è riuscito a stimarne la posa): tiene già il corno alla bocca e può solo piegarsi. Gli scribi alla scrivania sono figure semplici, perché i modelli sono in piedi.

@@ -619,6 +619,8 @@ function animPerson(n,u,t){const talk=SPEAK&&SPEAK===n.name;
  u.head.rotation.y=talk?Math.sin(t*1.1+n.ph)*.1:Math.sin(t*.4+n.ph)*.15;u.head.rotation.x=talk?.03+Math.sin(t*4.6+n.ph)*.045:Math.sin(t*.27+n.ph)*.03;
  if(u.head.userData.mouth)u.head.userData.mouth.scale.y=talk?1+Math.abs(Math.sin(t*11+n.ph))*2.4:1;
  if(!u.sit)n.g.rotation.z=Math.sin(t*.33+n.ph)*.012;
+ if(u.sit&&!talk&&u.arms&&u.arms[1]){const a=u.arms[1],wr=Math.max(0,Math.sin(t*.45+n.ph)*1.6-.3);// lo scriba seduto scrive: piccoli tratti della penna, con pause per rileggere
+  a.rotation.x=-1.45+Math.sin(t*8.5+n.ph)*.035*Math.min(1,wr);a.rotation.z=.05+(((t*.9+n.ph)%1)-.5)*.16*Math.min(1,wr);u.head.rotation.x=.32+Math.sin(t*.27+n.ph)*.03;u.head.rotation.y*=.3;}
  if(!u.armBase||u.sit)return;
  for(let i=0;i<2;i++){if(u.busy&&u.busy[i])continue;const a=u.arms[i],b=u.armBase[i],sx=i?1:-1;let tx=b.x+Math.sin(t*.8+n.ph+i)*.03,tz=b.z;
   if(talk){if(i===1){tx=b.x-.7-Math.sin(t*2.2+n.ph)*.28;tz=b.z-.25+Math.sin(t*1.5+n.ph)*.1;}else{tx=b.x-.25-Math.sin(t*1.6+n.ph+2)*.12;tz=b.z+.12;}}
@@ -886,7 +888,39 @@ function fitClone(src,shadow){const f=src.userData.fit,o=src.clone(true);o.posit
 const ANIMGLB=new Set(['costruttore','re_artaserse','regina','neemia_coppiere','neemia_governatore','hanani','uomo_di_giuda','uomo_di_giuda_2','scorta','scriba','tobia','semaia','messaggero','portatore','guardia_mura','sanballat','ghesem','levita_cantore']);// suonatore_corno: Meshy non riesce a stimarne la posa, resta statico
 /* la clip «Idle» di Meshy tiene il bacino girato di ~43°: lo riportiamo di fronte (ruotando rotazione e posizione di Hips attorno alla verticale) */
 /* chi tiene un oggetto in mano non dondola quel braccio: le clip non muovono la spalla, il braccio e la mano che reggono l'oggetto */
-const HOLD={re_artaserse:['Right'],neemia_coppiere:['Right'],neemia_governatore:['Right'],hanani:['Right'],scorta:['Right'],scriba:['Right','Left'],semaia:['Right'],portatore:['Left'],guardia_mura:['Right','Left'],levita_cantore:['Left']};
+const HOLD={re_artaserse:['Right'],neemia_coppiere:['Right'],neemia_governatore:['Right'],hanani:['Right'],scorta:['Right'],scriba:['Right','Left'],semaia:['Right'],portatore:['Left','Right'],guardia_mura:['Right','Left'],levita_cantore:['Left']};
+/* ===== Gesti legati al racconto =====
+   rotazioni aggiunte sopra l'animazione, nello spazio del personaggio (x = sua sinistra, y = su, z = avanti):
+   [osso, beccheggio (+ = in avanti), imbardata (+ = verso la sua sinistra), rollio (+ = braccio verso la sua sinistra)] */
+const GBONES=['Hips','Spine02','Spine01','Spine','neck','Head','LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand'];
+const gSide=(held,pref='Right')=>!held.includes(pref)?pref:(!held.includes(pref==='Right'?'Left':'Right')?(pref==='Right'?'Left':'Right'):null);
+const gArm=(s,b,x,y,z)=>[s+b,x,s==='Left'?-y:y,s==='Left'?-z:z];// i valori sono scritti per il braccio destro; per il sinistro si specchiano
+const GEST={
+ /* Ne 2:4: preghiera breve e silenziosa davanti al re: capo chino, occhi bassi, una mano sul petto */
+ pray:(t,ph,held)=>{const s=gSide(held,'Left');const L=[['Spine',.04,0,0],['neck',.14,0,0],['Head',.24,0,0]];if(s)L.push(gArm(s,'Arm',-.2,0,.15),gArm(s,'ForeArm',-2.0,1.4,0));return L;},
+ /* Ne 2:2: il re nota la faccia triste del coppiere */
+ sad:(t,ph)=>[['Spine',.06,0,0],['neck',.14,0,0],['Head',.2+Math.sin(t*.5+ph)*.03,0,0],['LeftShoulder',.1,0,-.05],['RightShoulder',.1,0,.05]],
+ /* Ne 4:9, 22: la guardia scruta l'orizzonte, con soste */
+ scan:(t,ph)=>{const s=Math.sin(t*.32+ph),y=Math.sign(s)*Math.pow(Math.abs(s),.45)*.6;return [['Spine',0,y*.25,0],['neck',-.04,y*.35,0],['Head',-.06+Math.max(0,Math.sin(t*.13+ph))*.05,y*.4,0]];},
+ /* chi parla: cenni del capo e una mano che accompagna le parole */
+ talk:(t,ph,held)=>{const s=gSide(held);const L=[['Head',.04+Math.sin(t*4.3+ph)*.05,Math.sin(t*1.1+ph)*.12,0]];if(s)L.push(gArm(s,'Arm',-.32-Math.sin(t*2.1+ph)*.12,0,0),gArm(s,'ForeArm',-.75-Math.sin(t*2.7+ph)*.28,.35,0));return L;},
+ /* il portatore si china per posare e riprendere la cesta (Ne 4:10) */
+ stoop:()=>[['Spine02',.36,0,0],['Spine01',.3,0,0],['Spine',.2,0,0],['neck',-.2,0,0],['LeftArm',.2,0,-.05],['RightArm',-.86,0,0]]};// il braccio con l'arma compensa l'inchino
+const GNOARM=new Set(['neemia_governatore']);// il mantello è pesato sul braccio: muovendolo si deformerebbe
+const _gq=new THREE.Quaternion(),_gr=new THREE.Quaternion(),_gp=new THREE.Quaternion(),_ge=new THREE.Euler();
+function gestApply(g,gb,off){g.getWorldQuaternion(_gq);
+ for(const n of GBONES){const b=gb[n];if(!b)continue;const u=b.userData;if(u.gw&&b.quaternion.equals(u.gw))b.quaternion.copy(u.gp);// un osso senza tracce non viene riscritto dal mixer: si torna al valore di prima
+  const a=off[n];if(!a||Math.abs(a[0])+Math.abs(a[1])+Math.abs(a[2])<1e-4){u.gw=null;continue;}
+  (u.gp||(u.gp=new THREE.Quaternion())).copy(b.quaternion);_ge.set(a[0],a[1],a[2],'YXZ');_gr.setFromEuler(_ge).premultiply(_gq).multiply(_gp.copy(_gq).invert());
+  b.parent.getWorldQuaternion(_gp);b.quaternion.premultiply(_gp).premultiply(_gr).premultiply(_gp.invert());(u.gw||(u.gw=new THREE.Quaternion())).copy(b.quaternion);}}
+function gestTick(g,gb,gw,dt,t,held){const u=g.userData,on={};const pose=u.poseFn?u.poseFn():u.gpose;if(pose)on[pose]=1;
+ const go=u.gonce;if(go){go.left-=dt;if(go.left<=0)u.gonce=null;else on[go.n]=1;}if(u.nm&&SPEAK===u.nm&&!on.pray)on.talk=1;
+ const off={};let any=false;for(const n of new Set([...Object.keys(gw),...Object.keys(on)])){if(!GEST[n])continue;const tg=on[n]?1:0;let w=gw[n]||0;w+=(tg-w)*Math.min(1,dt*(tg?2.6:2));
+  if(w<.003&&!tg){delete gw[n];continue;}gw[n]=w;const ww=w*w*(3-2*w);for(const [b,x,y,z] of GEST[n](t,u.gph||0,held)){const a=off[b]||(off[b]=[0,0,0]);a[0]+=x*ww;a[1]+=y*ww;a[2]+=z*ww;}any=true;}
+ if(any||u._gl)gestApply(g,gb,off);u._gl=any;}
+/* gesto di una volta: gesture(g,'pray',4) */
+function gesture(g,n,dur=3){if(g)g.userData.gonce={n,left:dur};}
+function npcG(name){const n=NPCS.find(q=>q.name===name);return n&&n.g;}
 /* oggetti staccati dal corpo: ogni mesh «Oggetto_<nome>» legata a un solo osso diventa una mesh normale figlia di quell'osso */
 function heldPrepare(src){src.updateMatrixWorld(true);const L=[];src.traverse(o=>{if(o.isSkinnedMesh&&/^Oggetto_/.test(o.name))L.push(o);});
  for(const o of L){const sk=o.skeleton,j=o.geometry.attributes.skinIndex.getX(0),bone=sk.bones[j];if(!bone)continue;
@@ -894,37 +928,62 @@ function heldPrepare(src){src.updateMatrixWorld(true);const L=[];src.traverse(o=
   for(const n of ['position','normal','tangent']){const at=ge.attributes[n];if(at&&!(at.array instanceof Float32Array)){const f=new Float32Array(at.count*at.itemSize);for(let i=0;i<at.count;i++)for(let c=0;c<at.itemSize;c++)f[i*at.itemSize+c]=at.getComponent(i,c);ge.setAttribute(n,new THREE.BufferAttribute(f,at.itemSize));}}// i modelli compressi hanno posizioni intere normalizzate: prima di trasformarle vanno in virgola mobile
   ge.applyMatrix4(M);ge.computeBoundingSphere();
   const m=new THREE.Mesh(ge,o.material);m.name=o.name;m.castShadow=true;m.receiveShadow=true;m.userData.held=o.name.slice(8);bone.add(m);o.parent.remove(o);}}
-function heldDrop(g,name,x,z){const h=g.userData.held&&g.userData.held[name];if(!h||h.down)return false;const o=h.obj;world.attach(o);o.updateMatrixWorld(true);
- const b=new THREE.Box3().setFromObject(o);o.position.x+=x-(b.min.x+b.max.x)/2;o.position.z+=z-(b.min.z+b.max.z)/2;o.position.y-=b.min.y-.01;h.down=true;g.userData.free=true;return true;}
-function heldTake(g,name){const h=g.userData.held&&g.userData.held[name];if(!h||!h.down)return false;const o=h.obj;h.bone.add(o);o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.down=false;g.userData.free=Object.values(g.userData.held).some(v=>v.down);return true;}
+/* posare: l'oggetto scende a terra sotto la mano (o in x,z se indicati); riprendere: sale fino alla mano e torna figlio dell'osso */
+function heldDrop(g,name,x,z){const h=g.userData.held&&g.userData.held[name];if(!h||h.down)return false;const o=h.obj;h.rise=null;world.attach(o);o.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(o);if(x!==undefined){o.position.x+=x-(b.min.x+b.max.x)/2;o.position.z+=z-(b.min.z+b.max.z)/2;}const dy=-(b.min.y-.01);h.fall={y0:o.position.y,dy,t:0};if(x!==undefined){o.position.y+=dy;h.fall=null;}h.down=true;g.userData.free=true;return true;}
+function heldTake(g,name){const h=g.userData.held&&g.userData.held[name];if(!h||!h.down)return false;const o=h.obj;if(h.fall){o.position.y=h.fall.y0+h.fall.dy;h.fall=null;}
+ h.down=false;h.rise={t:0,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()};g.userData.free=Object.values(g.userData.held).some(v=>v.down);return true;}
+const _hm=new THREE.Matrix4(),_hp=new THREE.Vector3(),_hq=new THREE.Quaternion(),_hs=new THREE.Vector3();
+const _hu=new THREE.Quaternion();
+function heldTick(g,dt){for(const h of Object.values(g.userData.held||{})){const o=h.obj;
+ if(o.userData.up&&!h.down&&!h.rise&&g.userData.glb){g.userData.glb.getWorldQuaternion(_hu);o.parent.getWorldQuaternion(_hq);o.quaternion.copy(_hq.invert().multiply(_hu));}// l'arma resta dritta anche quando il corpo si piega
+ if(h.fall){h.fall.t=Math.min(1,h.fall.t+dt/.4);o.position.y=h.fall.y0+h.fall.dy*h.fall.t*h.fall.t*(3-2*h.fall.t);if(h.fall.t>=1)h.fall=null;}
+ if(h.rise){const r=h.rise;r.t=Math.min(1,r.t+dt/.42);const k=r.t*r.t*(3-2*r.t);h.bone.updateWorldMatrix(true,false);_hm.compose(h.p,h.q,h.s).premultiply(h.bone.matrixWorld).decompose(_hp,_hq,_hs);
+  o.position.lerpVectors(r.p,_hp,k);o.quaternion.slerpQuaternions(r.q,_hq,k);o.scale.lerpVectors(r.s,_hs,k);if(r.t>=1){h.bone.add(o);o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.rise=null;}}}}
+const FREE={portatore:['Left']};// le mani che possono posare l'oggetto: nelle clip «_free» solo queste si muovono
+/* oggetti sostituiti con un oggetto 3D migliore, allineato a quello di prima: il portatore tiene l'arma nell'altra mano (Ne 4:17), il costruttore ha la spada al fianco (Ne 4:18) */
+const SWAP={portatore:[['bastone','lancia',2.05,.5,.42,1]],costruttore:[['coltello','spada_fodero',.82,1,1]]};
+function heldSwap(src,id,cmh){const L=SWAP[id];if(!L)return Promise.resolve();const f=src.userData.fit,u=f.h/cmh;
+ return Promise.all(L.map(([name,pid,len,fo,fn,up])=>propModel(pid).then(ps=>{let old=null;src.traverse(q=>{if(q.userData.held===name)old=q;});if(!old)return;src.updateMatrixWorld(true);
+  const pa=old.geometry.attributes.position,v=new THREE.Vector3(),pts=[],mu=new THREE.Vector3();for(let i=0;i<pa.count;i+=Math.max(1,pa.count>>9)){v.fromBufferAttribute(pa,i).applyMatrix4(old.matrixWorld);pts.push(v.clone());mu.add(v);}mu.divideScalar(pts.length);
+  let ax=new THREE.Vector3(.3,1,.2).normalize();for(let k=0;k<24;k++){const n=new THREE.Vector3();for(const q of pts){const d=q.clone().sub(mu);n.addScaledVector(d,d.dot(ax));}ax=n.normalize();}if(ax.y<0)ax.negate();
+  let lo=1e9,hi=-1e9;for(const q of pts){const d=q.clone().sub(mu).dot(ax);lo=Math.min(lo,d);hi=Math.max(hi,d);}let ref=mu.clone().addScaledVector(ax,lo+(hi-lo)*fo);
+  if(up){const hp=old.parent.getWorldPosition(new THREE.Vector3());ref=mu.clone().addScaledVector(ax,hp.clone().sub(mu).dot(ax));ax=new THREE.Vector3(0,1,0);}// arma tenuta dritta: passa per la mano, in verticale
+  const bx=ps.userData.box,sz=bx.getSize(new THREE.Vector3()),L2=len*u,k=L2/sz.y;const inner=ps.clone();inner.position.set(-(bx.min.x+bx.max.x)/2*k,-bx.min.y*k-L2*fn,-(bx.min.z+bx.max.z)/2*k);inner.scale.setScalar(k);// l'origine è il punto di presa
+  const W=new THREE.Group();W.add(inner);W.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ax);W.position.copy(ref);W.name='Oggetto_'+name;W.userData.held=name;if(up)W.userData.up=1;
+  W.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;}});W.updateMatrixWorld(true);old.parent.attach(W);old.parent.remove(old);})))
+ .catch(()=>{});}
 function holdClip(c,sides){const re=new RegExp('^('+sides.join('|')+')(Shoulder|Arm|ForeArm|Hand)\\.');c.tracks=c.tracks.filter(t=>!re.test(t.name));}
 function uprightClip(c){const qt=c.tracks.find(t=>/Hips\.quaternion$/.test(t.name));if(!qt)return;const v=qt.values,q0=new THREE.Quaternion(v[0],v[1],v[2],v[3]);
  const e=new THREE.Euler().setFromQuaternion(q0,'YXZ');if(Math.abs(e.y)<.15)return;const cq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-e.y),q=new THREE.Quaternion();
  for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]).premultiply(cq);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w;}
  const pt=c.tracks.find(t=>/Hips\.position$/.test(t.name));if(pt){const p=pt.values,cs=Math.cos(-e.y),sn=Math.sin(-e.y),x0=p[0],z0=p[2];for(let i=0;i<p.length;i+=3){const x=p[i]-x0,z=p[i+2]-z0;p[i]=x0+x*cs+z*sn;p[i+2]=z0-x*sn+z*cs;}}}
-function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
+function animPrep(src,id,cmh){return src.userData.prepP||(src.userData.prepP=(()=>{heldPrepare(src);const cl=src.userData.clips||[];for(const c of [...cl]){uprightClip(c);if(HOLD[id]){const fr=c.clone();fr.name=c.name+'_free';const keep=HOLD[id].filter(s2=>!(FREE[id]||[]).includes(s2));if(FREE[id]&&keep.length)holdClip(fr,keep);cl.push(fr);holdClip(c,HOLD[id]);}}return heldSwap(src,id,cmh);})());}
+function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>animPrep(src,cm[0],cm[1]).then(()=>src)).then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
  const o=skClone(src);o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
- if(!src.userData.fixed){src.userData.fixed=1;heldPrepare(src);const cl=src.userData.clips||[];for(const c of [...cl]){uprightClip(c);if(HOLD[cm[0]]){const fr=c.clone();fr.name=c.name+'_free';cl.push(fr);holdClip(c,HOLD[cm[0]]);}}}
  const mx=new THREE.AnimationMixer(o),clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
  for(const n of ['idle','walk','work','idle_free','walk_free','work_free']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(0);}}
  /* oggetti tenuti in mano (staccati dal corpo in tools/vesti): si possono posare e riprendere con heldDrop / heldTake */
- const HD_={};o.traverse(q=>{if(q.userData.held)HD_[q.userData.held]={obj:q,bone:q.parent,p:q.position.clone(),q:q.quaternion.clone(),s:q.scale.clone(),down:false};});g.userData.held=HD_;g.userData.free=false;
- const base=act[anim]?anim:'idle';const setW=(n,w)=>{const fr=g.userData.free&&act[n+'_free'];if(act[n])act[n].setEffectiveWeight(fr?0:w);if(act[n+'_free'])act[n+'_free'].setEffectiveWeight(fr?w:0);};
+ const HD_={};o.traverse(q=>{if(q.userData.held)HD_[q.userData.held]={obj:q,bone:q.parent,p:q.position.clone(),q:q.quaternion.clone(),s:q.scale.clone(),down:false};});g.userData.held=HD_;g.userData.free=false;g.userData.fw=0;
+ const base=act[anim]?anim:'idle';const setW=(n,w)=>{const fr=act[n+'_free']?g.userData.fw:0;if(act[n])act[n].setEffectiveWeight(w*(1-fr));if(act[n+'_free'])act[n+'_free'].setEffectiveWeight(w*fr);};// fw: quanto le braccia sono libere (passaggio graduale: il braccio scende o solleva la cesta)
  const weights=m=>{setW('idle',base==='walk'?1-m:base==='idle'?1:0);setW('walk',base==='walk'?m:0);setW('work',base==='work'?1:0);};weights(0);
  /* lance e bastoni: l'osso Prop_<mano> segue la posizione della mano ma non ne prende la rotazione, così l'oggetto resta dritto */
  const props=[];o.traverse(b=>{if(b.isBone&&/^Prop_/.test(b.name)){const h=o.getObjectByName(b.name.slice(5));if(h&&h.isBone)props.push([b,h]);}});const pv=new THREE.Vector3();
  const propTick=()=>{for(const [b,h] of props){h.updateWorldMatrix(true,false);h.getWorldPosition(pv);b.parent.updateWorldMatrix(true,false);b.parent.worldToLocal(pv);b.position.copy(pv);}};
+ const gb={};o.traverse(b=>{if(b.isBone&&GBONES.includes(b.name)&&!gb[b.name])gb[b.name]=b;});const gw={},hs=GNOARM.has(cm[0])?['Left','Right']:HOLD[cm[0]]||[];g.userData.gph=Math.random()*6;
  mx.setTime(Math.random()*7);propTick();let lx=g.position.x,lz=g.position.z,mv=0,acc=0;const wp=new THREE.Vector3();
  ACTORS.push((tt,dt)=>{dt=dt||.016;acc+=dt;
   if(anim==='walk'&&act.walk){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,dt*8);}
+  const u=g.userData,ft=(u.freeT!==undefined?u.freeT:u.free)?1:0;u.fw+=(ft-u.fw)*Math.min(1,dt*3.2);
   if(act.idle_free||anim==='walk')weights(mv);
-  g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);acc=0;if(props.length)propTick();});}).catch(()=>attachModel(g,cm,anim,true));}
+  g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);gestTick(g,gb,gw,acc,tt,hs);heldTick(g,acc);acc=0;if(props.length)propTick();});}).catch(()=>attachModel(g,cm,anim,true));}
 function attachModel(g,cm,anim='idle',noAnim){if(!noAnim&&Q!=='bassa'&&ANIMGLB.has(cm[0]))return attachAnimated(g,cm,anim);Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
  const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
  ACTORS.push((tt,dt)=>{if(anim==='work'){const h=Math.max(0,Math.sin(tt*3.1+ph));m.rotation.x=.04+h*h*.1;m.position.y=-h*.015;}
   else if(anim==='walk'){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,(dt||.016)*8);const st=tt*5.6+ph;m.position.y=Math.abs(Math.sin(st))*.035*mv;m.rotation.z=Math.sin(st)*.025*mv;m.rotation.x=.03*mv;}
-  else{m.scale.y=k*(1+.005*Math.sin(tt*1.7+ph));m.rotation.z=Math.sin(tt*.6+ph)*.006;}});}).catch(()=>{});}
-function npc(name,x,z,c,fn,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d8ccb0',beard:'#2a1c12'},CHAR[name]||{},opt);const g=person(o);const y=opt.y||0;g.position.set(x,y,z);g.rotation.y=opt.face!==undefined?opt.face:Math.random()*Math.PI*2;world.add(g);g.userData.col=addCol(x-.42,x+.42,z-.42,z+.42);if(!opt.nolabel)label(name,x,2.3+y,z,.75).npc=1;if(fn)act(x,z,'Parla con '+name,fn);NPCS.push({g,x,z,name,ph:Math.random()*6,turn:!!fn,base:g.rotation.y});attachChar(g,name,opt);return g;}
+  else{m.scale.y=k*(1+.005*Math.sin(tt*1.7+ph));m.rotation.z=Math.sin(tt*.6+ph)*.006;const u=g.userData;if(u.blow!==undefined){u.blow=Math.max(0,u.blow-(dt||.016));const bw=u.blowW=(u.blowW||0)+((u.blow>0?1:0)-(u.blowW||0))*Math.min(1,(dt||.016)*5);m.rotation.x=-.09*bw;m.position.y=bw*.01;}}});}).catch(()=>{});}
+function npc(name,x,z,c,fn,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d8ccb0',beard:'#2a1c12'},CHAR[name]||{},opt);const g=person(o);g.userData.nm=name;if(name==='Neemia')g.userData.poseFn=()=>S.zone==='A'&&S.f.e1&&!S.f.e2?'sad':null;// Ne 1:4; 2:2: è triste finché il re non gli chiede che cosa desidera
+const y=opt.y||0;g.position.set(x,y,z);g.rotation.y=opt.face!==undefined?opt.face:Math.random()*Math.PI*2;world.add(g);g.userData.col=addCol(x-.42,x+.42,z-.42,z+.42);if(!opt.nolabel)label(name,x,2.3+y,z,.75).npc=1;if(fn)act(x,z,'Parla con '+name,fn);NPCS.push({g,x,z,name,ph:Math.random()*6,turn:!!fn,base:g.rotation.y});attachChar(g,name,opt);return g;}
 function animNPC(t){for(const n of NPCS){const u=n.g.userData;u.body.scale.y=(n.g.userData.tall||1)*(1+Math.sin(t*1.7+n.ph)*.006);animPerson(n,u,t);if(n.turn){const d=Math.hypot(P.x-n.x,P.z-n.z);const target=d<6?Math.atan2(P.x-n.x,P.z-n.z):n.base;let df=target-n.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));n.g.rotation.y+=df*.06;}}}
 /* ===== Oggetti di scena ===== */
 function amphora(x,z,seal,s=1){const pr=[[0,0],[.06,0],[.12,.08],[.24,.35],[.27,.6],[.22,.85],[.1,.98],[.07,1.12],[.09,1.18],[0,1.18]];const g=new THREE.Group();const m=new THREE.Mesh(GEO.amph||(GEO.amph=new THREE.LatheGeometry(pr.map(p=>new THREE.Vector2(p[0],p[1])),28)),mClay());g.add(m);for(const sx of [-1,1]){const h=new THREE.Mesh(GEO.ah||(GEO.ah=new THREE.TorusGeometry(.09,.018,6,12,Math.PI)),mClay());h.position.set(sx*.12,1.0,0);h.rotation.set(0,sx>0?0:Math.PI,-Math.PI/2);g.add(h);}if(seal){const s2=new THREE.Mesh(GEO.seal||(GEO.seal=new THREE.SphereGeometry(.07,12,8)),mStd('wax'+seal,{color:seal,roughness:.4}));s2.position.y=1.2;s2.scale.y=.6;g.add(s2);}g.scale.setScalar(s);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});world.add(g);addCol(x-.3,x+.3,z-.3,z+.3);return g;}
@@ -1706,7 +1765,7 @@ function armsRest(x,z){const zw=-19.15,s=x>30?-1:1;x+=s*(Math.abs(x-12)<1?2.6:0)
  prop('lancia',{x:x+s*.9,z:zw+.12,h:2.3,rx:-.1,ry:.2});prop('lancia',{x:x+s*1.15,z:zw+.1,h:2.25,rx:-.09,ry:-.4});
  prop('scudo_rotondo',{x:x+s*1.6,z:zw+.22,h:.78,rx:-.22,small:1});prop('arco_faretra',{x:x+s*2.25,z:zw+.15,h:1.05,rx:-.12,ry:.1});
  prop('spada_fodero',{x:x+s*2.8,z:zw+.12,h:.82,rx:-.2,small:1});addCol(x+Math.min(s*.6,s*3.1),x+Math.max(s*.6,s*3.1),zw-.1,zw+.55);}
-function wallGuard(x,y,z,face){const g=person({robe:'#5a5a3e',sash:'#3a2a1a',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12',spear:1});g.position.set(x,y,z);g.rotation.y=face;world.add(g);if(y<.5)addCol(x-.35,x+.35,z-.35,z+.35);NPCS.push({g,x,z,name:'Guardia sulle mura',ph:Math.random()*6,turn:false,base:face});attachModel(g,['guardia_mura',1.76],'idle');return g;}
+function wallGuard(x,y,z,face){const g=person({robe:'#5a5a3e',sash:'#3a2a1a',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12',spear:1});g.position.set(x,y,z);g.rotation.y=face;world.add(g);if(y<.5)addCol(x-.35,x+.35,z-.35,z+.35);NPCS.push({g,x,z,name:'Guardia sulle mura',ph:Math.random()*6,turn:false,base:face});g.userData.gpose='scan';attachModel(g,['guardia_mura',1.76],'idle');return g;}
 function donkey(x,z,face,load=true){const g=new THREE.Group(),C=mStd('asino',{color:'#7d736a',roughness:.95,map:clothTex()}),D=mStd('asinoScuro',{color:'#4a433d',roughness:.95});
  const body=new THREE.Mesh(GEO.dkb||(GEO.dkb=new THREE.CapsuleGeometry(.24,.62,6,12)),C);body.rotation.z=Math.PI/2;body.position.y=.72;g.add(body);
  const neck=new THREE.Mesh(GEO.dkn||(GEO.dkn=new THREE.CylinderGeometry(.1,.15,.45,10)),C);neck.position.set(.45,.95,0);neck.rotation.z=-.75;g.add(neck);
@@ -1825,8 +1884,9 @@ function crowdE(lo){
 function worker(path,c,load=true,speed=1.1){const o={robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12'};if(load)o.spearL=1;else o.sword=1;const g=person(o);if(load){const st=new THREE.Mesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'));st.scale.setScalar(.5);st.position.set(.12,1.9,0);st.rotation.z=-.06;g.add(st);const ra=g.userData.arms[1];ra.rotation.x=0;ra.rotation.z=3.0;}world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:load?[0]:[0,1]});}
 function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKERS){w.t+=dt*w.speed/w.len*.5;const c=w.t%2.8;let f,dir,moving=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;moving=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;moving=false;}
  const sm=f*f*(3-2*f),x=w.path[0]+(w.path[2]-w.path[0])*sm,z=w.path[1]+(w.path[3]-w.path[1])*sm;
- const hc=w.g.userData.held&&w.g.userData.held.cesta;if(hc){const at=c>=1.04&&c<1.36;// presso le mura posa la cesta perché i costruttori prendano le pietre (Ne 4:10), poi la riprende
-  if(at&&!hc.down){const ry=w.g.rotation.y;heldDrop(w.g,'cesta',x+Math.sin(ry)*.5+Math.cos(ry)*.22,z+Math.cos(ry)*.5-Math.sin(ry)*.22);}/* davanti ai piedi, un po' di lato */else if(!at&&hc.down)heldTake(w.g,'cesta');}const step=Math.hypot(x-(w.px??x),z-(w.pz??z));w.px=x;w.pz=z;
+ const hc=w.g.userData.held&&w.g.userData.held.cesta;if(hc){const u=w.g.userData,stop=c>=1&&c<1.4,s=(c-1)/.4;// presso le mura si china, posa la cesta perché i costruttori prendano le pietre (Ne 4:10), poi la solleva di nuovo sulla spalla
+  u.gpose=stop&&((s>.1&&s<.42)||(s>.56&&s<.8))?'stoop':null;u.freeT=hc.down||(stop&&s>.1&&s<.72);
+  if(stop&&s>.3&&s<.56&&!hc.down&&u.fw>.85)heldDrop(w.g,'cesta');else if(hc.down&&(!stop||s>=.68))heldTake(w.g,'cesta');}const step=Math.hypot(x-(w.px??x),z-(w.pz??z));w.px=x;w.pz=z;
  w.ph=(w.ph||0)+step/.62*Math.PI*(w.animal?1.3:1);const amt=Math.min(1,step/(dt*.35+1e-4));w.amt=(w.amt||0)+(amt-(w.amt||0))*.15;
  const bob=Math.abs(Math.sin(w.ph))*.035*w.amt;w.g.position.set(x,(w.y0||0)+bob,z);
  if(moving)w.g.rotation.y=Math.atan2((w.path[2]-w.path[0])*dir,(w.path[3]-w.path[1])*dir);
@@ -2070,7 +2130,7 @@ function king(){if(!S.f.e1)return say([N('Il re è a tavola. Non è ancora il mo
  if(!S.f.e2){say([N('Tocca al coppiere servire il vino al re, ed essere sicuro che nessuno lo abbia avvelenato.','Ne 2:1; Il mio libro di racconti biblici, storia 83'),T('Re Artasèrse','Ne 2:2','il re chiede perché il coppiere ha la faccia triste, se non è malato'),N('Neemia ha molta paura.','Ne 2:2'),T('Neemia','Ne 2:3','la città dei suoi antenati è in rovina e le sue porte sono state bruciate'),T('Re Artasèrse','Ne 2:4 (prima parte)','che cosa vuoi chiedere?')],()=>prayChoice());return;}
  if(!S.f.k2){say([N('Accanto al re siede la regina.','Ne 2:6'),T('Re Artasèrse','Ne 2:6','quanto durerà il viaggio e quando tornerai?')],()=>{openPanel(`<h2>Il re aspetta una data</h2><p>Scegli quando tornerai. Qualunque scelta va bene: la Bibbia dice solo che Neemia indicò un tempo.</p><div class="row"><button data-d="1">Dopo un anno</button><button class="sec" data-d="2">Dopo tre anni</button><button class="sec" data-d="3">Dopo cinque anni</button></div>`);panel.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{closePanel();say([T('Neemia','Ne 2:7-8 (fino alla richiesta di legname per la sua casa)','chiede lettere per i governatori dell\'Oltrefiume e per Àsaf, custode del Parco Reale')],()=>{S.f.k2=true;toast('In cancelleria ci sono le bozze delle lettere.');});});});return;}
  say([N('Il re ha già concesso ciò che Neemia ha chiesto.','Ne 2:8')]);}
-function prayChoice(){choose(G('Scegli','Il re aspetta la tua risposta.'),[{label:'Rispondi subito al re',fn:()=>{toast('Prima di rispondere al re, Neemia pregò. Riprova. (Ne 2:4)');setTimeout(prayChoice,400);}},{label:'Prega in silenzio l\'Iddio dei cieli',fn:()=>say([N('Neemia prega subito l\'Iddio dei cieli, poi risponde.','Ne 2:4'),T('Neemia','Ne 2:5','chiede di essere mandato in Giuda a ricostruire la città')],()=>{S.f.e2=true;rm(Z.d2);setObj('o3');toast('Parla di nuovo con il re.');})}]);}
+function prayChoice(){choose(G('Scegli','Il re aspetta la tua risposta.'),[{label:'Rispondi subito al re',fn:()=>{toast('Prima di rispondere al re, Neemia pregò. Riprova. (Ne 2:4)');setTimeout(prayChoice,400);}},{label:'Prega in silenzio l\'Iddio dei cieli',fn:()=>(gesture(npcG('Neemia'),'pray',5),say([N('Neemia prega subito l\'Iddio dei cieli, poi risponde.','Ne 2:4'),T('Neemia','Ne 2:5','chiede di essere mandato in Giuda a ricostruire la città')],()=>{S.f.e2=true;rm(Z.d2);setObj('o3');toast('Parla di nuovo con il re.');}))}]);}
 function bozze(){if(!S.f.k2)return toast('Il re non ha ancora concesso nulla. Parla con il re.');if(S.f.e3)return toast('Hai già le lettere.');
  const B=[['A','Ai governatori dell\'Oltrefiume: lasciate passare Neemia fino a Giuda.'],['B','Ad Àsaf, custode del Parco Reale: date a Neemia il legname per le porte della fortezza del tempio, per le mura della città e per la casa in cui abiterà.'],['C','Al tesoriere del re: consegnate a Neemia argento per pagare gli operai.'],['D','Ai governatori dell\'Oltrefiume: date a Neemia soldati per combattere i nemici di Gerusalemme.'],['E','Ad Àsaf: date a Neemia cedri per costruirsi un palazzo.'],['F','Agli anziani di Giuda: Neemia viene a regnare su di voi.']];
  openPanel(`<h2>Bozze della cancelleria</h2><p>Scegli le due lettere che Neemia ha chiesto.</p>${B.map(([k,t])=>`<label class="opt"><input type="checkbox" value="${k}"><span><b>Bozza ${k}.</b> ${esc(t)}</span></label>`).join('')}<div class="row"><button id="ok">Sigilla le lettere</button><button class="sec" id="cl">Chiudi</button></div>`);
@@ -2182,7 +2242,7 @@ function tone(ms){SND.shofar(ms/1000);}
 function horn(){if(!S.f.e9a)return say([N('Il suonatore di corno sta accanto a Neemia.','Ne 4:18')]);if(S.f.e9)return toast('La notte è passata senza attacchi.');let seq=[];
  const draw=()=>{openPanel(`<h2>Il suono del corno</h2><p>Componi il segnale del tratto minacciato e suonalo.</p><p class="line">${seq.length?esc(seq.map(s=>s==='B'?'breve':'lungo').join(' · ')):'—'}</p><div class="row"><button class="sec" id="b">Breve</button><button class="sec" id="l">Lungo</button><button class="sec" id="x">Cancella</button></div><div class="row"><button id="ok">Suona il corno</button><button class="sec" id="cl">Chiudi</button></div>`);
   $('#b').onclick=()=>{seq.push('B');tone(260);draw();};$('#l').onclick=()=>{seq.push('L');tone(900);draw();};$('#x').onclick=()=>{seq=[];draw();};$('#cl').onclick=closePanel;
-  $('#ok').onclick=()=>{let t=0;seq.forEach(s=>{setTimeout(()=>tone(s==='B'?260:900),t);t+=s==='B'?420:1100;});if(seq.join('')==='BL'){setTimeout(()=>{S.f.e9=true;closePanel();say([N('I nemici capiscono che il loro piano è stato scoperto e che Dio lo ha reso vano. Tutti tornano a lavorare alle mura.','Ne 4:15'),N('Neemia e i suoi uomini non si tolgono mai le vesti, e ognuno tiene l\'arma in mano.','Ne 4:23')],()=>{addInv('Serrature (3/4)');card('Atto III concluso',[N('Le mura crescono, ma gli oppositori cambiano strategia.')],()=>{S.f.act3=true;loadZone('E',introE);});});},t+200);}else setTimeout(()=>toast('I lavoratori corrono al tratto sbagliato. Ascolta di nuovo i messaggeri.'),t);};};draw();}
+  $('#ok').onclick=()=>{let t=0;seq.forEach(s=>{setTimeout(()=>tone(s==='B'?260:900),t);t+=s==='B'?420:1100;});const sg=npcG('Suonatore di corno');if(sg)sg.userData.blow=t/1000+.5;/* il suonatore porta il corno alla bocca e si piega indietro mentre suona (Ne 4:18, 20) */if(seq.join('')==='BL'){setTimeout(()=>{S.f.e9=true;closePanel();say([N('I nemici capiscono che il loro piano è stato scoperto e che Dio lo ha reso vano. Tutti tornano a lavorare alle mura.','Ne 4:15'),N('Neemia e i suoi uomini non si tolgono mai le vesti, e ognuno tiene l\'arma in mano.','Ne 4:23')],()=>{addInv('Serrature (3/4)');card('Atto III concluso',[N('Le mura crescono, ma gli oppositori cambiano strategia.')],()=>{S.f.act3=true;loadZone('E',introE);});});},t+200);}else setTimeout(()=>toast('I lavoratori corrono al tratto sbagliato. Ascolta di nuovo i messaggeri.'),t);};};draw();}
 function e12(){if(!S.f.act4)return toast(S.f.act3?'La porta si monterà alla fine.':'Qui lavorano i figli di Assenàa.');if(S.f.e12)return;
  say([N('Le mura sono completate il 25 di elul, in 52 giorni.','Ne 6:15'),N('Quando i nemici e le nazioni vicine lo vengono a sapere, si sentono umiliati: capiscono che quest\'opera è stata compiuta con l\'aiuto di Dio.','Ne 6:16'),N('Ora restano da montare i battenti nelle porte.','Ne 7:1')],()=>{
  const parts=['Sbarre','Intelaiatura','Serrature','Battenti'],AR=architrave(),W=AR.chips;let po=[],wo=[];
