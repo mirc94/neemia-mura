@@ -430,3 +430,30 @@ Come si fanno:
 4. Nel gioco `playCut()` riproduce la camera e intanto muove le figure (`cutWalkers`), cambia il cielo (alba, poi notte) e fa accadere le cose della scena (i battenti divisi in due ante da `gateLeaves`, la sbarra). Tra due parti c'è una breve dissolvenza in nero. L'ultima scena di un'apertura finisce negli occhi del giocatore. Un tasto o un tocco salta la scena e lascia tutto com'è alla fine (porta chiusa, coro sulle mura).
 
 Invenzioni del gioco: le inquadrature, i due uomini della scorta a piedi (Ne 2:9 parla di capi dell'esercito e cavalieri), l'alba dell'arrivo, la sbarra che scende e il tratto di mura percorso dal coro. Con `?nocine` le scene non partono.
+
+## Dettagli che danno vita
+
+**Stoffe con il movimento calcolato.** `tools/stoffe/stoffe.py` (Blender) simula le stoffe come tessuto: gravità, vento a raffiche con un po' di turbolenza, il bordo superiore fissato. Prende un tratto della simulazione e lo fa ripetere senza salti, con una dissolvenza tra la fine e l'inizio. Poi ne ricava i movimenti principali (analisi delle componenti principali): da 4 a 6 «modi» salvati come forme del modello (morph target) e, per ogni fotogramma, quanto conta ciascun modo. Il gioco riproduce questi pesi in ciclo (`clothPlay`), un po' più forte quando il vento soffia. Così la stoffa si muove come nella simulazione con pochi dati.
+
+- Le tende bianche e azzurre del cortile del palazzo di Susa (Est 1:6): prima ondeggiavano con una formula, ora con la simulazione.
+- Due stendardi porpora con bordo d'oro e una fila di rosette, ai lati del trono. Sono un'invenzione del gioco: le rosette sono un motivo dei palazzi persiani.
+- Il velo della regina: è simulato come tessuto sul modello stesso, fissato in alto e mosso appena dall'aria della sala.
+
+**Particelle.**
+
+- Cenere che il vento solleva dalle travi carbonizzate delle porte (Atto II).
+- Fumo dei focolari che sale da alcune case dentro la città, di notte.
+- Polvere del cantiere: a ogni colpo dei costruttori sulla pietra e quando un portatore posa la cesta.
+- Insetti attorno alle lucerne accese, alle torce e alla lanterna di Neemia.
+
+*Nota sulla fedeltà:* le porte di Gerusalemme non fumano. Erano state bruciate molto tempo prima (Ne 1:3; 2:13: Neemia trova le porte già distrutte dal fuoco, non un incendio in corso), quindi dalle travi si alza solo cenere. Il fumo viene dai focolari delle case.
+
+**Versioni leggere fatte bene.** Hanàni, i due uomini di Giuda e Tobia avevano macchie e crepe nella texture, e la regina una macchia sul viso. Erano i segni della semplificazione automatica: quando unisce i vertici lungo i bordi delle UV, la texture si strappa. `tools/lod/riduci.py` (Blender) rifà il corpo così:
+
+- lo riduce con il Decimate di Blender, che collassa gli spigoli e non apre buchi: 12 000 triangoli per il telefono, 60 000 per il PC;
+- gli dà UV nuove e una texture nuova cotta dal modello pesante, con colore e ombre negli incavi;
+- dove i raggi della cottura non trovano il modello pesante, prende il colore dal punto più vicino della sua superficie;
+- per la regina sceglie, tra il velo e la veste sotto, lo strato rivolto dalla stessa parte, e riduce meno il velo, perché non si schiacci sulla veste;
+- i pesi dello scheletro passano al modello leggero.
+
+`tools/lod/trapianta.mjs` mette poi il corpo nuovo al posto di quello vecchio, con lo stesso scheletro, le stesse animazioni e gli stessi oggetti in mano. `tools/lod/build_lod.sh` rifà i cinque personaggi.

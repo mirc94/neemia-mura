@@ -992,7 +992,7 @@ const _hm=new THREE.Matrix4(),_hp=new THREE.Vector3(),_hq=new THREE.Quaternion()
 const _hu=new THREE.Quaternion();
 function heldTick(g,dt){for(const h of Object.values(g.userData.held||{})){const o=h.obj;
  if(o.userData.up&&!h.down&&!h.rise&&g.userData.glb){g.userData.glb.getWorldQuaternion(_hu);o.parent.getWorldQuaternion(_hq);o.quaternion.copy(_hq.invert().multiply(_hu));}// l'arma resta dritta anche quando il corpo si piega
- if(h.fall){h.fall.t=Math.min(1,h.fall.t+dt/.4);o.position.y=h.fall.y0+h.fall.dy*h.fall.t*h.fall.t*(3-2*h.fall.t);if(h.fall.t>=1)h.fall=null;}
+ if(h.fall){h.fall.t=Math.min(1,h.fall.t+dt/.4);o.position.y=h.fall.y0+h.fall.dy*h.fall.t*h.fall.t*(3-2*h.fall.t);if(h.fall.t>=1){h.fall=null;puff(o.position.x,o.position.y+.05,o.position.z,12,.9);}}/* la cesta posata solleva un po' di polvere */
  if(h.rise){const r=h.rise;r.t=Math.min(1,r.t+dt/.42);const k=r.t*r.t*(3-2*r.t);h.bone.updateWorldMatrix(true,false);_hm.compose(h.p,h.q,h.s).premultiply(h.bone.matrixWorld).decompose(_hp,_hq,_hs);
   o.position.lerpVectors(r.p,_hp,k);o.quaternion.slerpQuaternions(r.q,_hq,k);o.scale.lerpVectors(r.s,_hs,k);if(r.t>=1){h.bone.add(o);o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.rise=null;}}}}
 const FREE={portatore:['Left']};// le mani che possono posare l'oggetto: nelle clip «_free» solo queste si muovono
@@ -1015,7 +1015,7 @@ function uprightClip(c){const qt=c.tracks.find(t=>/Hips\.quaternion$/.test(t.nam
  const pt=c.tracks.find(t=>/Hips\.position$/.test(t.name));if(pt){const p=pt.values,cs=Math.cos(-e.y),sn=Math.sin(-e.y),x0=p[0],z0=p[2];for(let i=0;i<p.length;i+=3){const x=p[i]-x0,z=p[i+2]-z0;p[i]=x0+x*cs+z*sn;p[i+2]=z0-x*sn+z*cs;}}}
 function animPrep(src,id,cmh){return src.userData.prepP||(src.userData.prepP=(()=>{heldPrepare(src);const cl=src.userData.clips||[];for(const c of [...cl]){uprightClip(c);if(HOLD[id]){const fr=c.clone();fr.name=c.name+'_free';const keep=HOLD[id].filter(s2=>!(FREE[id]||[]).includes(s2));if(FREE[id]&&keep.length)holdClip(fr,keep);cl.push(fr);holdClip(c,HOLD[id]);}}return heldSwap(src,id,cmh);})());}
 function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>animPrep(src,cm[0],cm[1]).then(()=>src)).then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
- const o=skClone(src);o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
+ const o=skClone(src);o.traverse(q=>{if(q.isMesh&&q.userData.cloth&&q.geometry.morphAttributes.position)clothPlay(q,JSON.parse(q.userData.cloth),Math.random()*5,1);});/* il velo della regina: movimento simulato in Blender */o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
  const mx=new THREE.AnimationMixer(o),clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
  for(const n of ['idle','walk','work','idle_free','walk_free','work_free']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(0);}}
  /* oggetti tenuti in mano (staccati dal corpo in tools/vesti): si possono posare e riprendere con heldDrop / heldTake */
@@ -1077,7 +1077,7 @@ function torch(x,y,z,rot,light=9){const g=new THREE.Group();g.position.set(x,y,z
  const st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.75,7),mWood());st.position.set(0,.18,.17);st.rotation.x=.28;g.add(st);
  const hd=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.18,9),mStd('pece',{color:'#2a1e16',roughness:.95}));hd.position.set(0,.52,.27);hd.rotation.x=.28;g.add(hd);
  const tip=new THREE.Vector3(0,.62,.3).applyAxisAngle(new THREE.Vector3(0,1,0),rot).add(new THREE.Vector3(x,y,z));const f=flameQ(.34,.62);f.position.copy(tip);world.add(f);
- if(light&&Q!=='bassa'){const l=new THREE.PointLight(0xff9a48,light,11,2);l.position.copy(tip).add(new THREE.Vector3(0,.25,0));world.add(l);flick.push({l,b:light});}
+ if(light&&Q!=='bassa'){moths(tip.clone().add(new THREE.Vector3(0,.3,0)),6,.32);const l=new THREE.PointLight(0xff9a48,light,11,2);l.position.copy(tip).add(new THREE.Vector3(0,.25,0));world.add(l);flick.push({l,b:light});}
  embers(tip.x,tip.y+.15,tip.z,3,.08);smoke(tip.x,tip.y+.4,tip.z,10,.12,'#5a544c');SNDPTS.push({t:'fire',x:tip.x,z:tip.z,y:tip.y});return g;}
 function wallLamp(x,y,z,rot){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;const br=new THREE.Mesh(GEO.br||(GEO.br=new THREE.BoxGeometry(.08,.08,.3)),mBronze());br.position.z=.15;g.add(br);const bowl=new THREE.Mesh(GEO.lb||(GEO.lb=new THREE.LatheGeometry([[0,0],[.08,.01],[.12,.05],[.1,.06]].map(p=>new THREE.Vector2(p[0],p[1])),16)),mClay());bowl.position.set(0,.04,.3);g.add(bowl);const f=flameQ(.12,.2);f.position.set(0,.1,.3);g.add(f);FLAMES.push(f);world.add(g);const l=new THREE.PointLight(0xffa850,7,9,2);const wp=new THREE.Vector3(0,.3,.42).applyAxisAngle(new THREE.Vector3(0,1,0),rot);l.position.set(x+wp.x,y+wp.y,z+wp.z);world.add(l);flick.push({l,b:7});}
 function shaft(px,py,pz,L=12){const mat=MX.shaft||(MX.shaft=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{L:{value:L}},vertexShader:'varying float vz;varying vec3 vp;void main(){vz=position.z;vp=position.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float L;varying float vz;varying vec3 vp;void main(){float a=smoothstep(-L*.5,-L*.5+1.2,vz)*(1.0-smoothstep(L*.1,L*.5,vz));float e=1.0-smoothstep(.35,.62,max(abs(vp.x),abs(vp.y)));gl_FragColor=vec4(vec3(1.0,.82,.55)*a*e*.07,1.0);}'}));
@@ -1227,7 +1227,7 @@ function tapestry(x,y,z,w,h,rot,k=0){const g=new THREE.PlaneGeometry(w,h,14,6);c
  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,w+.3,8),mBronze());rod.rotation.z=Math.PI/2;rod.position.set(0,h/2+.02,.06);m.add(rod);
  for(const s of [-1,1]){const kn=new THREE.Mesh(GEO.knob||(GEO.knob=new THREE.SphereGeometry(.055,10,8)),mGold());kn.position.set(s*(w/2+.17),h/2+.02,.06);m.add(kn);}}
 /* lucerna di terracotta a piattino con beccuccio pizzicato (tipo dell'epoca persiana) */
-function oilLamp(x,y,z,rot=0,light=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
+function oilLamp(x,y,z,rot=0,light=0){if(light)moths(new THREE.Vector3(x,y+.22,z),5,.22);const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
  const b=new THREE.Mesh(GEO.olb||(GEO.olb=new THREE.LatheGeometry([[0,0],[.045,0],[.07,.015],[.085,.04],[.09,.05],[.08,.045],[.06,.025],[0,.02]].map(p=>new THREE.Vector2(p[0],p[1])),16)),mStd('lampclay',{color:'#b0703e',roughness:.8}));b.castShadow=true;g.add(b);
  const sp=new THREE.Mesh(GEO.ols||(GEO.ols=(()=>{const c=new THREE.ConeGeometry(.03,.07,8,1,true);c.rotateZ(Math.PI/2);c.translate(.1,.045,0);return c;})()),mStd('lampclay',{}));g.add(sp);
  const f=flameQ(.09,.15);f.position.set(.125,.07,0);g.add(f);FLAMES.push(f);world.add(g);
@@ -1487,6 +1487,47 @@ function windMat(m,key,h,flut=.3){m.customProgramCacheKey=()=>'wind'+key;const p
  mvPosition.xz+=uWind*wa*uGust*(1.1+wv*.9)+vec2(sin(uTime*3.3+wph+position.x*2.1),cos(uTime*2.9+wph+position.z*2.3))*wa*(.12+uGust*${flut});
  mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);};return m;}
 /* tessuto che sbatte: onde lungo la normale; top/h = bordo fisso (y locale) e altezza del telo */
+/* ===== Stoffe con il movimento calcolato in Blender (tools/stoffe/stoffe.py) =====
+   ogni stoffa ha pochi modi di movimento (morph target) e, per ogni fotogramma della simulazione, il peso di ciascuno */
+const STF={};
+function stoffa(id){return STF[id]||(STF[id]=new Promise((res,rej)=>CHL.load('assets/stoffe/'+id+'.glb',g=>{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});
+ const c=me.userData.cloth?JSON.parse(me.userData.cloth):null;g.scene.updateMatrixWorld(true);res({me,M:me.matrixWorld.clone(),c});},undefined,rej)));}/* la geometria è compressa (quantizzata): si tiene la trasformazione del nodo */
+function clothPlay(m,c,ph,amp=1){if(!c)return;m.morphTargetInfluences=new Array(c.k).fill(0);const F=c.w.length;
+ ACTORS.push((tt)=>{const g=WIND&&WIND.g?WIND.g.value:.5,a=amp*(.75+g*.5),f=((tt+ph)*c.fps)%F,i=Math.floor(f),u=f-i,A=c.w[i],B=c.w[(i+1)%F];
+  for(let k=0;k<c.k;k++)m.morphTargetInfluences[k]=(A[k]+(B[k]-A[k])*u)*a;});}
+function clothMesh(id,mat,place,ph,amp){stoffa(id).then(S2=>{if(!place.parent&&place!==world)return;const m=new THREE.Mesh(S2.me.geometry,mat);S2.M.decompose(m.position,m.quaternion,m.scale);m.castShadow=true;m.receiveShadow=true;place.add(m);clothPlay(m,S2.c,ph,amp);}).catch(()=>{});}
+/* drappo dello stendardo: porpora con bordo d'oro e una fila di rosette (motivo dei palazzi persiani) */
+function bannerTex(c){const k='ban'+c;if(TX[k])return TX[k];const [cv2,x]=cv(128,512);x.fillStyle=c;x.fillRect(0,0,128,512);
+ x.fillStyle='#c9a14a';x.fillRect(0,0,128,10);x.fillRect(0,0,8,512);x.fillRect(120,0,8,512);x.fillRect(0,490,128,22);
+ for(let y=70;y<470;y+=78){x.strokeStyle='#d8b35a';x.lineWidth=3;x.beginPath();x.arc(64,y,20,0,7);x.stroke();for(let p=0;p<12;p++){const a=p*Math.PI/6;x.beginPath();x.ellipse(64+Math.cos(a)*11,y+Math.sin(a)*11,6,2.6,a,0,7);x.fillStyle='#d8b35a';x.fill();}x.beginPath();x.arc(64,y,4,0,7);x.fill();}
+ for(let i=0;i<16;i++){x.fillStyle='#b88f3e';x.fillRect(4+i*8,496,4,16);}
+ const t=new THREE.CanvasTexture(cv2);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return TX[k]=t;}
+function banner(x,z,yTop,ry,c){const g=new THREE.Group();g.position.set(x,yTop,z);g.rotation.y=ry;world.add(g);
+ const rod=new THREE.Mesh(GEO.banr||(GEO.banr=new THREE.CylinderGeometry(.03,.03,1.15,10)),mStd('oro',{color:'#c9a14a',metalness:.8,roughness:.35}));rod.rotation.z=Math.PI/2;rod.position.y=.02;g.add(rod);
+ for(const s of [-1,1]){const k=new THREE.Mesh(GEO.bank||(GEO.bank=new THREE.SphereGeometry(.05,10,8)),rod.material);k.position.set(s*.6,.02,0);g.add(k);}
+ clothMesh('stendardo',MX['ban'+c]||(MX['ban'+c]=new THREE.MeshStandardMaterial({map:bannerTex(c),roughness:.9,side:THREE.DoubleSide})),g,x*1.7+z,1);}
+/* ===== Particelle: cenere, fumo dei focolari, polvere del cantiere, insetti attorno alle luci ===== */
+function ptsMat(color,op,size,add){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,uniforms:{map:{value:softTex()},color:{value:new THREE.Color(color)},op:{value:op},sz:{value:size},scale:{value:400}},
+ vertexShader:'attribute float life;uniform float sz,scale;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=sz*(1.+life*1.6)*scale/max(.3,-mv.z);vA=life<0.?0.:smoothstep(0.,.08,life)*(1.-smoothstep(.45,1.,life));}',
+ fragmentShader:'uniform sampler2D map;uniform vec3 color;uniform float op;varying float vA;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(color,t.a*vA*op);}'});}
+/* nuvolette di polvere: un serbatoio di granelli che si accendono quando qualcosa batte o cade */
+let PUFF=null;
+function puffSys(){if(PUFF&&PUFF.pts.parent)return PUFF;const n=140,pos=new Float32Array(n*3),life=new Float32Array(n).fill(-1),vel=new Float32Array(n*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('life',new THREE.BufferAttribute(life,1));
+ const m=ptsMat(SKYMODE==='sunset'?'#c8a27c':'#d9c7a3',.42,.32);const pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;world.add(pts);let nx=0;
+ PUFF={pts,emit(x,y,z,k=9,s=1){for(let j=0;j<k;j++){const i=nx;nx=(nx+1)%n;pos.set([x+(Math.random()-.5)*.25*s,y+Math.random()*.15,z+(Math.random()-.5)*.25*s],i*3);const a=Math.random()*6.28,v=(.25+Math.random()*.5)*s;vel.set([Math.cos(a)*v,.15+Math.random()*.35,Math.sin(a)*v],i*3);life[i]=0;}},
+  update(dt){m.uniforms.scale.value=innerHeight*.5;const w=WIND&&WIND.d?WIND.d.value:{x:1,y:0};for(let i=0;i<n;i++){if(life[i]<0)continue;life[i]+=dt/2.2;if(life[i]>=1){life[i]=-1;continue;}const k=i*3;vel[k]+=(w.x*.35-vel[k])*dt*.8;vel[k+2]+=(w.y*.35-vel[k+2])*dt*.8;vel[k+1]*=1-dt*.9;pos[k]+=vel[k]*dt;pos[k+1]+=vel[k+1]*dt;pos[k+2]+=vel[k+2]*dt;}g.attributes.position.needsUpdate=g.attributes.life.needsUpdate=true;}};
+ PSYS.push(PUFF);return PUFF;}
+function puff(x,y,z,k,s){if(Q==='bassa')return;puffSys().emit(x,y,z,k,s);}
+/* cenere che il vento solleva dalle travi carbonizzate (le porte furono bruciate molto tempo prima: niente fumo, Ne 1:3) */
+function ash(x,y,z){if(Q==='bassa')return;return particles({n:14,life:6,size:.05,grow:0,color:'#3b3631',op:.75,seed:Math.abs(x*13+z*7)|0,
+ spawn:(P3,V,r)=>{P3.set(x+(r()-.5)*1.6,y+r()*.4,z+(r()-.5)*1.2);V.set(.25+r()*.3,.05+r()*.18,(r()-.5)*.2);},drift:(v,k,dt,tt)=>{v[k+1]+=Math.sin(tt*2.1+k)*.18*dt-.03*dt;v[k+2]+=Math.cos(tt*1.7+k)*.12*dt;}});}
+/* insetti attorno a una luce: piccoli punti chiari che girano e cambiano rotta (c: posizione fissa o funzione) */
+function moths(c,n=7,r0=.35){if(Q==='bassa')return;const pos=new Float32Array(n*3),life=new Float32Array(n).fill(.3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('life',new THREE.BufferAttribute(life,1));
+ const m=ptsMat('#fff1c8',.7,.015,true);const pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=4;world.add(pts);
+ const M=[...Array(n)].map((_,i)=>({a:Math.random()*6.28,w:(1.6+Math.random()*2.4)*(Math.random()<.5?-1:1),r:r0*(.5+Math.random()),h:(Math.random()-.3)*.4,p:Math.random()*6.28}));const C=new THREE.Vector3();
+ PSYS.push({pts,update(dt,tt){m.uniforms.scale.value=innerHeight*.5;if(typeof c==='function')c(C);else C.copy(c);
+  M.forEach((q,i)=>{q.a+=q.w*dt+Math.sin(tt*7.3+q.p)*dt*3;q.r+=(Math.sin(tt*1.9+q.p*3)*.5)*dt*.4;q.r=Math.max(r0*.3,Math.min(r0*1.6,q.r));if(Math.random()<dt*.6)q.w*=-1;// cambiano rotta all'improvviso
+   pos[i*3]=C.x+Math.cos(q.a)*q.r;pos[i*3+1]=C.y+q.h+Math.sin(tt*5+q.p)*.07;pos[i*3+2]=C.z+Math.sin(q.a)*q.r;life[i]=.3+.05*Math.sin(tt*20+q.p);});g.attributes.position.needsUpdate=g.attributes.life.needsUpdate=true;}});}
 function clothMat(m,key,top=1e3,H=1,amp=.06){m.customProgramCacheKey=()=>'cloth'+key;const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);sh.uniforms.uTime=OLV_T;sh.uniforms.uGust=WIND.g;
  sh.vertexShader='uniform float uTime,uGust;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  float cm=${top<900?`clamp((${top.toFixed(3)}-position.y)/${H.toFixed(3)},0.,1.)`:'1.'};
@@ -1806,7 +1847,8 @@ function mason(x,z,face,c){const g=person({robe:c,sash:'#6a4a2a',hat:'cloth',hat
  const hm=new THREE.Group();const hd=new THREE.Mesh(GEO.hmh||(GEO.hmh=new THREE.CylinderGeometry(.018,.018,.34,6)),mWood());hd.position.y=-.17;hm.add(hd);
  const hh=new THREE.Mesh(GEO.hmk||(GEO.hmk=new THREE.BoxGeometry(.16,.07,.07)),mStd('ferro',{color:'#6d6a66',metalness:.8,roughness:.45}));hh.position.y=-.34;hm.add(hh);hm.position.y=-.6;hm.rotation.x=1.5;g.userData.arms[1].add(hm);
  const la=g.userData.arms[0];la.rotation.x=-1.0;la.rotation.z=-.35;g.userData.busy=[true,true];
- world.add(g);g.userData.col=addCol(x-.35,x+.35,z-.35,z+.35);MASONS.push({g,ph:Math.random(),sp:.75+Math.random()*.35});attachModel(g,['costruttore',1.72],'work');}
+ world.add(g);g.userData.col=addCol(x-.35,x+.35,z-.35,z+.35);MASONS.push({g,ph:Math.random(),sp:.75+Math.random()*.35});attachModel(g,['costruttore',1.72],'work');
+ let nxt=1+Math.random()*2;ACTORS.push((tt,dt)=>{nxt-=dt||.016;if(nxt>0)return;nxt=1.3+Math.random()*1.4;if(g.position.distanceTo(cam.position)<28)puff(x+Math.sin(face)*.6,.2,z+Math.cos(face)*.6,6,.7);});}/* polvere dei colpi sulla pietra */
 function carrier(path,c,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12',basket:1},opt);const g=person(o);
  const bk=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.CylinderGeometry(.3,.22,.24,14,1,true)),mStd('vimini',{color:'#a07a44',roughness:.95,map:clothTex(),side:THREE.DoubleSide}));bk.position.y=2.0*(o.tall||1);g.add(bk);
  const fill=new THREE.Mesh(GEO.baskf||(GEO.baskf=new THREE.SphereGeometry(.27,10,6,0,Math.PI*2,0,Math.PI/2)),mPBR('ashlar','#e6dccb'));fill.scale.y=.45;fill.position.y=2.1*(o.tall||1);g.add(fill);
@@ -2095,9 +2137,9 @@ function mosaicTex(){if(TX.mosaic)return TX.mosaic;const c=document.createElemen
 function stepMerlons(x0,z0,x1,z1,y,step=.9){const parts=[];const L=Math.hypot(x1-x0,z1-z0),n=Math.floor(L/step),ux=(x1-x0)/L,uz=(z1-z0)/L,rot=Math.atan2(-uz,ux);
  for(let i=0;i<n;i++){const t=(i+.5)*L/n,cx=x0+ux*t,cz=z0+uz*t;[[.56,.22],[.4,.22],[.24,.22]].forEach(([w,h],k)=>{const b=new THREE.BoxGeometry(w,h,.5);b.translate(0,y+h/2+k*.22,0);b.rotateY(rot);b.translate(cx,0,cz);parts.push(b);});}
  const m=new THREE.Mesh(mergeGeometries(parts),mPlaster());m.castShadow=m.receiveShadow=true;world.add(m);}
-function hanging(x0,x1,z,yTop,sag,color){const seg=24,g=new THREE.PlaneGeometry(x1-x0,1.1,seg,4);const p=g.attributes.position;
- for(let i=0;i<p.count;i++){const u=(p.getX(i)+(x1-x0)/2)/(x1-x0),y=p.getY(i),s=Math.sin(u*Math.PI)*sag;p.setY(i,yTop-.55+y-s*(1-(y+.55)/1.1*.3));p.setZ(i,Math.sin(u*Math.PI*6)*.05);}
- g.computeVertexNormals();const hk='hangW'+color+yTop;const m=new THREE.Mesh(g,MX[hk]||(MX[hk]=clothMat(mStd('hang'+color,{color,roughness:.95,side:THREE.DoubleSide,map:clothTex()}),hk,yTop,1.4,.07)));m.position.set((x0+x1)/2,0,z);m.castShadow=true;world.add(m);
+function hanging(x0,x1,z,yTop,sag,color){/* tenda simulata in Blender (2,3 m, con la sua curva): qui la si adatta alla larghezza tra le colonne */
+ const gT=new THREE.Group();gT.position.set((x0+x1)/2,yTop,z);gT.scale.set((x1-x0)/2.3,1,1);world.add(gT);
+ clothMesh('tenda',MX['hangS'+color]||(MX['hangS'+color]=mStd('hangS'+color,{color,roughness:.95,side:THREE.DoubleSide,map:clothTex()})),gT,x0*.9+z*.37,1);
  const cord=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,x1-x0,6),mStd('cordaPorpora',{color:'#5a1f63',roughness:.8}));cord.rotation.z=Math.PI/2;cord.position.set((x0+x1)/2,yTop+.02,z);world.add(cord);}
 function courtNote(){const fv=firstVerse('Est 1:5');
  openPanel(`<p class="who">Nota sul cortile</p><h2>Il cortile del palazzo di Susa</h2>
@@ -2123,6 +2165,7 @@ function royalCourt(colG){const PL=mPlaster(),WD=mWood(),GD=mGold();
   const b=new THREE.Mesh(GEO.pilb||(GEO.pilb=new THREE.CylinderGeometry(.3,.34,.24,20)),MAR);b.position.set(x,.12,z);world.add(b);
   const cap=new THREE.Mesh(GEO.pilc||(GEO.pilc=new THREE.CylinderGeometry(.3,.2,.3,20)),MAR);cap.position.set(x,4.45,z);world.add(cap);
   const ring=new THREE.Mesh(GEO.ring||(GEO.ring=new THREE.TorusGeometry(.2,.035,8,20)),SIL);ring.rotation.x=Math.PI/2;ring.position.set(x,4.0,z);world.add(ring);addCol(x-.25,x+.25,z-.25,z+.25);}
+ banner(-1.1,-11.3,7.7,0,'#5a1e4a');banner(7.1,-11.3,7.7,0,'#5a1e4a');/* stendardi ai lati del trono (invenzione del gioco) */
  const row=(pts,z)=>{for(let i=0;i<pts.length-1;i++)hanging(pts[i]+.2,pts[i+1]-.2,z,4.0,.45,i%2?'#3d6fa8':'#f3efe6');};
  row([11,13.5,15.6],1.5);row([11,13.5,16,18.5],10.5);
  act(13.5,9.6,'Esamina le tende del cortile',()=>say([N('Nel cortile del palazzo di Susa pendono tende di lino bianco e di stoffa azzurra, fissate con corde di lino fine e di porpora ad anelli d\'argento e a colonne di marmo. Il pavimento è un mosaico di porfido, marmo, madreperla e marmo nero.','Est 1:5-6'),N('Qui regnò Assuero, il re del libro di Ester; Artasèrse, il re di Neemia, abitava nella stessa fortezza.','Ne 1:1; Est 1:2')]));
@@ -2224,6 +2267,9 @@ function zoneC(){sky('#0d1220','night');GY=heightCF;TH=heightCF;const rb='#5e554
  /* oltre le macerie si scende nella valle del Chidron e la si risale verso nord, sotto le mura orientali (Ne 2:15) */
  triggers.push({test:x=>x>38.5,fn:()=>{if(S.f.kid)return;S.f.kid=1;say([N('Neemia scende nella valle del torrente e la risale di notte, esaminando le mura.','Ne 2:15')]);}});
  triggers.push({test:(x,z)=>x>39&&z<-23,fn:()=>endAct2()});
+ for(const [x,z] of [[9,1.6],[25,1.8],[-30,1.7]])ash(x,GY(x,z)+.15,z);/* cenere sollevata dalle travi bruciate */
+ for(const [x,z,h] of [[-36,-6,4.3],[-22,-26,6.5],[4,-31,6.5],[20,-22,6.5]])smoke(x,GY(x,z)+h,z,14,.2,'#77767c');/* fumo dei focolari nelle case */
+ moths(C=>C.copy(lantern.position),6,.3);/* insetti attorno alla lanterna */
  dressC();place(-30,-5,Math.PI);setObj(!S.f.e4?'o4':!S.f.e5?'o5':!S.f.e6?'o6':'o6b');}
 function ghost(m){m.material=m.material.clone();m.material.visible=false;m.castShadow=false;return m;}
 /* ===== Gerusalemme con la sua forma (Atto II, ispezione notturna di Ne 2:13-15) =====
