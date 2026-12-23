@@ -345,3 +345,16 @@ Sul telefono i personaggi animati scendono da circa 20.000 a **12.000 triangoli*
 Perché solo l'AO e non una nuova normal map: i modelli Meshy hanno già una normal map dettagliata, che resta valida anche sul modello semplificato. Una normal map ricotta dal modello pesante (provata sulla scorta, script `tools/dettagli/nbake.py`) non migliorava il risultato e dava macchie dove il modello semplificato si discosta troppo da quello pesante.
 
 Procedura (`tools/dettagli/`): `aobake.py` cuoce l'AO nelle UV del modello pesante, che sono le stesse del modello semplificato perché questo ne deriva; `apply.mjs` la aggiunge al materiale; `run_all.sh` (personaggi) e `run_props.sh` (oggetti e personaggi statici) rifanno tutte le versioni telefono e PC. I file Meshy compressi con meshopt vanno prima decompressi (`decomp.mjs`), perché l'importatore di Blender non li legge.
+
+## Oggetti staccati dal corpo e vesti che si muovono meglio
+
+**Oggetti staccati.** Lance, bastoni, spade, coppa, ciotola, rotolo, cesta, scudo, lira, martello, pietra e coltello non fanno più parte della maglia del corpo: `tools/vesti/split.mjs` ne fa mesh separate («Oggetto_<nome>») legate a un solo osso, e nel gioco `heldPrepare()` le trasforma in oggetti figli di quell'osso (mano, avambraccio, bacino o `Prop_RightHand` per le aste che restano dritte). Così non si deformano mai, e si possono posare e riprendere:
+
+- `heldDrop(gruppo, nome, x, z)` posa l'oggetto a terra nel punto dato;
+- `heldTake(gruppo, nome)` lo rimette nella mano.
+
+Quando un personaggio posa ciò che teneva, il braccio torna libero (clip `idle_free`, `walk_free`, senza il blocco del braccio di `HOLD`). Prova nel gioco: nell'Atto III i portatori posano la cesta presso le mura, perché i costruttori prendano le pietre (Ne 4:10), e la riprendono prima di tornare indietro.
+
+**Vesti.** `tools/vesti/smooth.mjs` fa ciò che in Blender fa lo «Smooth» del Weight Paint: smussa i pesi dello scheletro sulla parte bassa di tuniche e mantelli, anche attraverso le cuciture delle UV, e lega di più al bacino la parte alta della veste. Mani, braccia, piedi, testa e oggetti restano esclusi. Risultato: meno stiramenti scuri tra le gambe durante la camminata e meno rigonfiamenti (per esempio la veste del coppiere). Applicato con intensità piena a 13 personaggi con vesti lunghe e moderata al messaggero; scorta, guardia, portatore e costruttore (tuniche corte o calzoni) restano com'erano.
+
+`tools/vesti/build.sh` rifà tutto (vesti, oggetti, AO, versioni telefono e PC) partendo dai modelli con scheletro di Meshy.

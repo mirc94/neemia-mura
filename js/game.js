@@ -887,6 +887,16 @@ const ANIMGLB=new Set(['costruttore','re_artaserse','regina','neemia_coppiere','
 /* la clip «Idle» di Meshy tiene il bacino girato di ~43°: lo riportiamo di fronte (ruotando rotazione e posizione di Hips attorno alla verticale) */
 /* chi tiene un oggetto in mano non dondola quel braccio: le clip non muovono la spalla, il braccio e la mano che reggono l'oggetto */
 const HOLD={re_artaserse:['Right'],neemia_coppiere:['Right'],neemia_governatore:['Right'],hanani:['Right'],scorta:['Right'],scriba:['Right','Left'],semaia:['Right'],portatore:['Left'],guardia_mura:['Right','Left'],levita_cantore:['Left']};
+/* oggetti staccati dal corpo: ogni mesh «Oggetto_<nome>» legata a un solo osso diventa una mesh normale figlia di quell'osso */
+function heldPrepare(src){src.updateMatrixWorld(true);const L=[];src.traverse(o=>{if(o.isSkinnedMesh&&/^Oggetto_/.test(o.name))L.push(o);});
+ for(const o of L){const sk=o.skeleton,j=o.geometry.attributes.skinIndex.getX(0),bone=sk.bones[j];if(!bone)continue;
+  const M=new THREE.Matrix4().multiplyMatrices(sk.boneInverses[j],o.bindMatrix);const ge=o.geometry.clone();ge.deleteAttribute('skinIndex');ge.deleteAttribute('skinWeight');
+  for(const n of ['position','normal','tangent']){const at=ge.attributes[n];if(at&&!(at.array instanceof Float32Array)){const f=new Float32Array(at.count*at.itemSize);for(let i=0;i<at.count;i++)for(let c=0;c<at.itemSize;c++)f[i*at.itemSize+c]=at.getComponent(i,c);ge.setAttribute(n,new THREE.BufferAttribute(f,at.itemSize));}}// i modelli compressi hanno posizioni intere normalizzate: prima di trasformarle vanno in virgola mobile
+  ge.applyMatrix4(M);ge.computeBoundingSphere();
+  const m=new THREE.Mesh(ge,o.material);m.name=o.name;m.castShadow=true;m.receiveShadow=true;m.userData.held=o.name.slice(8);bone.add(m);o.parent.remove(o);}}
+function heldDrop(g,name,x,z){const h=g.userData.held&&g.userData.held[name];if(!h||h.down)return false;const o=h.obj;world.attach(o);o.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(o);o.position.x+=x-(b.min.x+b.max.x)/2;o.position.z+=z-(b.min.z+b.max.z)/2;o.position.y-=b.min.y-.01;h.down=true;g.userData.free=true;return true;}
+function heldTake(g,name){const h=g.userData.held&&g.userData.held[name];if(!h||!h.down)return false;const o=h.obj;h.bone.add(o);o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.down=false;g.userData.free=Object.values(g.userData.held).some(v=>v.down);return true;}
 function holdClip(c,sides){const re=new RegExp('^('+sides.join('|')+')(Shoulder|Arm|ForeArm|Hand)\\.');c.tracks=c.tracks.filter(t=>!re.test(t.name));}
 function uprightClip(c){const qt=c.tracks.find(t=>/Hips\.quaternion$/.test(t.name));if(!qt)return;const v=qt.values,q0=new THREE.Quaternion(v[0],v[1],v[2],v[3]);
  const e=new THREE.Euler().setFromQuaternion(q0,'YXZ');if(Math.abs(e.y)<.15)return;const cq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-e.y),q=new THREE.Quaternion();
@@ -894,16 +904,20 @@ function uprightClip(c){const qt=c.tracks.find(t=>/Hips\.quaternion$/.test(t.nam
  const pt=c.tracks.find(t=>/Hips\.position$/.test(t.name));if(pt){const p=pt.values,cs=Math.cos(-e.y),sn=Math.sin(-e.y),x0=p[0],z0=p[2];for(let i=0;i<p.length;i+=3){const x=p[i]-x0,z=p[i+2]-z0;p[i]=x0+x*cs+z*sn;p[i+2]=z0-x*sn+z*cs;}}}
 function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
  const o=skClone(src);o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
- if(!src.userData.fixed){src.userData.fixed=1;for(const c of src.userData.clips||[]){uprightClip(c);if(HOLD[cm[0]])holdClip(c,HOLD[cm[0]]);}}
+ if(!src.userData.fixed){src.userData.fixed=1;heldPrepare(src);const cl=src.userData.clips||[];for(const c of [...cl]){uprightClip(c);if(HOLD[cm[0]]){const fr=c.clone();fr.name=c.name+'_free';cl.push(fr);holdClip(c,HOLD[cm[0]]);}}}
  const mx=new THREE.AnimationMixer(o),clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
- for(const n of ['idle','walk','work']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(n===anim||(anim==='walk'&&n==='idle')?1:0);}}
- if(!act[anim]&&act.idle)act.idle.setEffectiveWeight(1);
+ for(const n of ['idle','walk','work','idle_free','walk_free','work_free']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(0);}}
+ /* oggetti tenuti in mano (staccati dal corpo in tools/vesti): si possono posare e riprendere con heldDrop / heldTake */
+ const HD_={};o.traverse(q=>{if(q.userData.held)HD_[q.userData.held]={obj:q,bone:q.parent,p:q.position.clone(),q:q.quaternion.clone(),s:q.scale.clone(),down:false};});g.userData.held=HD_;g.userData.free=false;
+ const base=act[anim]?anim:'idle';const setW=(n,w)=>{const fr=g.userData.free&&act[n+'_free'];if(act[n])act[n].setEffectiveWeight(fr?0:w);if(act[n+'_free'])act[n+'_free'].setEffectiveWeight(fr?w:0);};
+ const weights=m=>{setW('idle',base==='walk'?1-m:base==='idle'?1:0);setW('walk',base==='walk'?m:0);setW('work',base==='work'?1:0);};weights(0);
  /* lance e bastoni: l'osso Prop_<mano> segue la posizione della mano ma non ne prende la rotazione, così l'oggetto resta dritto */
  const props=[];o.traverse(b=>{if(b.isBone&&/^Prop_/.test(b.name)){const h=o.getObjectByName(b.name.slice(5));if(h&&h.isBone)props.push([b,h]);}});const pv=new THREE.Vector3();
  const propTick=()=>{for(const [b,h] of props){h.updateWorldMatrix(true,false);h.getWorldPosition(pv);b.parent.updateWorldMatrix(true,false);b.parent.worldToLocal(pv);b.position.copy(pv);}};
  mx.setTime(Math.random()*7);propTick();let lx=g.position.x,lz=g.position.z,mv=0,acc=0;const wp=new THREE.Vector3();
  ACTORS.push((tt,dt)=>{dt=dt||.016;acc+=dt;
-  if(anim==='walk'&&act.walk){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,dt*8);act.walk.setEffectiveWeight(mv);if(act.idle)act.idle.setEffectiveWeight(1-mv);}
+  if(anim==='walk'&&act.walk){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,dt*8);}
+  if(act.idle_free||anim==='walk')weights(mv);
   g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);acc=0;if(props.length)propTick();});}).catch(()=>attachModel(g,cm,anim,true));}
 function attachModel(g,cm,anim='idle',noAnim){if(!noAnim&&Q!=='bassa'&&ANIMGLB.has(cm[0]))return attachAnimated(g,cm,anim);Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
  const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
@@ -1810,7 +1824,9 @@ function crowdE(lo){
 
 function worker(path,c,load=true,speed=1.1){const o={robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12'};if(load)o.spearL=1;else o.sword=1;const g=person(o);if(load){const st=new THREE.Mesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'));st.scale.setScalar(.5);st.position.set(.12,1.9,0);st.rotation.z=-.06;g.add(st);const ra=g.userData.arms[1];ra.rotation.x=0;ra.rotation.z=3.0;}world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:load?[0]:[0,1]});}
 function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKERS){w.t+=dt*w.speed/w.len*.5;const c=w.t%2.8;let f,dir,moving=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;moving=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;moving=false;}
- const sm=f*f*(3-2*f),x=w.path[0]+(w.path[2]-w.path[0])*sm,z=w.path[1]+(w.path[3]-w.path[1])*sm;const step=Math.hypot(x-(w.px??x),z-(w.pz??z));w.px=x;w.pz=z;
+ const sm=f*f*(3-2*f),x=w.path[0]+(w.path[2]-w.path[0])*sm,z=w.path[1]+(w.path[3]-w.path[1])*sm;
+ const hc=w.g.userData.held&&w.g.userData.held.cesta;if(hc){const at=c>=1.04&&c<1.36;// presso le mura posa la cesta perché i costruttori prendano le pietre (Ne 4:10), poi la riprende
+  if(at&&!hc.down){const ry=w.g.rotation.y;heldDrop(w.g,'cesta',x+Math.sin(ry)*.5+Math.cos(ry)*.22,z+Math.cos(ry)*.5-Math.sin(ry)*.22);}/* davanti ai piedi, un po' di lato */else if(!at&&hc.down)heldTake(w.g,'cesta');}const step=Math.hypot(x-(w.px??x),z-(w.pz??z));w.px=x;w.pz=z;
  w.ph=(w.ph||0)+step/.62*Math.PI*(w.animal?1.3:1);const amt=Math.min(1,step/(dt*.35+1e-4));w.amt=(w.amt||0)+(amt-(w.amt||0))*.15;
  const bob=Math.abs(Math.sin(w.ph))*.035*w.amt;w.g.position.set(x,(w.y0||0)+bob,z);
  if(moving)w.g.rotation.y=Math.atan2((w.path[2]-w.path[0])*dir,(w.path[3]-w.path[1])*dir);
