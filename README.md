@@ -318,3 +318,19 @@ Scelte di gioco: la posizione delle armi accanto alle guardie, del corno sullo s
 La versione si sceglie nella schermata iniziale («Versione») o in Opzioni › Versione (ricarica la pagina; la partita salvata resta). Senza scelta il gioco usa «telefono» sui dispositivi touch e «PC» sugli altri; la scelta resta salvata nel browser (`neemiaVer`).
 
 Nel codice: `HDSET` elenca i modelli che hanno una copia ad alta risoluzione; `hdLoad()` la carica nella versione PC e, se manca o non si carica, usa quella leggera. Le copie ad alta risoluzione partono dai file originali Meshy (oggetti, personaggi statici) o dai modelli con scheletro già corretti per gli oggetti in mano (personaggi animati); script in `tools/hd/`.
+
+## Luce cotta in Blender (lightmap)
+
+Negli interni del palazzo di Susa (sala del trono, archivio, cantina, cancelleria) e nella residenza di Neemia e nella casa di Semaia la luce indiretta è calcolata una volta con Blender (Cycles) e salvata in una lightmap: rimbalzi della luce dei bracieri e del sole sulle pareti, angoli e sottoscala più scuri, riflessi caldi sul pavimento. La luce diretta resta in tempo reale (ombre, fiamme che tremolano); la luce ambiente uniforme di queste zone è abbassata, perché la sostituisce quella calcolata.
+
+| Zona | Superfici | Lightmap PC | Lightmap telefono |
+|---|---|---|---|
+| A · Susa | 561 | `assets/baked/zoneA.webp` 1024 px | `zoneA_lo.webp` 512 px |
+| E · residenza e casa di Semaia | 144 | `zoneE.webp` 1024 px | `zoneE_lo.webp` 512 px |
+
+Procedura (`tools/bake/`):
+1. `esporta_zona.py <atto> <uscita>` apre il gioco con Playwright ed esegue `export.js`: triangoli delle superfici statiche in coordinate del mondo, colore medio di ogni materiale, luci della scena. Personaggi, oggetti modellati e superfici trasparenti sono esclusi (gli oggetti modellati restano come ostacoli).
+2. `bake.py <prefisso> <risoluzione> <campioni> [cielo] [x0,x1,z0,z1]` (Blender 5.3 come modulo Python `bpy`): ricostruisce la scena, crea le UV della lightmap (proiezione intelligente, densità uniforme, un'unica tavola), ricrea le luci con le stesse unità fisiche di three.js e cuoce la luce diffusa **indiretta** con Cycles (1024 px, 96 campioni: circa 11 minuti per Susa su CPU).
+3. `pack.py` riduce il rumore, codifica in sRGB, salva le due risoluzioni e le UV (uint16) con le chiavi delle superfici.
+
+Nel gioco `applyBake()` riconosce ogni superficie dalla sua chiave (numero di vertici, centro e misure nel mondo), le dà la seconda UV (`uv1`) e una copia del materiale con `lightMap` (intensità π/k). In Opzioni › «Luce cotta» si può spegnere per confrontare.
