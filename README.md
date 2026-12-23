@@ -382,3 +382,31 @@ Note:
 - Il mantello di Neemia governatore è pesato sul braccio sinistro: muovendo quel braccio si deformerebbe, quindi per lui i gesti usano solo capo e busto.
 - **Invenzioni del gioco**: la mano sul petto nella preghiera, le pause della guardia, il modo di chinarsi del portatore e il suonatore che si piega indietro. La Bibbia dice solo che Neemia pregò prima di rispondere al re, che c'erano guardie, che chi portava i carichi teneva l'arma e che il suonatore di corno stava accanto a Neemia.
 - **Limiti**: i modelli di Meshy non hanno ossa del viso né forme per la bocca, quindi non ci sono espressioni del volto né labbra che si muovono con la voce. La tristezza di Neemia si vede dalla postura. Il suonatore di corno è un modello senza scheletro (Meshy non è riuscito a stimarne la posa): tiene già il corno alla bocca e può solo piegarsi. Gli scribi alla scrivania sono figure semplici, perché i modelli sono in piedi.
+
+## Gerusalemme con la sua forma (Atto II)
+
+L'ispezione notturna (Ne 2:13-15) ora si svolge su un terreno con il suo rilievo, non più su un piano. `heightC()` in `game.js` descrive la forma:
+
+- dentro le mura la città sale verso nord e verso la collina dell'Ofel;
+- fuori dalle mura c'è una scarpata, poi il pendio scende;
+- lungo il percorso si parte dalla Porta della Valle, si scende alla Fonte della Grossa Serpe e alla Porta dei Mucchi di Cenere, fino alla Porta della Fonte e alla Piscina del Re, il punto più basso, dove le valli si incontrano;
+- oltre le macerie si scende nella valle del Chidron e la si risale verso nord: le mura orientali restano in alto sul pendio, a sinistra. L'atto finisce in fondo a questo tratto (prima finiva appena entrati nella valle);
+- intorno a sud e a est ci sono la valle di Innom e il Monte degli Ulivi.
+
+Le quote sono ridotte rispetto al vero (in tutto circa 8 m di dislivello), perché il percorso resti camminabile. Lo spiazzo della Fonte e il fondo della Piscina del Re sono piani. La vista del giocatore, la lanterna, le etichette, gli animali, il segnale della modalità Facile e le inquadrature seguono il terreno. Gli oggetti costruiti per un suolo piano vengono posati sul rilievo da `grounded()`: i pezzi piccoli si abbassano fino al punto più basso del suolo sotto di loro, quelli lunghi o fusi si adagiano vertice per vertice.
+
+**Kit di mura fatto in Blender.** `tools/kit/mura_kit.py` (Blender come modulo Python) costruisce pezzi riutilizzabili fatti di conci sbozzati, con gli spigoli smussati e le creste diroccate:
+
+| Pezzo | Misure | Uso |
+|---|---|---|
+| `dritto_a`, `dritto_b`, `dritto_c` | 4 m, alti 4–5 m | tratti dritti, scelti a caso e girati |
+| `breccia` | 5 m | muro franato fino a poco più di un metro (Ne 2:13) |
+| `porta` | 5,2 m, varco di 2 m | Porta della Valle, dei Mucchi di Cenere, della Fonte |
+| `torre` | 4,6 × 4,6 m, alta 7 m | agli angoli e lungo le mura orientali |
+| `roccia_a`, `roccia_b`, `roccia_c` | 2–6 m | rocce affioranti di calcare sui pendi |
+
+Il colore è dipinto con un materiale procedurale e cotto in una texture insieme alle ombre negli incavi (AO): ogni concio ha un tono suo, ci sono colature scure sotto le creste, terra alla base, muschio sulle facce rivolte in alto e nei corsi bassi, e fuliggine dove passò il fuoco, forte intorno alle porte bruciate (Ne 1:3; 2:13). Versione telefono con texture 512 (`assets/kit`), versione PC con texture 1024 (`assets/kit_hd`).
+
+Nel gioco `kitRun()` posa i pezzi lungo ogni tratto e li piega perché la base segua il terreno, salendo e scendendo. Sotto il livello del suolo c'è una fondazione di 1,4 m, così il muro non resta mai sospeso sul lato in discesa. Ai piedi delle mura orientali ci sono pietre rotolate giù dal pendio.
+
+Invenzioni del gioco: la forma esatta del terreno, la posizione delle torri, le rocce e il percorso nel Chidron. La Bibbia dice da quali porte passò Neemia, che l'animale non poteva passare presso la Porta della Fonte e la Piscina del Re, e che risalì la valle del torrente di notte (Ne 2:13-15).
