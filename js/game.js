@@ -152,25 +152,80 @@ function briefSpeech(key){const b=BRIEF[key];return ACTS[key]+'. '+(b.prima?'Fin
 const curKey=()=>S.zone==='D'&&S.f.act4?'D2':S.zone;
 
 /* ---------- regia: dissolvenze e inquadrature d'apertura ---------- */
+/* ===== Scene d'intermezzo girate in Blender =====
+   tools/cine/regia.py anima la camera in Blender (fotogrammi chiave su curve di Bézier, bersaglio seguito, focale)
+   e la registra fotogramma per fotogramma in assets/cine/<scena>.json; qui la si riproduce, con le figure e gli eventi della scena. */
+const TRK={};const trackJ=id=>TRK[id]||(TRK[id]=fetch('assets/cine/'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json();}));
+const _cq2=new THREE.Quaternion(),_cqp=new THREE.Quaternion(),_cvp=new THREE.Vector3(),_cep=new THREE.Euler(0,0,0,'YXZ');
+function trackPose(tr,t,pos,q){const n=tr.f.length,f=Math.max(0,Math.min(n-1.0001,t*tr.fps)),i=Math.floor(f),u=f-i,a=tr.f[i],b=tr.f[i+1];
+ pos.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);q.set(a[3],a[4],a[5],a[6]);_cq2.set(b[3],b[4],b[5],b[6]);q.slerp(_cq2,u);return a[7]+(b[7]-a[7])*u;}
+/* parti: [{id, sub, setup(), ev(t,T), end(), toPlayer, hold}]; tra una parte e l'altra una breve dissolvenza in nero */
+function playCut(parts,done,title=''){S.ui=true;const fov0=cam.fov;let k=-1,el=0,tr=null,part=null,busy=true;
+ const ease=x=>x*x*(3-2*x);
+ const start=()=>{if(!CINE||CINE.tag!==tag)return;part=parts[k];trackJ(part.id).then(t=>{if(!CINE||CINE.tag!==tag)return;tr=t;el=0;part.setup&&part.setup();$('#cineS').textContent=part.sub||'';busy=false;if(k>0)fade(0,550);})
+  .catch(()=>{if(!CINE||CINE.tag!==tag)return;part.setup&&part.setup();part.ev&&part.ev(1e9,1);part.end&&part.end();part=null;next();});};
+ const next=()=>{busy=true;tr=null;k++;if(k>=parts.length){part=null;endCine();return;}
+  if(k>0)fade(1,450,start);else start();};
+ const tag={};
+ CINE={tag,done,tick:dt=>{if(busy||!tr)return;el+=Math.min(dt,1/20);const T=(tr.f.length-1)/tr.fps;let fov=trackPose(tr,Math.min(el,T),cam.position,cam.quaternion);
+   if(part.toPlayer){const b=1.5,w=ease(Math.max(0,Math.min(1,(el-(T-b))/b)));if(w>0){_cvp.set(P.x,1.65+GY(P.x,P.z),P.z);_cep.set(P.pitch,P.yaw,0,'YXZ');_cqp.setFromEuler(_cep);cam.position.lerp(_cvp,w);cam.quaternion.slerp(_cqp,w);fov+=(fov0-fov)*w;}}
+   cam.fov=fov;cam.updateProjectionMatrix();part.ev&&part.ev(el,T);
+   if(el>=T+(part.hold||0)){const p=part;if(k<parts.length-1){busy=true;fade(1,450,()=>{if(!CINE||CINE.tag!==tag)return;p.end&&p.end();part=null;k++;start();});}else{p.end&&p.end();part=null;endCine();}}},
+  fin:()=>{/* saltata: si porta la scena allo stato finale */const from=part?k:k+1;for(let j=Math.max(0,from);j<parts.length;j++){const p=parts[j];if(j>k||!tr)p.setup&&p.setup();p.ev&&p.ev(1e9,1);p.end&&p.end();}k=parts.length;part=null;cam.fov=fov0;cam.updateProjectionMatrix();}};
+ $('#cineT').textContent=title;$('#cineS').textContent='';document.body.classList.add('cine');SND.cine&&SND.cine(true);next();}
+/* figure che si muovono lungo un percorso durante una scena: [{cm, robe}], percorso [[x,z],...], velocità, distanza tra l'uno e l'altro */
+function cutWalkers(list,path,speed,gap,y0=null,t0=0){const segs=[];let L=0;for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);segs.push([L,d]);L+=d;}
+ const at=s=>{s=Math.max(0,Math.min(L,s));let i=0;while(i<segs.length-1&&s>segs[i][0]+segs[i][1])i++;const [a,d]=segs[i],u=(s-a)/d,p=path[i],q=path[i+1];return [p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,Math.atan2(q[0]-p[0],q[1]-p[1])];};
+ const gs=list.map(c=>{const g=person({robe:c.robe||'#8a7a5a',sash:c.sash||'#5a4030',hat:'cloth',hatC:c.hatC||'#e8e0cc',beard:'#2a1c12'});world.add(g);attachModel(g,c.cm,'walk');return g;});
+ const s0=(gs.length-1)*gap;// all'inizio l'ultimo è all'inizio del percorso; il primo si ferma alla fine
+ const put=t=>{const sl=Math.min(L,s0+Math.max(0,t-t0)*speed);gs.forEach((g,i)=>{const [x,z,r]=at(sl-i*gap);g.position.set(x,y0===null?GY(x,z):y0,z);g.rotation.y=r;});};
+ put(0);return {gs,put,len:L,rm:()=>gs.forEach(g=>world.remove(g))};}
+/* battenti della Porta dei Pesci divisi in due ante, ognuna con il suo cardine, per vederle chiudersi */
+function gateLeaves(){const G=Z.gd;if(!G||G.userData.leaves)return G&&G.userData.leaves;G.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(G);if(b.isEmpty())return null;
+ const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,L=new THREE.Group(),Rr=new THREE.Group();L.position.set(b.min.x,0,cz);Rr.position.set(b.max.x,0,cz);world.add(L,Rr);
+ const ms=[];G.traverse(o=>{if(o.isMesh)ms.push(o);});
+ for(const m of ms){let ge=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();for(const n of Object.keys(ge.attributes)){const at=ge.attributes[n];if(!(at.array instanceof Float32Array)){const f=new Float32Array(at.count*at.itemSize);for(let i=0;i<at.count;i++)for(let c=0;c<at.itemSize;c++)f[i*at.itemSize+c]=at.getComponent(i,c);ge.setAttribute(n,new THREE.BufferAttribute(f,at.itemSize));}}
+  ge.applyMatrix4(m.matrixWorld);const pa=ge.attributes.position,keepL=[],keepR=[];for(let t=0;t<pa.count;t+=3){const x=(pa.getX(t)+pa.getX(t+1)+pa.getX(t+2))/3;(x<cx?keepL:keepR).push(t);}
+  for(const [arr,piv] of [[keepL,L],[keepR,Rr]]){if(!arr.length)continue;const g2=new THREE.BufferGeometry();for(const n of Object.keys(ge.attributes)){const at=ge.attributes[n],sz=at.itemSize,f=new Float32Array(arr.length*3*sz);arr.forEach((t,j)=>{for(let v=0;v<3;v++)for(let c=0;c<sz;c++)f[(j*3+v)*sz+c]=at.getComponent(t+v,c);});g2.setAttribute(n,new THREE.BufferAttribute(f,sz));}
+   g2.translate(-piv.position.x,0,-piv.position.z);const mm=new THREE.Mesh(g2,m.material);mm.castShadow=mm.receiveShadow=true;piv.add(mm);}}
+ G.visible=false;const lv={L,R:Rr,set:a=>{L.rotation.y=-a;Rr.rotation.y=a;}};G.userData.leaves=lv;return lv;}
+/* le scene */
+const CUTS={
+ /* Atto II: l'arrivo all'alba (Ne 2:11), poi la notte dell'ispezione lungo le brecce (Ne 2:12-13) */
+ C:()=>{let grp=null,fl=[];return [
+  {id:'alba_arrivo',sub:'Gerusalemme · Neemia arriva e vi resta tre giorni (Ne 2:11)',
+   setup:()=>{fl=flick.slice();sky('#0d1220','dawn');grp=cutWalkers([{cm:['neemia_governatore',1.77],robe:'#2f5d9e'},{cm:['scorta',1.78]},{cm:['scorta',1.75]}],[[0,27],[3,21],[6,15.5],[8,9.5]],1.3,1.6,null,.3);},
+   ev:t=>grp&&grp.put(t),end:()=>{grp&&grp.rm();grp=null;sky('#0d1220','night');flick.push(...fl);}},// sky() azzera le luci che tremolano: si rimettono
+  {id:'brecce_notte',sub:'Di notte, alla luce della luna, Neemia esce a esaminare le mura (Ne 2:12-13)',toPlayer:true}];},
+ /* Atto IV: la porta si chiude, le mura sono complete (Ne 6:15) */
+ porta:()=>{let lv=null,bar=null;return [{id:'porta_chiude',sub:'Porta dei Pesci · 25 di elul: le mura sono complete (Ne 6:15)',hold:.4,
+  setup:()=>{if(Z.gp)Z.gp.visible=false;if(Z.gd)Z.gd.visible=true;lv=gateLeaves();if(lv)lv.set(1.35);
+   bar=new THREE.Mesh(new THREE.BoxGeometry(2.5,.17,.17),mPBR('planks','#6a4a2a'));bar.castShadow=true;bar.position.set(-30,3.9,-19.62);world.add(bar);Z.bar=bar;},
+  ev:t=>{const e=x=>x*x*(3-2*x),c=e(Math.max(0,Math.min(1,(t-1.2)/3.8)));if(lv)lv.set(1.35*(1-c));// i battenti girano sui cardini e si chiudono
+   if(bar){const d=e(Math.max(0,Math.min(1,(t-5.6)/1)));bar.position.y=3.9-1.75*d;}}}];},// la sbarra scende nei suoi alloggiamenti (Ne 3:3)
+ /* l'inaugurazione: il coro cammina sulle mura, Neemia lo segue (Ne 12:31, 38) */
+ leviti:()=>{let grp=null;const L=[];for(let i=0;i<7;i++)L.push({cm:['levita_cantore',1.72-(i%3)*.02],robe:'#e9e2d0',sash:'#2e5a8a',hatC:'#f0ead8'});L.push({cm:['neemia_governatore',1.77],robe:'#2f5d9e'});
+  return [{id:'leviti_mura',sub:'Inaugurazione delle mura · un coro cammina sulle mura e Neemia lo segue (Ne 12:31, 38)',hold:.3,
+   setup:()=>{grp=cutWalkers(L,[[-27,-19.75],[-10.5,-19.75]],.65,1.35,5.02);Z.choir=grp;},ev:t=>grp&&grp.put(Math.min(t,1e3))}];}};
+
 const NOCINE=new URLSearchParams(location.search).has('nocine');
 let CINE=null,DUSK=null;
 function fade(to,ms,cb){const f=document.getElementById('fade');f.style.transition=`opacity ${ms}ms ease`;f.style.opacity=to;setTimeout(()=>cb&&cb(),ms+20);}
 /* per ogni atto: punti della camera [posizione, punto guardato]; l'ultimo tratto finisce negli occhi del giocatore */
 const SHOTS={
  A:{d:8,sub:'Susa, la fortezza · mese di chislèv (Ne 1:1)',k:[[[13,4.6,-10],[-6,2.2,6]],[[2,4.4,-10.8],[-12,2,4]],[[-8,3,-10.8],[-13,1.9,2]]]},
- C:{d:9,sub:'Gerusalemme · di notte, alla luce della luna (Ne 2:12-13)',k:[[[14,17,30],[-12,2,0]],[[-18,10,15],[-30,3,0]],[[-30,7.5,-9],[-30,2,5]]]},
  D:{d:9,sub:'Gerusalemme · ogni famiglia lavora al suo tratto di mura (Ne 3)',k:[[[44,30,40],[4,3,-16]],[[18,16,14],[-10,3,-18]],[[-14,7,2],[-30,2.5,-18]]]},
  D2:{d:9,sub:'Porta dei Pesci · il sole cala verso ovest',k:[[[-4,7,-34],[-70,6,2]],[[-14,9,-26],[-60,4,10]],[[-24,5,-2],[-30,3,-20]]]},
  E:{d:9,sub:'Gerusalemme · la residenza del governatore e il tempio (Ne 5–6)',k:[[[48,26,-36],[24,4,-11]],[[22,16,6],[-6,3,-2]],[[-14,6,8],[-24,2,0]]]}};
-function playCine(key,done){const sh=SHOTS[key];if(!sh){S.ui=false;done&&done();return;}S.ui=true;
+function playCine(key,done){if(CUTS[key])return playCut(CUTS[key](),done,ACTS[key]);const sh=SHOTS[key];if(!sh){S.ui=false;done&&done();return;}S.ui=true;
  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),V=a=>new THREE.Vector3(a[0],a[1],a[2]);
  const gy0=GY(P.x,P.z),pc=new THREE.CatmullRomCurve3([...sh.k.map(k=>V(k[0])),new THREE.Vector3(P.x,1.65+gy0,P.z)],false,'centripetal');
  const lc=new THREE.CatmullRomCurve3([...sh.k.map(k=>V(k[1])),new THREE.Vector3(P.x+fx*12,1.65+gy0,P.z+fz*12)],false,'centripetal');
  CINE={pc,lc,el:0,d:sh.d,done,tmp:new THREE.Vector3()};
  $('#cineT').textContent=ACTS[key];$('#cineS').textContent=sh.sub;document.body.classList.add('cine');SND.cine&&SND.cine(true);}
-function cineCam(dt){CINE.el+=Math.min(dt,1/30);const k=Math.min(1,CINE.el/CINE.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function cineCam(dt){if(CINE.tick)return CINE.tick(dt);CINE.el+=Math.min(dt,1/30);const k=Math.min(1,CINE.el/CINE.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
  CINE.pc.getPointAt(e,cam.position);CINE.lc.getPointAt(e,CINE.tmp);cam.lookAt(CINE.tmp);if(k>=1)endCine();}
-function endCine(){if(!CINE)return;const d=CINE.done;CINE=null;document.body.classList.remove('cine');cam.position.set(P.x,1.65+GY(P.x,P.z),P.z);cam.rotation.set(P.pitch,P.yaw,0);S.ui=false;d&&d();}
+function endCine(){if(!CINE)return;if(CINE.fin)CINE.fin();const d=CINE.done;CINE=null;document.body.classList.remove('cine');cam.position.set(P.x,1.65+GY(P.x,P.z),P.z);cam.rotation.set(P.pitch,P.yaw,0);S.ui=false;d&&d();}
 function skipCine(){if(!CINE)return;const f=document.getElementById('fade');f.style.transition='opacity 180ms';f.style.opacity=1;setTimeout(()=>{endCine();fade(0,350);},190);}
 addEventListener('keydown',e=>{if(CINE){e.preventDefault();skipCine();}},true);addEventListener('pointerdown',()=>{if(CINE)skipCine();},true);
 
@@ -1907,9 +1962,9 @@ function dressC(){const core=[-46,49,-12,33];
  const okR=o=>pathDist(o.x,o.z)>2.4&&rectDist(o.x,o.z,[-15,-9,9,15])>2&&rectDist(o.x,o.z,[24,34,10,19])>1.5&&rectDist(o.x,o.z,[-33,-27,-1,7])>2&&rectDist(o.x,o.z,[28,35,0,8])>1&&o.z>2.2;
  outcrops(scatter(26,61,[-44,34,4,30],null).filter(okR).concat(scatter(12,62,[37,40.5,-44,0],null).filter(o=>pathDist(o.x,o.z)>1.8)).concat(scatter(22,63,[48,90,-60,40],null).map(o=>Object.assign(o,{s:1+o.r*1.6}))).concat(scatter(18,64,[-60,90,34,80],null).map(o=>Object.assign(o,{s:1+o.r*1.4}))));
  townBlock(7,[-44,34,-70,-14],46,null);groundDetail([[-60,90,2,90,3],[-42,34,-11,-1,.6],[40,120,-60,60,2]],[24,32,12,17],71);
- olives(scatter(60,11,[-60,90,36,140],core).concat(scatter(40,12,[50,150,-80,80],core)).concat(scatter(16,13,[-44,30,6,30],[-46,32,-1,5]).filter(o=>rectDist(o.x,o.z,[-15,-9,9,15])>2&&rectDist(o.x,o.z,[8,16,0,7])>2&&rectDist(o.x,o.z,[24,32,10,18])>1.5&&rectDist(o.x,o.z,[-33,-27,-1,7])>2)));
+ olives(scatter(60,11,[-60,90,36,140],core).concat(scatter(40,12,[50,150,-80,80],core)).concat(scatter(16,13,[-44,30,6,30],[-46,32,-1,5]).filter(o=>rectDist(o.x,o.z,[-4,9,9,35])>1.5/* il sentiero dell'arrivo all'alba (scena d'apertura) */&&rectDist(o.x,o.z,[-15,-9,9,15])>2&&rectDist(o.x,o.z,[8,16,0,7])>2&&rectDist(o.x,o.z,[24,32,10,18])>1.5&&rectDist(o.x,o.z,[-33,-27,-1,7])>2)));
  // palme accanto alla Fonte e alla Piscina del Re, fichi tra gli ulivi, fiori secchi ai piedi delle mura
- const okC=o=>rectDist(o.x,o.z,[-15,-9,9,15])>2&&rectDist(o.x,o.z,[8,16,0,7])>2&&rectDist(o.x,o.z,[13,15,0,30])>1.5&&rectDist(o.x,o.z,[24,34,8,31])>1.5&&rectDist(o.x,o.z,[-33,-27,-1,7])>2;
+ const okC=o=>rectDist(o.x,o.z,[-4,9,9,35])>1.5&&rectDist(o.x,o.z,[-15,-9,9,15])>2&&rectDist(o.x,o.z,[8,16,0,7])>2&&rectDist(o.x,o.z,[13,15,0,30])>1.5&&rectDist(o.x,o.z,[24,34,8,31])>1.5&&rectDist(o.x,o.z,[-33,-27,-1,7])>2;
  palms([{x:-15.8,z:14.4},{x:-8.3,z:9.4},{x:22.8,z:19.4},{x:30.4,z:9.2}].map((o,i)=>Object.assign(o,{y:TH(o.x,o.z),r:i*.27%1,r2:.5,r3:i*.61%1})).concat(scatter(14,17,[-60,90,36,140],core)));
  figs(scatter(14,18,[-60,90,36,140],core).concat(scatter(6,19,[-44,30,8,30],[-46,32,-1,6]).filter(okC)));
  wallFlowers([[-42,-31,0],[-29,-23.1,0],[-17.9,-9.1,0],[-3.9,8,0],[10,18.9,0],[26,36,0]],29);dryFlowers(scatter(60,28,[-44,46,4,30],[-46,48,-1,3]).filter(okC));
@@ -2216,6 +2271,8 @@ function kitRun(list){// list: [{id,x0,z0,x1,z1,f?}] (f: scala lungo il tratto)
    for(let i=0;i<pa.count;i++){const lx=(pa.getX(i)-K.box.min.x)*k,lz=pa.getZ(i)*flip,ly=pa.getY(i);const wx=p.x0+ux*lx+nx*lz,wz=p.z0+uz*lx+nz*lz;
     const bx=p.x0+ux*lx,bz=p.z0+uz*lx,th=.75,b=Math.min(GY(bx+nx*th,bz+nz*th),GY(bx-nx*th,bz-nz*th));pa.setXYZ(i,wx,ly+b,wz);
     if(na){const ax=na.getX(i)/k,az=na.getZ(i)*flip,ay=na.getY(i);const vx=ux*ax+nx*az,vz=uz*ax+nz*az,q=Math.hypot(vx,ay,vz)||1;na.setXYZ(i,vx/q,ay/q,vz/q);}}
+   if(p.flip){if(g.index){const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t;}g.index.needsUpdate=true;}// specchiato: si inverte l'ordine dei vertici, altrimenti si vedrebbero le facce di dietro
+    else for(const n of Object.keys(g.attributes)){const at=g.attributes[n],sz=at.itemSize,A=at.array;for(let t=0;t<at.count;t+=3)for(let c=0;c<sz;c++){const q=A[(t+1)*sz+c];A[(t+1)*sz+c]=A[(t+2)*sz+c];A[(t+2)*sz+c]=q;}at.needsUpdate=true;}}
    gs.push(g);}
   const mesh=new THREE.Mesh(gs.length>1?mergeGeometries(gs):gs[0],K.m);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.onGround=1;world.add(mesh);gs.forEach(g=>g!==mesh.geometry&&g.dispose());}).catch(()=>{});}
 /* tratto di mura fatto di pezzi dritti scelti a caso, con lunghezza adattata */
@@ -2317,14 +2374,14 @@ function e12(){if(!S.f.act4)return toast(S.f.act3?'La porta si monterà alla fin
  const draw=()=>{openPanel(`<h2>La Porta dei Pesci</h2><p class="small" style="margin:0 0 4px">Iscrizione sullo stipite</p>${tnmBox('Ne 3:3','i figli di Assenàa costruirono la Porta dei Pesci: intelaiatura, battenti, serrature e sbarre')}<h3>1. Monta le parti</h3><div class="slot">${esc(po.join(' → ')||'—')}</div><div class="chips">${parts.filter(p=>!po.includes(p)).map(p=>`<button class="sec" data-p="${p}">${p}</button>`).join('')}<button class="sec" id="rp">Ricomincia</button></div><h3>2. Ruota del calendario</h3><div class="row" style="margin-top:6px"><label>Mese<select id="m">${MONTHS.map(m=>`<option>${m}</option>`).join('')}</select></label><label>Giorno<select id="g">${Array.from({length:30},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label></div><h3>3. Architrave</h3><div class="slot">${esc(wo.join(' ')||'—')}</div><div class="chips">${W.filter(w=>!wo.includes(w)).map(w=>`<button class="sec" data-w="${esc(w)}">${esc(w)}</button>`).join('')}<button class="sec" id="rw">Ricomincia</button></div>${AR.real?'':'<p class="small">Parole provvisorie: incolla in js/tnm.js l\'inizio di Ne 2:20 e i pezzi diventeranno quelli della Traduzione del Nuovo Mondo.</p>'}<div class="row"><button id="ok">Chiudi la porta</button><button class="sec" id="cl">Chiudi</button></div>`);
   const mv=$('#m'),gv=$('#g');mv.value=S.tm||'nisàn';gv.value=S.tg||'1';mv.onchange=()=>S.tm=mv.value;gv.onchange=()=>S.tg=gv.value;
   panel.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{po.push(b.dataset.p);draw();});panel.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wo.push(b.dataset.w);draw();});$('#rp').onclick=()=>{po=[];draw();};$('#rw').onclick=()=>{wo=[];draw();};$('#cl').onclick=closePanel;
-  $('#ok').onclick=()=>{const a=po.join()==='Intelaiatura,Battenti,Serrature,Sbarre',b=mv.value==='elul'&&gv.value==='25',c=wo.join(' ')===AR.answer;if(a&&b&&c){S.f.e12=true;if(DUSK)DUSK.after=true;closePanel();Z.gp.material=mPBR('planks','#eadcc6');if(Z.gd&&Z.gd.children.length){Z.gd.visible=true;Z.gp.visible=false;}finale();}else toast(!a?'Le parti non sono nell\'ordine dell\'iscrizione.':!b?'La data non è quella di Ne 6:15.':'La frase dell\'architrave non è completa.');};};draw();});}
+  $('#ok').onclick=()=>{const a=po.join()==='Intelaiatura,Battenti,Serrature,Sbarre',b=mv.value==='elul'&&gv.value==='25',c=wo.join(' ')===AR.answer;if(a&&b&&c){S.f.e12=true;if(DUSK)DUSK.after=true;closePanel();Z.gp.material=mPBR('planks','#eadcc6');if(Z.gd&&Z.gd.children.length){Z.gd.visible=true;Z.gp.visible=false;}if(NOCINE)finale();else playCut(CUTS.porta(),finale);}else toast(!a?'Le parti non sono nell\'ordine dell\'iscrizione.':!b?'La data non è quella di Ne 6:15.':'La frase dell\'architrave non è completa.');};};draw();});}
 /* architrave dell'enigma 12: i pezzi vengono dall'inizio di Ne 2:20 incollata in js/tnm.js */
 function architrave(){let t=tnmText('Ne 2:20 (inizio)').replace(/^[«“"']+|[»”"'.;:,!]+$/g,'').trim();
  if(!t)return{real:false,answer:"L'Iddio dei cieli è colui che ci concederà successo",chips:['successo',"L'Iddio",'concederà','dei cieli','che ci','è colui']};
  const w=t.split(/\s+/),n=Math.min(6,w.length),size=Math.ceil(w.length/n),ch=[];for(let i=0;i<w.length;i+=size)ch.push(w.slice(i,i+size).join(' '));
  const r=rng(1220),mix=ch.slice();for(let i=mix.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[mix[i],mix[j]]=[mix[j],mix[i]];}
  if(mix.join(' ')===ch.join(' ')&&mix.length>1)mix.push(mix.shift());return{real:true,answer:ch.join(' '),chips:mix};}
-function finale(){SND.music();if(S.zone==='D')levites();say([N('La porta è montata. Le mura di Gerusalemme sono di nuovo complete.','Ne 6:15; 7:1'),N('Per l\'inaugurazione delle mura vengono cercati i leviti in tutti i luoghi dove abitano, per celebrare con gioia, canti di ringraziamento e strumenti musicali.','Ne 12:27'),N('I sacerdoti e i leviti si purificano, e purificano il popolo, le porte e le mura.','Ne 12:30'),N('Neemia fa salire sulle mura i principi di Giuda e organizza due grandi cori di ringraziamento.','Ne 12:31'),N('Il primo coro cammina sulle mura verso la Porta dei Mucchi di Cenere; davanti a loro c\'è Esdra, il copista.','Ne 12:31, 36'),N('Il secondo coro va nella direzione opposta, seguito da Neemia e da metà del popolo, oltre la Porta dei Pesci e la Porta delle Pecore, fino alla Porta della Guardia.','Ne 12:38-39'),N('I due cori si fermano davanti alla casa del vero Dio.','Ne 12:40'),N('Quel giorno il popolo si rallegra grandemente, perché è Dio a farlo rallegrare; la gioia di Gerusalemme si sente da lontano.','Ne 12:43')],()=>{openPanel(`<h2>Hai aiutato Neemia a ricostruire le mura di Gerusalemme</h2>${tnmBox('Ne 2:20 (inizio)','Neemia risponde che il Dio dei cieli darà loro successo')}<p class="small" style="margin-top:16px">Il racconto completo è nel libro biblico di Neemia, capitoli 1–7 e 12.<br>Citazioni bibliche dalla Traduzione del Nuovo Mondo delle Sacre Scritture (edizione per lo studio), © Watch Tower Bible and Tract Society of Pennsylvania, su jw.org.<br>Ideazione e sviluppo: [nomi]</p><details class="srcbox" open><summary>Per approfondire</summary>${pubList([...SRC.finale,...GENERALI.filter(k=>!SRC.finale.includes(k))])}</details><div class="row"><button id="again">Ricomincia</button></div>`);$('#again').onclick=()=>location.reload();});}
+function finale(){SND.music();say([N('La porta è montata. Le mura di Gerusalemme sono di nuovo complete.','Ne 6:15; 7:1')],()=>{const rest=()=>say([N('Per l\'inaugurazione delle mura vengono cercati i leviti in tutti i luoghi dove abitano, per celebrare con gioia, canti di ringraziamento e strumenti musicali.','Ne 12:27'),N('I sacerdoti e i leviti si purificano, e purificano il popolo, le porte e le mura.','Ne 12:30'),N('Neemia fa salire sulle mura i principi di Giuda e organizza due grandi cori di ringraziamento.','Ne 12:31'),N('Il primo coro cammina sulle mura verso la Porta dei Mucchi di Cenere; davanti a loro c\'è Esdra, il copista.','Ne 12:31, 36'),N('Il secondo coro va nella direzione opposta, seguito da Neemia e da metà del popolo, oltre la Porta dei Pesci e la Porta delle Pecore, fino alla Porta della Guardia.','Ne 12:38-39'),N('I due cori si fermano davanti alla casa del vero Dio.','Ne 12:40'),N('Quel giorno il popolo si rallegra grandemente, perché è Dio a farlo rallegrare; la gioia di Gerusalemme si sente da lontano.','Ne 12:43')],()=>{openPanel(`<h2>Hai aiutato Neemia a ricostruire le mura di Gerusalemme</h2>${tnmBox('Ne 2:20 (inizio)','Neemia risponde che il Dio dei cieli darà loro successo')}<p class="small" style="margin-top:16px">Il racconto completo è nel libro biblico di Neemia, capitoli 1–7 e 12.<br>Citazioni bibliche dalla Traduzione del Nuovo Mondo delle Sacre Scritture (edizione per lo studio), © Watch Tower Bible and Tract Society of Pennsylvania, su jw.org.<br>Ideazione e sviluppo: [nomi]</p><details class="srcbox" open><summary>Per approfondire</summary>${pubList([...SRC.finale,...GENERALI.filter(k=>!SRC.finale.includes(k))])}</details><div class="row"><button id="again">Ricomincia</button></div>`);$('#again').onclick=()=>location.reload();});if(S.zone!=='D')rest();else if(NOCINE){levites();rest();}else playCut(CUTS.leviti(),rest);});}
 
 /* ===== Zona E · residenza e tempio ===== */
 function zoneE(){sky('#d9e6ee','noon');birds(14,-10,6);const wc='#d3bf98',lw='#d9cfb8';

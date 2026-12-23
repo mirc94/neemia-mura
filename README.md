@@ -410,3 +410,23 @@ Il colore è dipinto con un materiale procedurale e cotto in una texture insieme
 Nel gioco `kitRun()` posa i pezzi lungo ogni tratto e li piega perché la base segua il terreno, salendo e scendendo. Sotto il livello del suolo c'è una fondazione di 1,4 m, così il muro non resta mai sospeso sul lato in discesa. Ai piedi delle mura orientali ci sono pietre rotolate giù dal pendio.
 
 Invenzioni del gioco: la forma esatta del terreno, la posizione delle torri, le rocce e il percorso nel Chidron. La Bibbia dice da quali porte passò Neemia, che l'animale non poteva passare presso la Porta della Fonte e la Piscina del Re, e che risalì la valle del torrente di notte (Ne 2:13-15).
+
+## Scene d'intermezzo girate in Blender
+
+Le scene che aprono e chiudono gli atti sono dirette in Blender e riprodotte dal gioco, senza testo in più: sotto c'è solo la riga con luogo e versetto.
+
+| Scena | Quando | Che cosa si vede | Riferimento |
+|---|---|---|---|
+| `alba_arrivo` | inizio dell'Atto II | all'alba Neemia e due uomini della scorta salgono a piedi verso la città; la camera li segue e scopre le mura in rovina sulla collina | Ne 2:9, 11 |
+| `brecce_notte` | subito dopo, di notte | carrellata bassa lungo le mura, davanti alle brecce, poi la camera sale oltre il muro e arriva negli occhi del giocatore alla Porta della Valle | Ne 2:12-13 |
+| `porta_chiude` | quando si risolve l'enigma della Porta dei Pesci | i battenti girano sui cardini e si chiudono, poi la sbarra scende nei suoi alloggiamenti | Ne 3:3; 6:15 |
+| `leviti_mura` | nel finale | un coro di leviti cammina sulle mura al tramonto, oltre la Porta dei Pesci verso la Torre di Ananèl, e Neemia lo segue | Ne 12:31, 38-39 |
+
+Come si fanno:
+
+1. `tools/bake/esporta_zona.py` esporta la geometria della zona dal gioco; per l'Atto II si campionano anche le quote del suolo (`tools/cine/suolo_zoneC.json`).
+2. `tools/cine/inquadrature.json` dà per ogni scena i fotogrammi chiave della camera, del punto guardato e della focale (le quote «g+N» sono N metri sopra il terreno).
+3. `tools/cine/regia.py` (Blender come modulo Python) importa la zona, mette la camera su curve di Bézier, così ogni movimento parte e arriva dolcemente, le fa seguire il bersaglio (vincolo Track To) e anima la focale. Con l'opzione `provini` fa anche sei provini a bassa risoluzione per controllare le inquadrature. Poi registra la camera fotogramma per fotogramma (30 al secondo: posizione, rotazione, campo visivo) in `assets/cine/<scena>.json`.
+4. Nel gioco `playCut()` riproduce la camera e intanto muove le figure (`cutWalkers`), cambia il cielo (alba, poi notte) e fa accadere le cose della scena (i battenti divisi in due ante da `gateLeaves`, la sbarra). Tra due parti c'è una breve dissolvenza in nero. L'ultima scena di un'apertura finisce negli occhi del giocatore. Un tasto o un tocco salta la scena e lascia tutto com'è alla fine (porta chiusa, coro sulle mura).
+
+Invenzioni del gioco: le inquadrature, i due uomini della scorta a piedi (Ne 2:9 parla di capi dell'esercito e cavalieri), l'alba dell'arrivo, la sbarra che scende e il tratto di mura percorso dal coro. Con `?nocine` le scene non partono.
