@@ -18,3 +18,6 @@ Scaricate da Poly Haven e ambientCG, licenza CC0 (pubblico dominio).
 - planks: https://polyhaven.com/a/wood_planks (CC0)
 - wood2: https://ambientcg.com/a/Wood052 (CC0, ambientCG)
 - charred: generata da tools/gen_textures.py
+
+## Materiali generati in Blender (assets/materiali, assets/materiali_hd)
+calce, lastre, cedro, mattoni, tessuto: creati per questo gioco con Blender (tools/materiali/materiali.py), nessuna fonte esterna.

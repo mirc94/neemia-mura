@@ -476,3 +476,21 @@ Le mura del cantiere sono fatte con un secondo kit modellato in Blender, `tools/
 **Il terreno del cantiere** (`heightD()`). Lungo le mura del nord il terreno sale verso est: la Porta dei Pesci è più in basso, verso la valle centrale, e la Porta delle Pecore più in alto. Dentro le mura si scende piano verso sud, fuori c'è il fossato dove stanno Tobia, Sanballat e Ghesem. Lungo le mura il terreno resta in piano per tutto lo spessore. Il tratto tra la Porta dei Pesci e la Torre di Ananèl è in piano, perché ci passano le scene della porta che si chiude e del coro. Persone, animali, ceste, fuochi, uccelli posati sulla cresta e guardie sulle mura seguono il terreno.
 
 Invenzioni del gioco: la forma esatta del terreno, la rampa, il modo in cui il muro cresce tra un enigma e l'altro.
+
+## Materiali veri cotti in Blender
+
+Le superfici che prima usavano texture disegnate nel codice (intonaco del palazzo, gradini e lastre, travi e mobili, tessuti di vesti e tende) ora usano materiali ripetibili fatti in Blender con `tools/materiali/materiali.py`. Ognuno ha tre mappe: colore, rilievo (normal map) e lucidità (roughness), così da vicino la luce della lanterna e delle torce scivola sulle fughe, sulle venature e sulla trama.
+
+| Materiale | Dove si usa | Cosa si vede da vicino |
+|---|---|---|
+| `calce` (intonaco di calce) | pareti del palazzo di Susa | stesure morbide, piccoli crateri, rare crepe sottili |
+| `lastre` (pietra lavorata) | gradini, pedane, pavimenti in lastre | lastre sfalsate, fughe di malta, superficie scalpellata |
+| `cedro` (legno di cedro) | travi, tavoli, porte, manici | venature lunghe e ondulate, legno rossiccio |
+| `mattoni` (mattoni crudi) | una parte delle case di Gerusalemme | mattoni di fango e paglia, fughe intonacate di fango |
+| `tessuto` | vesti, mantelli, tende | trama e ordito tessuti a mano (il gioco tinge il grigio) |
+
+- I materiali sono nodi procedurali di Blender cotti su un quadrato: il rumore usa coordinate "a toro" (rumore in 4 dimensioni), quindi ogni riquadro si ripete senza cuciture.
+- La normal map si ricava dall'altezza cotta; la cavità scurisce un poco il fondo delle fughe.
+- Versione PC: `assets/materiali_hd` (1024 px). Versione telefono: `assets/materiali` (512 px).
+- Rifare i materiali: `python3 tools/materiali/materiali.py assets/materiali_hd 1024` e `python3 tools/materiali/materiali.py assets/materiali 512` (si può indicare un solo materiale, per esempio `calce`).
+- Invenzione di gioco: l'aspetto preciso di intonaci, lastre e tessuti è ricostruito in modo plausibile, non copiato da reperti.
