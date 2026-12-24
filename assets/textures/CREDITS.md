@@ -21,3 +21,6 @@ Scaricate da Poly Haven e ambientCG, licenza CC0 (pubblico dominio).
 
 ## Materiali generati in Blender (assets/materiali, assets/materiali_hd)
 calce, lastre, cedro, mattoni, tessuto: creati per questo gioco con Blender (tools/materiali/materiali.py), nessuna fonte esterna.
+
+## Fuoco e acqua (assets/fuoco*, assets/acqua*)
+Fiamme simulate con tools/fuoco; onde dal modificatore Ocean di Blender e increspature simulate con tools/acqua. Fatti per questo gioco, nessuna fonte esterna.

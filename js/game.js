@@ -607,7 +607,15 @@ function wall(x0,z0,x1,z1,h=4,c='#c2a878',t=.4){if(S.zone&&S.zone!=='A'&&h>=4)we
 function bound(x0,z0,x1,z1){addCol(Math.min(x0,x1)-.2,Math.max(x0,x1)+.2,Math.min(z0,z1)-.2,Math.max(z0,z1)+.2);}
 function cyl(x,y,z,r,h,c,solid=true,basic=false){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),basic?MB(c):M(c));if(!basic)m.castShadow=m.receiveShadow=true;m.position.set(x,y,z);world.add(m);if(solid)m.userData.col=addCol(x-r,x+r,z-r,z+r);return m;}
 function ground(cx,cz,w,d,c,tex='earth'){const mk=(W,D,y)=>{const g=new THREE.PlaneGeometry(W,D);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*W/4,uv.getY(i)*D/4);const m=new THREE.Mesh(g,mPBR(tex,'#e8dcc8'));m.rotation.x=-Math.PI/2;m.position.set(cx,y,cz);m.receiveShadow=true;world.add(m);};mk(w,d,0);mk(900,900,-.02);}
-function water(x,z,r){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.1,40),WATER);m.position.set(x,.05,z);m.receiveShadow=true;world.add(m);return m;}
+/* Fonte della Grossa Serpe (Ne 2:13): vasca rotonda in pietra; dal beccuccio a est cade un filo d'acqua (vasca e beccuccio: invenzione di gioco) */
+function water(x,z,r){const g=new THREE.Group();g.position.set(x,0,z);NOGROW.push({x,z,r:r+.8});world.add(g);const st=mPBR('ashlar','#d6ccba');
+ const ring=new THREE.Mesh(new THREE.LatheGeometry([[r*.96,0],[r+.32,0],[r+.34,.42],[r+.18,.5],[r*.96,.46],[r*.96,.05]].map(p=>new THREE.Vector2(p[0],p[1])),48),st);ring.castShadow=ring.receiveShadow=true;g.add(ring);
+ const bot=new THREE.Mesh(new THREE.CircleGeometry(r,40),mStd('fondo',{color:'#2a3a34',roughness:1}));bot.rotation.x=-Math.PI/2;bot.position.y=.06;g.add(bot);
+ const sp=new THREE.Mesh(uvBox(.5,.95,.42,1),st);sp.position.set(r+.26,.47,0);sp.castShadow=true;g.add(sp);
+ const lip=new THREE.Mesh(uvBox(.34,.1,.14,1),st);lip.position.set(r-.02,.86,0);g.add(lip);
+ const fall=new THREE.Mesh(new THREE.CylinderGeometry(.022,.03,.5,8,1,true),mStd('filo',{color:'#d8eef2',roughness:.05,transparent:true,opacity:.42,depthWrite:false}));fall.position.set(r*.775,.6,0);g.add(fall);
+ const ws=waterSurface(new THREE.CircleGeometry(r,64),0,.34,0,true);world.remove(ws);g.add(ws);
+ SNDPTS.push({t:'water',x:x+r*.78,z,y:.5});addCol(x-r-.4,x+r+.6,z-r-.4,z+r+.4);return ws;}
 function lamp(x,y,z,i=7){const l=new THREE.PointLight(0xffa850,i,11,2);l.position.set(x,y,z);world.add(l);flick.push({l,b:i});const f=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),MB('#ffc27a'));f.position.set(x,y-.05,z);world.add(f);const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,.08,12),M('#6a4a2a'));c.position.set(x,y-.16,z);world.add(c);return l;}
 let labels=[];const LB=$('#labels');function label(text,x,y,z,s=1){y+=GY(x,z);const el=document.createElement('div');el.className='lb';el.textContent=text;LB.appendChild(el);const o={el,x,y,z,s,v:new THREE.Vector3(x,y,z)};labels.push(o);return o;}
 function segHit(ax,az,bx,bz){for(const c of cols){if(bx>c.x0-.6&&bx<c.x1+.6&&bz>c.z0-.6&&bz<c.z1+.6)continue;let t0=0,t1=1;const dx=bx-ax,dz=bz-az;let ok=true;for(const [p,q,lo,hi] of [[ax,dx,c.x0,c.x1],[az,dz,c.z0,c.z1]]){if(Math.abs(q)<1e-9){if(p<lo||p>hi){ok=false;break;}}else{let u=(lo-p)/q,w=(hi-p)/q;if(u>w)[u,w]=[w,u];t0=Math.max(t0,u);t1=Math.min(t1,w);if(t0>t1){ok=false;break;}}}if(ok)return true;}return false;}
@@ -694,7 +702,7 @@ let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000)
 /* ---------- zone ---------- */
 let Z={};
 let SNDPTS=[],FLOORS=[],RUBBLE=[],STEPD=0;
-function clearWorld(){DUSK=null;PIGS=[];SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];MASONS=[];ACTORS=[];EMBERS.length=0;SPARK.S.forEach(o=>o.l=0);FISH.length=0;GUSTS.forEach(G=>scene.remove(G.sp));GUSTS.length=0;ANIMALS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
+function clearWorld(){DUSK=null;PIGS=[];SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];NOGROW.length=0;labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];MASONS=[];ACTORS=[];EMBERS.length=0;SPARK.S.forEach(o=>o.l=0);FISH.length=0;GUSTS.forEach(G=>scene.remove(G.sp));GUSTS.length=0;ANIMALS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
 function buildZone(id){clearWorld();S.zone=id;GY=()=>0;P.gy=undefined;S.visited[id]=true;({A:zoneA,C:zoneC,D:zoneD,E:zoneE})[id]();flushDecals();applyBake(id);
  if(id==='D')[[-24,-16],[-12,-16],[2,-18],[18,-15],[35,-15]].forEach(([x,z])=>SNDPTS.push({t:'work',x,z}));
  if(id==='A')[[-2,-6],[6,-4],[-3,5],[7,6],[2,10]].forEach(([x,z],i)=>SNDPTS.push({t:'talk',x,z,f:i%2}));
@@ -1049,16 +1057,18 @@ function brazier(x,z,y=0){SNDPTS.push({t:'fire',x,z,y:y+1.1});const g=new THREE.
 let FLAMES=[];
 /* ===== Fiamme vere: lingue animate nello shader (sempre rivolte alla camera), scintille, fumo, luce che tremola ===== */
 const FIRE_T={value:0};
-const FLAMEMAT=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,uniforms:{t:FIRE_T},
+/* fiamme simulate (tools/fuoco): 32 fotogrammi di una simulazione di fluido, registrati in un atlante 8 x 4 e ripetuti senza scatti.
+   Ogni fiamma parte da un fotogramma diverso, alcune sono specchiate: nessuna è il clone della vicina */
+const FLAME_TX=k=>{const t=new THREE.TextureLoader().load(`assets/fuoco${HD?'_hd':''}/${k}.jpg`);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
+const flameMat=k=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,uniforms:{t:FIRE_T,map:{value:FLAME_TX(k)}},
  vertexShader:'varying vec2 vUv;varying float vS;void main(){vUv=uv;vec3 c=modelMatrix[3].xyz;float sx=length(modelMatrix[0].xyz),sy=length(modelMatrix[1].xyz);vS=fract(c.x*.37+c.z*.71+c.y*.13)*10.;'+
   'vec3 rt=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]));vec3 w=c+rt*position.x*sx+vec3(0.,position.y*sy,0.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
- fragmentShader:'uniform float t;varying vec2 vUv;varying float vS;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'+
-  'float fb(vec2 p){return n(p)*.55+n(p*2.1)*.3+n(p*4.3)*.15;}void main(){float y=vUv.y,x=vUv.x-.5;float tt=t*(1.+fract(vS)*.3)+vS;'+
-  'float d=fb(vec2(vUv.x*3.2,y*2.4-tt*2.6));float d2=fb(vec2(vUv.x*6.+3.,y*4.-tt*4.1));x+=(d-.5)*.32*y+(d2-.5)*.1*y;'+
-  'float wdt=.36*pow(max(1.-y,0.),.75)*(.75+.5*d)*smoothstep(0.,.16,y+.05);float sh=smoothstep(wdt,wdt*.25,abs(x));sh*=smoothstep(1.,.25,y+(d2-.5)*.55);'+
-  'float core=smoothstep(.72,1.,sh)*smoothstep(.5,.0,y);vec3 col=mix(vec3(.8,.14,.02),vec3(1.,.42,.06),smoothstep(.1,.8,sh));col=mix(col,vec3(1.,.72,.3),core);'+
-  'float a=sh*(.85+.15*sin(tt*9.));gl_FragColor=vec4(col*a*1.75,a);}'});
-function flameQ(w,h){const g=GEO.flq||(GEO.flq=new THREE.PlaneGeometry(1,1).translate(0,.3,0));const m=new THREE.Mesh(g,FLAMEMAT);m.scale.set(w,h,1);m.userData.q=1;m.renderOrder=5;return m;}
+ fragmentShader:'uniform float t;uniform sampler2D map;varying vec2 vUv;varying float vS;'+
+  'vec3 fr(float f,vec2 uv){f=mod(f,32.);vec2 cell=vec2(mod(f,8.),3.-floor(f/8.));return texture2D(map,(cell+uv)/vec2(8.,4.)).rgb;}'+
+  'void main(){vec2 uv=vUv;if(fract(vS*.5)>.5)uv.x=1.-uv.x;uv=clamp(uv,vec2(.004),vec2(.996));float f=t*(20.+fract(vS*3.7)*6.)+floor(vS*3.2);float i=floor(f),k=f-i;'+
+  'vec3 c=mix(fr(i,uv),fr(i+1.,uv),k);c=c*1.3+c*c*1.5;float a=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,min(a,1.));}'});
+const FLAMEMAT=flameMat('torcia'),FLAMEMATB=flameMat('braciere');
+function flameQ(w,h){const g=GEO.flq||(GEO.flq=new THREE.PlaneGeometry(1,1).translate(0,.46,0));const B=w/h>=.6;const m=new THREE.Mesh(g,B?FLAMEMATB:FLAMEMAT);m.scale.set(w*(B?1.55:1.7),h*(B?1.5:1.35),1); /* l'atlante ha margini neri attorno alla fiamma */m.userData.q=1;m.renderOrder=5;return m;}
 /* scintille: un unico sistema di particelle riempito dai fuochi registrati */
 const EMBERS=[];const SPARK=(()=>{const N=360,g=new THREE.BufferGeometry(),pos=new Float32Array(N*3),lf=new Float32Array(N);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('lf',new THREE.BufferAttribute(lf,1));
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,uniforms:{px:{value:1}},
@@ -1111,7 +1121,7 @@ function birds(cx,cz,n=8){if(Q==='bassa')return;const mat=MX.bird||(MX.bird=new 
  const wg=GEO.wing||(GEO.wing=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.12,0,0,.14,.55,.02,-.02],3));g.computeVertexNormals();return g;})());
  const r=rng(Math.abs(cx*7+cz)|0||3);for(let i=0;i<n;i++){const b=new THREE.Group();const L=new THREE.Mesh(wg,mat),Rw=new THREE.Mesh(wg,mat);Rw.scale.x=-1;b.add(L,Rw);const body=new THREE.Mesh(GEO.bbody||(GEO.bbody=new THREE.ConeGeometry(.06,.34,5)),mat);body.rotation.x=Math.PI/2;b.add(body);b.scale.setScalar(1.6);world.add(b);
   BIRDS.push({b,L,Rw,cx:cx+(r()-.5)*20,cz:cz+(r()-.5)*20,rad:18+r()*30,h:24+r()*16,sp:(.12+r()*.1)*(r()<.5?1:-1),ph:r()*6.28,fl:7+r()*3});}}
-function animAtmo(dt,tt){OLV_T.value=tt;windTick(tt,dt);if(FISH.length)fishTick(tt);STAR_T.value=tt;if(moon.visible){moon.position.copy(cam.position).addScaledVector(sunDir,600);nightDome.position.copy(cam.position);stars.position.copy(cam.position);}for(const w of WATERS)w.material.uniforms.time.value=tt;for(const s2 of PSYS)s2.update(dt,tt);for(const B of BIRDS){const a=B.ph+tt*B.sp;const x=B.cx+Math.cos(a)*B.rad,z=B.cz+Math.sin(a)*B.rad,y=B.h+Math.sin(tt*.4+B.ph)*2;B.b.position.set(x,y,z);B.b.rotation.y=-a+(B.sp>0?Math.PI:0);
+function animAtmo(dt,tt){OLV_T.value=tt;windTick(tt,dt);if(FISH.length)fishTick(tt);STAR_T.value=tt;if(moon.visible){moon.position.copy(cam.position).addScaledVector(sunDir,600);nightDome.position.copy(cam.position);stars.position.copy(cam.position);}waterTick(tt);for(const s2 of PSYS)s2.update(dt,tt);for(const B of BIRDS){const a=B.ph+tt*B.sp;const x=B.cx+Math.cos(a)*B.rad,z=B.cz+Math.sin(a)*B.rad,y=B.h+Math.sin(tt*.4+B.ph)*2;B.b.position.set(x,y,z);B.b.rotation.y=-a+(B.sp>0?Math.PI:0);
  const f=Math.sin(tt*B.fl+B.ph),glide=Math.sin(tt*.5+B.ph)>.3;const w=glide?.08:f*.55;B.L.rotation.z=w;B.Rw.rotation.z=-w;}}
 /* ===== Scriptorium / archivio di Susa ===== */
 const mOld=()=>mPBR('finewood','#b8977a');
@@ -1405,9 +1415,10 @@ function grassGeo(){if(GEO.tuft)return GEO.tuft;const parts=[];for(let k=0;k<3;k
 function grassMat(){if(MX.grass)return MX.grass;const m=new THREE.MeshStandardMaterial({map:grassTex(),alphaTest:.5,side:THREE.DoubleSide,roughness:1});
  windMat(m,'grass','position.y*position.y*.55',.5);return MX.grass=noFlip(m);}
 /* aree: [[x0,x1,z0,z1,peso],...]; evita il nucleo della città (avoid), le case e i sentieri */
+const NOGROW=[]; /* cerchi senza erba né sassi (vasche, fonti) */
 function groundDetail(areas,avoid,seed){trails();if(Q==='bassa')return;const nG=Q==='alta'?2400:1100,nP=Q==='alta'?900:420;const r=rng(seed),tot=areas.reduce((a,b)=>a+(b[4]||1),0);
  const pick=()=>{let u=r()*tot;for(const A of areas){u-=(A[4]||1);if(u<=0)return A;}return areas[0];};
- const ok=(x,z)=>!(avoid&&rectDist(x,z,avoid)<1.5)&&pathDist(x,z)>1.6&&!HOUSES.some(o=>Math.abs(o.x-x)<o.w/2+1.4&&Math.abs(o.z-z)<o.d/2+1.4);
+ const ok=(x,z)=>!(avoid&&rectDist(x,z,avoid)<1.5)&&!NOGROW.some(o=>Math.hypot(o.x-x,o.z-z)<o.r)&&pathDist(x,z)>1.6&&!HOUSES.some(o=>Math.abs(o.x-x)<o.w/2+1.4&&Math.abs(o.z-z)<o.d/2+1.4);
  const G=new THREE.InstancedMesh(grassGeo(),grassMat(),nG);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color();let k=0,tries=0;
  while(k<nG&&tries<nG*6){tries++;const A=pick(),x=A[0]+r()*(A[1]-A[0]),z=A[2]+r()*(A[3]-A[2]);if(!ok(x,z))continue;const s1=.6+r()*.9;e.set(0,r()*6.28,0);q.setFromEuler(e);ps.set(x,TH(x,z)-.04,z);sc.set(s1,s1*(.7+r()*.6),s1);m.compose(ps,q,sc);G.setMatrixAt(k,m);c.setHSL(.11+r()*.05,.25+r()*.2,.62+r()*.22);G.setColorAt(k,c);k++;}
  G.count=k;G.receiveShadow=true;G.userData.noAO=true;world.add(G);
@@ -1441,14 +1452,31 @@ function farLand(cx,cz,peaks){if(Q==='bassa')return;const NA=Q==='alta'?200:120,
 
 /* ===== Acqua con riflessi: specchio con increspature (Reflector) ===== */
 let WATERS=[];
-const WSHADER={uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},time:{value:0},deep:{value:new THREE.Color('#0b1612')}},
- vertexShader:`uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform vec3 color,deep;uniform sampler2D tDiffuse;uniform float time;varying vec4 vUv;varying vec3 vW;
- void main(){vec2 w=vec2(sin(vW.x*3.3+time*1.4)+sin(vW.z*2.1-time*1.1)*.7+sin((vW.x+vW.z)*7.1+time*2.3)*.25,cos(vW.z*2.9+time*1.2)+sin(vW.x*1.7+time*.8)*.7+cos((vW.x-vW.z)*6.3-time*2.)*.25);
-  vec4 uv=vUv;uv.xy+=w*.012*uv.w;vec3 refl=texture2DProj(tDiffuse,uv).rgb;vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vec3(w.x*.06,1.,w.y*.06));float f=.03+.97*pow(1.-max(dot(V,N),0.),5.);
-  float k=clamp(f*1.15+.38,0.,1.);vec3 c=mix(deep,refl*color,k);gl_FragColor=vec4(c,mix(.58,1.,k*k));}`};
-function waterSurface(geo,x,y,z){let m;if(Q==='bassa'){m=new THREE.Mesh(geo,WATER);}else{const k=Q==='alta'?.5:.32;m=new Reflector(geo,{textureWidth:Math.round(innerWidth*devicePixelRatio*k),textureHeight:Math.round(innerHeight*devicePixelRatio*k),clipBias:.003,color:0xb4c2bc,shader:WSHADER});m.material.transparent=true;m.renderOrder=3;WATERS.push(m);}
+/* acqua: onde piccole calcolate in Blender (modificatore Ocean, tools/acqua) in due strati che scorrono in direzioni diverse;
+   nella Fonte anche le increspature del filo d'acqua e delle gocce (24 fotogrammi simulati, ripetuti senza scatti).
+   La normal map piega il riflesso (cielo, mura, fiaccole), regola il Fresnel e fa brillare il sole o la luna sulle creste */
+const WTEX=(()=>{const L=new THREE.TextureLoader(),d=`assets/acqua${HD?'_hd':''}/`;const o=L.load(d+'onde_nrm.jpg');o.wrapS=o.wrapT=THREE.RepeatWrapping;o.anisotropy=4;const r=L.load(d+'fonte_nrm.jpg');return {onde:o,fonte:r};})();
+const WSHADER={uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},time:{value:0},deep:{value:new THREE.Color('#0b1612')},
+  tN:{value:null},tR:{value:null},rip:{value:0},ldir:{value:new THREE.Vector3(0,1,0)},lcol:{value:new THREE.Color(1,1,1)},ppos:{value:new THREE.Vector3()},pcol:{value:new THREE.Color(0,0,0)}},
+ vertexShader:`uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;varying vec2 vL;void main(){vL=uv;vUv=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 color,deep,ldir,lcol,ppos,pcol;uniform sampler2D tDiffuse,tN,tR;uniform float time,rip;varying vec4 vUv;varying vec3 vW;varying vec2 vL;
+ vec3 nt(sampler2D t,vec2 p){return texture2D(t,p).xyz*2.-1.;}
+ vec3 rf(float f){f=mod(f,24.);vec2 c=vec2(mod(f,6.),3.-floor(f/6.));return nt(tR,(c+clamp(vL,.003,.997))/vec2(6.,4.));}
+ void main(){vec2 p=vW.xz;vec3 a=nt(tN,p*.31+time*vec2(.021,.013)),b=nt(tN,p*.53+vec2(.37,.11)-time*vec2(.012,-.025));vec2 g=(a.xy+b.xy)*.55;
+  if(rip>0.){float f=time*10.,i=floor(f);vec3 r=mix(rf(i),rf(i+1.),f-i);g+=r.xy*2.4*rip;}
+  vec3 N=normalize(vec3(g.x,1.,-g.y));
+  vec4 uv=vUv;uv.xy+=N.xz*.045*uv.w;vec3 refl=texture2DProj(tDiffuse,uv).rgb;vec3 V=normalize(cameraPosition-vW);float f=.02+.98*pow(1.-max(dot(V,N),0.),5.);
+  float k=clamp(f*1.1+.34,0.,1.);vec3 c=mix(deep,refl*color,k);
+  vec3 H=normalize(V+normalize(ldir));float sp=pow(max(dot(N,H),0.),160.)*1.6+pow(max(dot(N,H),0.),30.)*.1;c+=lcol*sp;vec3 Lp=ppos-vW;float dl=length(Lp);vec3 H2=normalize(V+Lp/dl);c+=pcol*(pow(max(dot(N,H2),0.),90.)*2.5+pow(max(dot(N,H2),0.),12.)*.06)/(1.+dl*dl*.12);
+  gl_FragColor=vec4(c,mix(.6,1.,k*k));}`};
+function waterSurface(geo,x,y,z,ripple=false){let m;if(Q==='bassa'){const n=new THREE.TextureLoader().load(`assets/acqua${HD?'_hd':''}/onde_nrm.jpg`);n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(1.5,1.5);WTEX.low=WTEX.low||[];WTEX.low.push(n);m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#1f3b52',roughness:.06,metalness:0,normalMap:n,normalScale:new THREE.Vector2(.6,.6)}));}
+ else{const k=Q==='alta'?.5:.32;m=new Reflector(geo,{textureWidth:Math.round(innerWidth*devicePixelRatio*k),textureHeight:Math.round(innerHeight*devicePixelRatio*k),clipBias:.003,color:0xb4c2bc,shader:WSHADER});m.material.transparent=true;m.renderOrder=3;
+  const u=m.material.uniforms;u.tN.value=WTEX.onde;u.tR.value=WTEX.fonte;u.rip.value=ripple?1:0;WATERS.push(m);}
  m.rotation.x=-Math.PI/2;m.position.set(x,y,z);world.add(m);return m;}
+/* luce che brilla sull'acqua: la stessa del sole (o della luna, di notte) */
+function waterTick(tt){if(WTEX.low)for(const n of WTEX.low)n.offset.set(tt*.012,tt*.008);if(!WATERS.length)return;const d=sun.position.clone().sub(sun.target.position).normalize(),c=sun.color.clone().multiplyScalar(Math.min(1.4,sun.intensity*.35));
+ const lp=new THREE.Vector3();lantern.getWorldPosition(lp);const lc=lantern.color.clone().multiplyScalar(lantern.visible&&lantern.parent?Math.min(2,lantern.intensity*.08):0);
+ for(const w of WATERS){const u=w.material.uniforms;u.time.value=tt;u.ldir.value.copy(d);u.lcol.value.copy(c);u.ppos.value.copy(lp);u.pcol.value.copy(lc);}}
 /* vasca in pietra con gradini (Piscina del Re, presso la Porta della Fonte: Ne 2:14; 3:15) */
 /* pesci nella vasca (dettaglio del gioco): nuotano lenti in cerchi sotto la superficie */
 const FISH=[];
@@ -1457,7 +1485,7 @@ function fish(g,w,d,wl){const r=rng(17);const body=GEO.fishB||(GEO.fishB=(()=>{c
   FISH.push({m,cx:w*.12,cz:d*.08,rx:w*.28*(.6+r()*.4),rz:d*.22*(.6+r()*.4),sp:(.18+r()*.2)*(r()<.5?-1:1),ph:r()*6.3,y:wl-.16-r()*.22});}}
 function fishTick(tt){for(const f of FISH){if(!f.m.parent)continue;const a=f.ph+tt*f.sp,x=f.cx+Math.cos(a)*f.rx+Math.sin(a*2.3)*.12,z=f.cz+Math.sin(a)*f.rz;
  const dx=-Math.sin(a)*f.rx*f.sp,dz=Math.cos(a)*f.rz*f.sp;f.m.position.set(x,f.y+Math.sin(tt*1.3+f.ph)*.02,z);f.m.rotation.set(0,Math.atan2(-dz,dx)+Math.sin(tt*9+f.ph)*.18,0);}}
-function pool(x,z,w,d,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);const st=mPBR('ashlar','#e8dfcf'),H=.95,T=.55,wl=.62;
+function pool(x,z,w,d,ry=0){const g=new THREE.Group();g.position.set(x,0,z);NOGROW.push({x,z,r:Math.max(w,d)/2+.8});g.rotation.y=ry;world.add(g);const st=mPBR('ashlar','#e8dfcf'),H=.95,T=.55,wl=.62;
  const bx=(W,Hh,D,px,py,pz)=>{const m=new THREE.Mesh(uvBox(W,Hh,D,1.5),st);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;g.add(m);};
  bx(w+2*T,H,T,0,H/2,-d/2-T/2);bx(w+2*T,H,T,0,H/2,d/2+T/2);bx(T,H,d,-w/2-T/2,H/2,0);bx(T,H,d,w/2+T/2,H/2,0);
  bx(w,.1,d,0,.02,0);for(let i=0;i<4;i++){const s2=new THREE.Mesh(uvBox(w*.5,H-.25*(i+1)+.12,.38,1.5),st);s2.position.set(-w*.15,(H-.25*(i+1)+.12)/2,-d/2+.19+i*.38);s2.castShadow=s2.receiveShadow=true;g.add(s2);}

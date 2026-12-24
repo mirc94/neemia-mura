@@ -494,3 +494,20 @@ Le superfici che prima usavano texture disegnate nel codice (intonaco del palazz
 - Versione PC: `assets/materiali_hd` (1024 px). Versione telefono: `assets/materiali` (512 px).
 - Rifare i materiali: `python3 tools/materiali/materiali.py assets/materiali_hd 1024` e `python3 tools/materiali/materiali.py assets/materiali 512` (si può indicare un solo materiale, per esempio `calce`).
 - Invenzione di gioco: l'aspetto preciso di intonaci, lastre e tessuti è ricostruito in modo plausibile, non copiato da reperti.
+
+## Fuoco e acqua simulati
+
+**Fuoco.** Torce, lucerne, bracieri e fuochi del campo usano una simulazione vera di fiamme registrata come piccola animazione a fotogrammi.
+- `tools/fuoco/fuoco.c` simula il gas in 3D: il combustibile brucia e diventa calore, il calore sale, i vortici strappano le lingue di fuoco, la pressione tiene il fluido coerente. Poi rende la fiamma come un volume che emette luce, vista di fianco.
+- `tools/fuoco/atlante.py` colora la fiamma come un corpo nero (rosso scuro ai bordi, arancio, giallo chiaro nel nucleo). Chiude il giro di 32 fotogrammi con una dissolvenza, così non si vede il salto, e li mette in un atlante 8 x 4.
+- Due fiamme: `torcia` (alta e stretta, anche per le lucerne) e `braciere` (larga, anche per i fuochi del campo). Ogni fiamma del gioco parte da un fotogramma diverso e alcune sono specchiate, così due fiaccole vicine non si muovono mai insieme.
+- Rifarle: `sh tools/fuoco/fai.sh` (PC in `assets/fuoco_hd`, telefono in `assets/fuoco`).
+- Nota: il simulatore di fluidi di Blender (Mantaflow) nella versione di Blender usata qui come modulo Python non funziona, per questo la simulazione è scritta a parte con la stessa fisica di base.
+
+**Acqua.** La Fonte della Grossa Serpe e la Piscina del Re (Ne 2:13, 14).
+- Onde piccole: le calcola il modificatore Ocean di Blender su un riquadro che si ripete (`tools/acqua/acqua.py`). Il gioco ne fa scorrere due strati in direzioni diverse, così il disegno non si ripete a vista.
+- Fonte: un filo d'acqua cade dal beccuccio e qualche goccia cade altrove. Le increspature sono calcolate con l'equazione delle onde e rimbalzano sul bordo rotondo della vasca: 24 fotogrammi di un giro completo, che si ripete senza scatti.
+- La normal map piega il riflesso di cielo, mura e fiaccole, regola quanto l'acqua specchia secondo l'angolo di vista e fa brillare sulle creste la luna (o il sole) e la lanterna del giocatore.
+- Con la qualità «bassa» resta un'acqua semplice con le onde che scorrono, senza riflesso.
+- Rifarla: `python3 tools/acqua/acqua.py assets/acqua_hd 1024 384` e `python3 tools/acqua/acqua.py assets/acqua 512 192`.
+- Invenzione di gioco: la vasca rotonda in pietra della Fonte, il beccuccio e il filo d'acqua. Il testo biblico nomina la fonte, non come era fatta.
