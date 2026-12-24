@@ -2045,7 +2045,7 @@ function dressC(){const core=[-46,49,-12,33];
  for(let z=-50;z<=40;z+=20)mist(64,z,20,26,Math.max(TH(64,z)+1.2,-3.3),.3,'#76849f',.05);
  for(let x=-36;x<=36;x+=24)mist(x,17,26,22,Math.max(TH(x,12),TH(x,22))+.2,.13,'#7d8aa6',.08,2);}
 function dressD(){const core=[-46,46,-24,32];
- terrain(0,0,'#ffffff',(x,z)=>{const m=sstep(0,12,rectDist(x,z,core));let h=0;if(z<-21)h-=1.8*gauss(z,-27,2.6);h+=m*(sstep(-34,-70,z)*6-14*gauss(x,72,14)+hill(x,z,150,-30,55,48)+hill(x,z,-120,-20,70,20)+wob(x,z)*1.4);return h;},
+ terrain(0,0,'#ffffff',heightDF, /* lo stesso rilievo su cui poggiano mura, case, fuochi e persone */
   [[[-30,-21],[-30,-27],[-34,-45],[-38,-80],[-46,-130]],[[30,-21],[30,-28],[36,-50],[46,-90]],[[-30,-19],[-24,-10],[-10,-4],[10,-4],[24,-10],[30,-19]],[[0,-4],[0,12],[2,30],[0,40]]]);
  farLand(0,0,JERU_PEAKS);
  grounded(()=>{for(const tx of [-8,12])for(const [dx,dz] of [[-1.2,-1.2],[0,-1.2],[1.2,-1.2],[-1.2,1.2],[0,1.2],[1.2,1.2],[-1.2,0],[1.2,0]])boxM(tx+dx,7.25,-20+dz,.6,.5,.6,mPBR('ashlar','#f2eadc'),false,1);
