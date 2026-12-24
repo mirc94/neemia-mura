@@ -702,7 +702,7 @@ let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000)
 /* ---------- zone ---------- */
 let Z={};
 let SNDPTS=[],FLOORS=[],RUBBLE=[],STEPD=0;
-function clearWorld(){DUSK=null;PIGS=[];SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];NOGROW.length=0;labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];MASONS=[];ACTORS=[];EMBERS.length=0;SPARK.S.forEach(o=>o.l=0);FISH.length=0;GUSTS.forEach(G=>scene.remove(G.sp));GUSTS.length=0;ANIMALS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
+function clearWorld(){DUSK=null;PIGS=[];SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];NOGROW.length=0;BEAMS.length=0;labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];MASONS=[];ACTORS=[];EMBERS.length=0;SPARK.S.forEach(o=>o.l=0);FISH.length=0;GUSTS.forEach(G=>scene.remove(G.sp));GUSTS.length=0;ANIMALS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
 function buildZone(id){clearWorld();S.zone=id;GY=()=>0;P.gy=undefined;S.visited[id]=true;({A:zoneA,C:zoneC,D:zoneD,E:zoneE})[id]();flushDecals();applyBake(id);
  if(id==='D')[[-24,-16],[-12,-16],[2,-18],[18,-15],[35,-15]].forEach(([x,z])=>SNDPTS.push({t:'work',x,z}));
  if(id==='A')[[-2,-6],[6,-4],[-3,5],[7,6],[2,10]].forEach(([x,z],i)=>SNDPTS.push({t:'talk',x,z,f:i%2}));
@@ -1092,7 +1092,18 @@ function torch(x,y,z,rot,light=9){const g=new THREE.Group();g.position.set(x,y,z
 function wallLamp(x,y,z,rot){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;const br=new THREE.Mesh(GEO.br||(GEO.br=new THREE.BoxGeometry(.08,.08,.3)),mBronze());br.position.z=.15;g.add(br);const bowl=new THREE.Mesh(GEO.lb||(GEO.lb=new THREE.LatheGeometry([[0,0],[.08,.01],[.12,.05],[.1,.06]].map(p=>new THREE.Vector2(p[0],p[1])),16)),mClay());bowl.position.set(0,.04,.3);g.add(bowl);const f=flameQ(.12,.2);f.position.set(0,.1,.3);g.add(f);FLAMES.push(f);world.add(g);const l=new THREE.PointLight(0xffa850,7,9,2);const wp=new THREE.Vector3(0,.3,.42).applyAxisAngle(new THREE.Vector3(0,1,0),rot);l.position.set(x+wp.x,y+wp.y,z+wp.z);world.add(l);flick.push({l,b:7});}
 function shaft(px,py,pz,L=12){const mat=MX.shaft||(MX.shaft=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{L:{value:L}},vertexShader:'varying float vz;varying vec3 vp;void main(){vz=position.z;vp=position.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float L;varying float vz;varying vec3 vp;void main(){float a=smoothstep(-L*.5,-L*.5+1.2,vz)*(1.0-smoothstep(L*.1,L*.5,vz));float e=1.0-smoothstep(.35,.62,max(abs(vp.x),abs(vp.y)));gl_FragColor=vec4(vec3(1.0,.82,.55)*a*e*.07,1.0);}'}));
  const m=new THREE.Mesh(GEO['sh'+L]||(GEO['sh'+L]=new THREE.BoxGeometry(1.25,1.25,L)),mat);const c=new THREE.Vector3(px,py,pz).addScaledVector(sunDir,-L/2);m.position.copy(c);m.lookAt(new THREE.Vector3(px,py,pz).addScaledVector(sunDir,-L));world.add(m);}
-function dust(x0,x1,z0,z1,h,n=500){const g=new THREE.BufferGeometry(),p=[];const r=rng(77);for(let i=0;i<n;i++)p.push(x0+r()*(x1-x0),.3+r()*h,z0+r()*(z1-z0));g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xffe2b0,size:.012,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));world.add(pts);DUST=pts;}
+function dust(x0,x1,z0,z1,h,n=500){const g=new THREE.BufferGeometry(),p=[],sd=[];const r=rng(77);for(let i=0;i<n;i++){p.push(x0+r()*(x1-x0),.3+r()*h,z0+r()*(z1-z0));sd.push(r());}
+ /* pulviscolo: quasi invisibile all'ombra, brilla quando attraversa un fascio di luce */
+ if(Q!=='bassa')for(let i=0;i<Math.min(BEAMS.length,6)*90;i++){const B=BEAMS[i%BEAMS.length],s2=r()*B.L*.8,u=(r()-.5)*B.S,v=(r()-.5)*B.S;const up=Math.abs(B.d.y)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);const e1=new THREE.Vector3().crossVectors(B.d,up).normalize(),e2=new THREE.Vector3().crossVectors(B.d,e1);
+  const q=B.o.clone().addScaledVector(B.d,s2).addScaledVector(e1,u).addScaledVector(e2,v);p.push(q.x,q.y,q.z);sd.push(r());}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('sd',new THREE.Float32BufferAttribute(sd,1));const nb=Math.min(BEAMS.length,6),BO=[],BD=[],BL=[];
+ for(let k=0;k<6;k++){const B=BEAMS[k]||{o:new THREE.Vector3(),d:new THREE.Vector3(1,0,0),L:0,S:1};BO.push(B.o);BD.push(B.d);BL.push(new THREE.Vector2(B.L,B.S));}
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:FIRE_T,nb:{value:nb},bo:{value:BO},bd:{value:BD},bl:{value:BL},px:{value:R.getPixelRatio()}},
+  vertexShader:'attribute float sd;uniform float t,px;uniform int nb;uniform vec3 bo[6],bd[6];uniform vec2 bl[6];varying float vB;void main(){vec3 p=position+vec3(sin(t*.21+sd*40.)*.25,sin(t*.13+sd*17.)*.18,cos(t*.17+sd*29.)*.25);'+
+   'vec4 w=modelMatrix*vec4(p,1.);float b=0.;for(int k=0;k<6;k++){if(k>=nb)break;vec3 r=w.xyz-bo[k];float s=dot(r,bd[k]);vec3 pr=r-bd[k]*s;float e=max(0.,1.-length(pr)/(bl[k].y*.55));b=max(b,e*step(0.,s)*(1.-smoothstep(bl[k].x*.4,bl[k].x*.85,s)));}'+
+   'vB=b*(.55+.45*sin(t*2.+sd*60.));vec4 mv=viewMatrix*w;gl_PointSize=px*(1.2+2.2*b)*(6./max(1.,-mv.z));gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'varying float vB;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,0.,d);gl_FragColor=vec4(vec3(1.,.9,.72)*a*(.06+vB*1.6),1.);}'});
+ const pts=new THREE.Points(g,mat);pts.frustumCulled=false;world.add(pts);DUST=pts;}
 let DUST=null;
 /* ===== Atmosfera: fumo, polvere nel vento, uccelli ===== */
 let PSYS=[],BIRDS=[];
@@ -1171,15 +1182,31 @@ function scriptorium(){const PL=mPlaster();GEO.scr=GEO.scr||new THREE.CylinderGe
  // finestra con grata e luce del giorno
  const WD=mOld();for(let k=-2;k<=2;k++){boxM(-20,3.75,-6+k*.22,.06,1.1,.03,WD,false,1);}for(let k=-2;k<=2;k++){boxM(-20,3.75+k*.22,-6,.06,.03,1.1,WD,false,1);}boxM(-19.8,3.18,-6,.4,.06,1.3,mStone(),false,1);
  const spot=new THREE.SpotLight(0xffe2b8,420,26,.42,.75,2);spot.position.set(-24.5,6.6,-6);spot.target.position.set(-14.5,0,-4.6);spot.castShadow=true;spot.shadow.radius=4;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0006;world.add(spot,spot.target);
- const dir=new THREE.Vector3().subVectors(spot.target.position,spot.position).normalize();shaftDir(-20,3.75,-6,dir,11);dust(-19.5,-12,-9,-2,4,160);
+ const dir=new THREE.Vector3().subVectors(spot.target.position,spot.position).normalize();shaftDir(-20,3.75,-6,dir,11,'grata');dust(-19.5,-12,-9,-2,4,160);
  writingDesk(-16.6,-7.6,0);stool(-16.6,-6.85);npc('Scriba',-16.6,-6.95,'#cdb68a',null,{sit:1,face:Math.PI,hat:'none',nolabel:1,beard:'#1e140c'});
  writingDesk(-9.3,-9.35,0);stool(-9.3,-8.6);npc('Scriba',-9.3,-8.7,'#c9b088',null,{sit:1,face:Math.PI,hat:'none',nolabel:1,beard:'#2a1a10'});
  npc('Scriba',-14,-10.55,'#d2bc92',null,{read:1,face:Math.PI-.5,hat:'none',nolabel:1,beard:'#1e140c'});
  const wt=new THREE.Mesh(uvBox(2,.9,1.2,1.5),mOld());wt.position.set(-17,.45,-3.6);wt.castShadow=wt.receiveShadow=true;world.add(wt);addCol(-18,-16,-4.2,-3);
  const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.07,48),mGold());w.rotation.x=Math.PI/2.4;w.position.set(-17,1.22,-3.6);w.castShadow=true;world.add(w);act(-17,-3.6,'Usa la ruota del calendario',e1Wheel);
  wallLamp(-13,2.4,-.3,Math.PI);for(const x of [-17,-12.5,-8]){const ch=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.4,4),mBronze());ch.position.set(x,4.3,-9.6);world.add(ch);const lb=new THREE.Mesh(GEO.lb2,mStd('darkclay',{}));lb.position.set(x,3.5,-9.6);world.add(lb);const f=flameQ(.12,.2);f.position.set(x+.08,3.6,-9.6);world.add(f);FLAMES.push(f);const l=new THREE.PointLight(0xffb060,14,11,2);l.position.set(x,3.3,-9.8);world.add(l);flick.push({l,b:14});}}
-function shaftDir(px,py,pz,d,L){const mat=MX.shaft2||(MX.shaft2=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{L:{value:L}},vertexShader:'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float L;varying vec3 vp;void main(){float a=smoothstep(-L*.5,-L*.5+.8,vp.z)*(1.0-smoothstep(L*.05,L*.5,vp.z));float e=1.0-smoothstep(.3,.6,max(abs(vp.x),abs(vp.y)));gl_FragColor=vec4(vec3(1.0,.85,.6)*a*e*.09,1.0);}'}));
- const m=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,L),mat);const s=new THREE.Vector3(px,py,pz);m.position.copy(s).addScaledVector(d,L/2);m.lookAt(s.clone().addScaledVector(d,L));world.add(m);}
+/* fasci di luce delle finestre, resi in Blender (tools/raggi): luce del sole diffusa dal pulviscolo, con le righe d'ombra della grata.
+   Tre piani incrociati lungo l'asse del fascio; ognuno sparisce quando lo si guarda di taglio e vicino alla camera,
+   così il fascio sembra un volume. Il pulviscolo si muove piano dentro la luce */
+const BEAMS=[];const BEAMTX={};
+function beamTex(k){return BEAMTX[k]||(BEAMTX[k]=(()=>{const t=new THREE.TextureLoader().load(`assets/raggi${HD?'_hd':''}/fascio_${k}.jpg`);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})());}
+function shaftDir(px,py,pz,d,L,kind='aperta',o={}){const S=o.S||1.1,col=new THREE.Color(o.col||0xffe0b0),I=o.I==null?1:o.I;
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:true,
+  uniforms:{map:{value:beamTex(kind)},col:{value:col.multiplyScalar(I*.32)},t:FIRE_T},
+  vertexShader:'varying vec2 vUv;varying vec3 vW,vN;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform sampler2D map;uniform vec3 col;uniform float t;varying vec2 vUv;varying vec3 vW,vN;'+
+   'float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);'+
+   'return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}'+
+   'void main(){vec3 V=cameraPosition-vW;float dc=length(V);V/=dc;float a=abs(dot(V,vN));a=smoothstep(.08,.55,a);'+
+   'float near=smoothstep(.25,1.6,dc);vec3 q=vW*1.4+vec3(t*.035,t*.02,-t*.03);float m=.62+.55*(n3(q)*.65+n3(q*2.3)*.35);'+
+   'vec3 c=texture2D(map,vUv).rgb;c*=c;gl_FragColor=vec4(col*c*a*near*m,1.);}'});
+ const g=new THREE.Group();g.position.set(px,py,pz);g.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),d.clone().normalize());world.add(g);
+ const geo=new THREE.PlaneGeometry(L,S*2).translate(L/2,0,0);for(let k=0;k<3;k++){const m=new THREE.Mesh(geo,mat);m.rotation.x=k*Math.PI/3;m.renderOrder=4;m.frustumCulled=false;g.add(m);}
+ BEAMS.push({o:new THREE.Vector3(px,py,pz),d:d.clone().normalize(),L,S});return g;}
 
 /* ===== Interni del palazzo di Susa =====
    Soffitti a cassettoni di cedro, tappeti, tessuti, lampade a olio e vasellame. Perspicacia, «Susa», ricorda il legno
@@ -2111,7 +2138,7 @@ function zoneA(){sky('#e6d1a6','interior',true);ground(0,0,70,50,'#b89a6c','drye
  // finestre: raggi di sole e pulviscolo
  // la luce del sole entra dalle finestre alte (da sud-est) e disegna chiazze sul pavimento
  const LD=new THREE.Vector3(.45,-.75,-.48).normalize();RAYSRC=LD.clone().negate();const inHall=c=>c[0]>-5.6&&c[0]<9.6&&c[2]>-11.6&&c[2]<11.6;const PC=[];
- for(const w of WX){const C=sunPatch([[w-.6,7.2,12],[w+.6,7.2,12],[w+.6,8.2,12],[w-.6,8.2,12]],LD,1.7);if(inHall(C)){PC.push(C);shaftDir(w,7.7,12,LD,10.6);}}
+ for(const w of WX){const C=sunPatch([[w-.6,7.2,12],[w+.6,7.2,12],[w+.6,8.2,12],[w-.6,8.2,12]],LD,1.7);if(inHall(C)){PC.push(C);shaftDir(w,7.7,12,LD,10.6,'aperta',{S:1.15});}}
  if(Q!=='bassa')for(const grp of [PC.filter(c=>c[2]<4),PC.filter(c=>c[2]>=4)])if(grp.length){const c=grp.reduce((a,p)=>[a[0]+p[0]/grp.length,0,a[2]+p[2]/grp.length],[0,0,0]);const l=new THREE.PointLight(0xffd2a0,14,11,2);l.position.set(c[0],1.2,c[2]);world.add(l);}
  dust(-6,10,-12,12,8,420);
  // tessuti bianchi e azzurri sopra i fregi (Est 1:6), lampade su candelabri, vasellame
@@ -2130,7 +2157,7 @@ function zoneA(){sky('#e6d1a6','interior',true);ground(0,0,70,50,'#b89a6c','drye
  oilLamp(16.1,.9,-6.35,0,3);pot(10.65,-11.35,'pithos',.85);pot(19.35,-11.35,'jar',.85,0,'#b5784a');pot(19.4,-.7,'jug',1);pot(18.8,-.6,'bowl',1.1,0,'#9a5a34');
  {const WW=mOld();for(let k=-2;k<=2;k++)boxM(20,3.2,-3+k*.22,.06,1.2,.03,WW,false,1);for(let k=-2;k<=2;k++)boxM(20,3.2+k*.22,-3,.06,.03,1.2,WW,false,1);boxM(19.8,2.58,-3,.4,.06,1.3,mStone(),false,1);
   // di pomeriggio il sole è dall'altra parte: dalla finestra est entra solo la luce fredda del cielo
-  const sp=new THREE.SpotLight(0xcfe0ff,90,10,.55,1,2);sp.position.set(21.2,3.4,-3);sp.target.position.set(16,0,-3.6);world.add(sp,sp.target);dust(12,19.6,-9,-1,3.6,140);}
+  const sp=new THREE.SpotLight(0xcfe0ff,90,10,.55,1,2);sp.position.set(21.2,3.4,-3);sp.target.position.set(16,0,-3.6);world.add(sp,sp.target);shaftDir(20,3.2,-3,new THREE.Vector3(-5.2,-3.4,-.6).normalize(),6.5,'grata',{col:0xcfe0ff,I:.45,S:1.2});dust(12,19.6,-9,-1,3.6,140);}
  wallLamp(-19.7,2.4,6,Math.PI/2);wallLamp(-13,2.4,11.7,Math.PI);wallLamp(15,2.4,-11.7,0);wallLamp(19.7,2.4,-6,-Math.PI/2);
  npc('Neemia',-12,-8,'#2c4a78',()=>talkH('h0',[T('Neemia','Ne 1:2 (seconda parte)','Neemia chiede notizie dei giudei rimasti e di Gerusalemme')]),{face:Math.PI});
  npc('Hanàni',-9,-5,'#6b7a44',()=>talkH('h1',[T('Hanàni','Ne 1:3 (prima parte; versetto diviso tra tre personaggi)','chi è rimasto nella provincia è in grande difficoltà')]));

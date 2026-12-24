@@ -511,3 +511,12 @@ Le superfici che prima usavano texture disegnate nel codice (intonaco del palazz
 - Con la qualità «bassa» resta un'acqua semplice con le onde che scorrono, senza riflesso.
 - Rifarla: `python3 tools/acqua/acqua.py assets/acqua_hd 1024 384` e `python3 tools/acqua/acqua.py assets/acqua 512 192`.
 - Invenzione di gioco: la vasca rotonda in pietra della Fonte, il beccuccio e il filo d'acqua. Il testo biblico nomina la fonte, non come era fatta.
+
+## Raggi di luce negli interni
+
+Nel palazzo di Susa (scriptorium, sala del banchetto, cancelleria) la luce delle finestre si vede come un fascio dentro l'aria polverosa.
+- In Blender (`tools/raggi/raggi.py`, Cycles) una luce grande come la finestra manda raggi quasi paralleli dentro un volume d'aria con pulviscolo a chiazze. Nella versione con la grata le sbarre lasciano righe d'ombra nel fascio. La camera di fianco registra solo la luce diffusa dal pulviscolo.
+- Nel gioco il fascio è fatto di tre piani incrociati lungo il suo asse. Ognuno sparisce quando lo si guarda di taglio e quando ci si avvicina troppo, così il fascio sembra un volume e non una lastra. Dentro la luce l'aria si muove piano.
+- Il pulviscolo è quasi invisibile all'ombra e brilla quando attraversa un fascio, come accade davvero in una stanza buia con una finestra al sole.
+- Fasci: scriptorium (sole del pomeriggio dalla grata), sala del banchetto (sole dalle finestre alte), cancelleria (luce fredda del cielo dalla grata, debole).
+- Rifarli: `python3 tools/raggi/raggi.py assets/raggi_hd 1024` (la versione per telefono, in `assets/raggi`, è la stessa immagine ridotta a 512 px).
