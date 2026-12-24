@@ -457,3 +457,22 @@ Invenzioni del gioco: le inquadrature, i due uomini della scorta a piedi (Ne 2:9
 - i pesi dello scheletro passano al modello leggero.
 
 `tools/lod/trapianta.mjs` mette poi il corpo nuovo al posto di quello vecchio, con lo stesso scheletro, le stesse animazioni e gli stessi oggetti in mano. `tools/lod/build_lod.sh` rifà i cinque personaggi.
+
+## Il cantiere che cresce (Atti III e IV)
+
+Le mura del cantiere sono fatte con un secondo kit modellato in Blender, `tools/kit/cantiere_kit.py`, con gli stessi strumenti del kit dell'Atto II. Lo stesso tratto di 4 m (spessore 1,4 m) esiste in tre stadi:
+
+| Stadio | Pezzi | Quando |
+|---|---|---|
+| fondamenta (circa 1,4 m) | `c_fond_a`, `c_fond_b`: i corsi bassi e, sopra, il pietrame di riempimento tra le due facce | Atto III, finché il tratto aperto non è completato |
+| metà altezza (circa 2,8 m) | `c_meta_a`, `c_meta_b`: l'ultimo corso posato solo in parte, a gradini | dopo l'enigma del tratto aperto (Ne 4:6) |
+| complete (5 m) | `c_fine_a`, `c_fine_b`: cresta pareggiata, con i merli del gioco | Atto IV |
+
+- In basso ci sono le pietre vecchie, scure e annerite dal fuoco; in alto quelle nuove, chiare. Ne 4:2 parla delle pietre bruciate tirate fuori dai mucchi di macerie.
+- Quando risolvi l'enigma del tratto aperto, lo schermo si oscura un momento e le mura passano dal primo al secondo stadio (`growWallD`): il muro diventa alto la metà, il tratto aperto si chiude e le pietre pronte a terra spariscono. I pezzi del secondo stadio si caricano già all'inizio dell'atto, così il muro nuovo compare tutto insieme.
+- I ponteggi sono pezzi del kit (`ponteggio_3`, `ponteggio_5`): pali con la corteccia, traversi legati con le corde, assi di camminamento.
+- C'è anche una rampa di terra battuta con una passerella di assi (`rampa`), vicino alla Porta dei Pesci.
+
+**Il terreno del cantiere** (`heightD()`). Lungo le mura del nord il terreno sale verso est: la Porta dei Pesci è più in basso, verso la valle centrale, e la Porta delle Pecore più in alto. Dentro le mura si scende piano verso sud, fuori c'è il fossato dove stanno Tobia, Sanballat e Ghesem. Lungo le mura il terreno resta in piano per tutto lo spessore. Il tratto tra la Porta dei Pesci e la Torre di Ananèl è in piano, perché ci passano le scene della porta che si chiude e del coro. Persone, animali, ceste, fuochi, uccelli posati sulla cresta e guardie sulle mura seguono il terreno.
+
+Invenzioni del gioco: la forma esatta del terreno, la rampa, il modo in cui il muro cresce tra un enigma e l'altro.
