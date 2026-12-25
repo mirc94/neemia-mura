@@ -380,7 +380,7 @@ const ICONS={
  spada:'<path d="M18.5 3.5L9 13l2 2 9.5-9.5.5-2.5z" fill="#c8ccd2" stroke="#5a5e66"/><path d="M6 13.5l4.5 4.5M8.2 15.8l-4 4" stroke="#7a4a22" stroke-width="2.4" stroke-linecap="round"/><circle cx="4" cy="20" r="1.3" fill="#d0a650"/>'};
 function invIcon(n){const l=n.toLowerCase();const k=l.startsWith('lettere')?'lettere':l.startsWith('chiave')?'chiave':l.startsWith('coppa')?'coppa':l.startsWith('legname')?'legname':l.startsWith('mappa')?'mappa':l.startsWith('misure')?'misure':l.startsWith('sbarre')?'sbarre':l.startsWith('serrature')?'serrature':l.startsWith('spada')?'spada':null;
  return k?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`:'';}
-function closePanel(){SPEAK=null;ov.style.display='none';ov.style.zIndex='';S.ui=false;hush();}
+function closePanel(){if(PV&&!$('#plIntro').offsetParent){PV.dispose();PV=null;}SPEAK=null;ov.style.display='none';ov.style.zIndex='';S.ui=false;hush();}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800);}
 function renderLine(l){if(l.tnm)return `<p class="who">${esc(l.who)}</p>${tnmBox(l.tnm,l.t)}`;return `<p class="who">${esc(l.who||'Narratore')}</p><p class="line">${esc(l.t)}</p>${l.ref?`<p class="ref">${esc(l.ref)}</p>`:''}`;}
 function say(lines,done){let i=0;const step=()=>{if(i>=lines.length){closePanel();done&&done();return;}const l=lines[i++];SPEAK=l.who||null;openPanel(renderLine(l)+`<div class="row"><button id="nx">${i<lines.length?'Avanti':'Continua'}</button></div>`);speak(l);$('#nx').onclick=step;};step();}
@@ -412,11 +412,47 @@ const lab2=lab.filter(l=>free(+X(l.x),+Z(l.z),l.el.textContent,12)).map(l=>`<tex
  return `<svg class="plan" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Piantina della zona"><rect width="${VW}" height="${VH}" class="pbg" rx="10"/>${fl}${wl}${pnt}${ppl}${lab2}${goal}${me}
   <g class="pnorth" transform="translate(${VW-30},34)"><path d="M0 -16 L7 6 L0 1 L-7 6 Z"/><text y="22">N</text></g>
   <g class="pscale" transform="translate(20,${VH-16})"><line x1="0" x2="${(bar*k).toFixed(1)}"/><text x="${(bar*k/2).toFixed(1)}" y="-5">${bar} m</text></g></svg>`;}
+/* ===== il plastico di Gerusalemme (tools/plastico, Blender): la città ai giorni di Neemia come un modellino in gesso dipinto.
+   Serve per la piantina (si gira trascinando, le porte hanno il nome) e per l'introduzione di ogni atto a Gerusalemme:
+   la camera vola sul plastico e una linea luminosa segna il tratto di mura dove si svolge l'atto */
+let PLA=null,PV=null;
+function plasticoLoad(){return PLA||(PLA=Promise.all([new Promise((ok,err)=>CHL.load(`assets/plastico/plastico${HD?'_hd':''}.glb`,ok,undefined,err)),fetch('assets/plastico/plastico.json').then(r=>r.json())]).then(([g,j])=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});return {g:g.scene,j};}));}
+let PLX=null;/* introduzione: il plastico si disegna con il renderer del gioco (nessun contesto WebGL in più) */
+function plasticoView(cv,lbl,key,opt={}){let alive=true,raf=0;const shared=!!opt.shared;const r=shared?R:new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false});if(!shared){r.setPixelRatio(Math.min(devicePixelRatio,HD?2:1.5));r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.shadowMap.enabled=Q!=='bassa';r.shadowMap.type=THREE.PCFSoftShadowMap;}
+ const sc=new THREE.Scene();sc.background=new THREE.Color('#1c1712');sc.fog=new THREE.Fog('#1c1712',14,26);const cm=new THREE.PerspectiveCamera(40,1,.05,60);
+ sc.add(new THREE.HemisphereLight('#fff3e0','#2a1e14',1.15));const L=new THREE.DirectionalLight('#ffe2bc',3.2);L.position.set(-4,9,2.5);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-6,right:6,top:7,bottom:-7,near:1,far:25});L.shadow.bias=-.0004;sc.add(L);
+ const fill=new THREE.PointLight('#ffd7a0',6,14,1.6);fill.position.set(3,4,6);sc.add(fill);/* le lampade sul tavolo del plastico */
+ let pins=[],line=null,mark=null,t0=performance.now(),tgt=new THREE.Vector3(0,1.2,1),yaw=.35,pit=.62,dist=9.5;const tr=opt.track||null;
+ plasticoLoad().then(({g,j})=>{if(!alive)return;sc.add(g.clone());const z=j.zones[key];
+  if(z&&z.line.length>1){const pts=z.line.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',.05),pts.length*16,.045,6,false);
+   line=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#ffcf6a',transparent:true,opacity:.9,depthTest:false,fog:false,toneMapped:false}));line.renderOrder=5;sc.add(line);}
+  if(z){mark=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,12),new THREE.MeshBasicMaterial({color:'#ffe9a8',depthTest:false,fog:false,toneMapped:false}));mark.rotation.x=Math.PI;mark.renderOrder=6;mark.position.set(z.at[0],z.at[1]+.25,z.at[2]);sc.add(mark);tgt.set(z.at[0]*.7,1.4,z.at[2]*.7+.4);yaw={C:-.45,D:Math.PI-.35,D2:Math.PI+.5,E:1.25}[key]??yaw;dist=7.5;}
+  const few=opt.few||innerWidth<700,KEEP=new Set(['Tempio','Fonte della Grossa Serpe','Piscina del Re','Valle del Chidron','Città di Davide']);pins=j.pins.filter(p=>p.k==='porta'||KEEP.has(p.n)||(!few&&p.k==='torre')||(key==='D'&&p.k==='torre')).map(p=>{const e=document.createElement('span');e.className='plpin '+p.k;e.textContent=p.n;if(p.ref)e.title=p.ref;lbl.appendChild(e);return {e,v:new THREE.Vector3(...p.p)};});
+  if(opt.onReady)opt.onReady(j);});
+ /* trascinando si gira il plastico; rotella o due dita per avvicinarsi */
+ let drag=null;const pd=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);},pm=e=>{if(!drag||tr)return;yaw-=(e.clientX-drag.x)*.006;pit=THREE.MathUtils.clamp(pit+(e.clientY-drag.y)*.004,.22,1.35);drag={x:e.clientX,y:e.clientY};},pu=()=>drag=null;
+ const wh=e=>{if(tr)return;e.preventDefault();dist=THREE.MathUtils.clamp(dist*(1+Math.sign(e.deltaY)*.1),4,14);};
+ if(!tr){cv.addEventListener('pointerdown',pd);cv.addEventListener('pointermove',pm);addEventListener('pointerup',pu);cv.addEventListener('wheel',wh,{passive:false});}
+ const v=new THREE.Vector3(),q=new THREE.Quaternion();
+ const loop=()=>{if(!alive)return;if(!shared)raf=requestAnimationFrame(loop);const w=shared?innerWidth:cv.clientWidth,h=shared?innerHeight:cv.clientHeight;if(shared){if(Math.abs(cm.aspect-w/h)>1e-3){cm.aspect=w/h;cm.updateProjectionMatrix();}}else if(cv.width!==Math.round(w*r.getPixelRatio())||cv.height!==Math.round(h*r.getPixelRatio())){r.setSize(w,h,false);cm.aspect=w/h;cm.updateProjectionMatrix();}
+  const t=(performance.now()-t0)/1000;
+  if(tr){const fov=trackPose(tr,Math.min(t,(tr.f.length-1)/tr.fps),cm.position,cm.quaternion);if(fov&&Math.abs(cm.fov-fov)>.01){cm.fov=fov;cm.updateProjectionMatrix();}}
+  else{cm.position.set(tgt.x+Math.sin(yaw)*Math.cos(pit)*dist,tgt.y+Math.sin(pit)*dist,tgt.z+Math.cos(yaw)*Math.cos(pit)*dist);cm.lookAt(tgt);}
+  if(line)line.material.opacity=.55+.35*Math.sin(t*3);if(mark){mark.position.y+=Math.sin(t*3)*.002;}
+  r.render(sc,cm);for(const p of pins){v.copy(p.v).project(cm);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;p.e.style.display=vis?'':'none';if(vis)p.e.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px)`;}};if(shared)PLX=loop;else loop();
+ return {sc,cm,dispose:()=>{alive=false;cancelAnimationFrame(raf);if(shared&&PLX===loop)PLX=null;removeEventListener('pointerup',pu);lbl.innerHTML='';sc.traverse(o=>{if(o.isMesh&&o.geometry&&(o===line||o===mark))o.geometry.dispose();});if(!shared)r.dispose();}};}
+/* introduzione: volo sul plastico prima di entrare nell'atto (solo la prima volta). Si salta toccando o con un tasto */
+const PLINTRO=new Set(['C','D','E','D2']);
+function plasticoIntro(key,done){const el=$('#plIntro');let fin=false;const end=()=>{if(fin)return;fin=true;removeEventListener('keydown',end,true);el.removeEventListener('pointerdown',end);fade(1,450,()=>{if(PV){PV.dispose();PV=null;}el.style.display='none';document.body.classList.remove('cine');done();});};
+ const to=setTimeout(()=>{if(!PV)end();},10000);/* se il plastico non arriva, si va avanti */
+ plasticoLoad().then(({j})=>{clearTimeout(to);if(fin)return;const tr=j.cams[key];el.style.display='block';PV=plasticoView(null,$('#plLb'),key,{track:tr,few:true,shared:true});
+  $('#cineT').textContent='Gerusalemme';$('#cineS').textContent=j.zones[key]?j.zones[key].t:'';document.body.classList.add('cine');fade(0,700);
+  addEventListener('keydown',end,true);el.addEventListener('pointerdown',end);setTimeout(end,(tr.f.length/tr.fps)*1000+400);}).catch(()=>{clearTimeout(to);end();});}
 function mapPanel(){const z=[['A','Fortezza di Susa (Atto I)'],['C','Mura sud (Atto II)'],['D','Cantiere nord (Atto III)'],['E','Residenza e tempio (Atto IV)']];const key=curKey();
- openPanel(`<p class="who">Piantina</p><h2>${esc(ACTS[key]||'')}</h2>${planSVG()}
+ openPanel(`<p class="who">Piantina</p><h2>${esc(ACTS[key]||'')}</h2><div class="plwrap"><canvas id="plMap"></canvas><div class="pllbl" id="plMapL"></div><p class="plcap">${S.zone==='A'?'Gerusalemme: la città che Neemia ricostruirà. Ora sei a Susa, in Persia.':'Il plastico di Gerusalemme · la linea luminosa segna dove sei. Trascina per girarlo.'}</p></div>${planSVG()}
   <p class="plegend"><span class="lg me"></span>Tu <span class="lg pp"></span>Persone con cui parlare <span class="lg pi"></span>Punti da esaminare <span class="lg pw"></span>Muri ed edifici${MODE==='facile'?' <span class="lg goal"></span>Meta successiva':''}</p>
   <details class="srcbox"><summary>Vai in un'altra zona</summary><p class="small">Le zone già visitate restano raggiungibili per ritrovare indizi. Susa resta fuori dopo la partenza.</p>${z.map(([id,n])=>`<div class="row" style="margin-top:6px"><button class="sec" data-z="${id}" ${S.visited[id]&&id!==S.zone&&id!=='A'?'':'disabled'}>${esc(n)}${id===S.zone?' · sei qui':''}</button></div>`).join('')}</details>
-  <div class="row"><button id="cl">Chiudi</button></div>`);$('#cl').onclick=closePanel;panel.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{closePanel();loadZone(b.dataset.z);});}
+  <div class="row"><button id="cl">Chiudi</button></div>`);PV&&PV.dispose();PV=plasticoView($('#plMap'),$('#plMapL'),S.zone==='D'&&S.f.act4?'D2':S.zone);$('#cl').onclick=closePanel;panel.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{closePanel();loadZone(b.dataset.z);});}
 $('#bDiary').onclick=()=>{if(!S.ui)diary();};$('#bMap').onclick=()=>{if(!S.ui)mapPanel();};
 
 /* ---------- 3D ---------- */
@@ -697,7 +733,7 @@ function update(dt){if(DUSK)dusk(dt);if(!S.ui&&S.started){let f=(keys.KeyW||keys
  SND.listener(P.x,P.z,P.yaw);audioTick(dt);vmTick(dt);guideTick(dt);{const gy=GY(P.x,P.z);P.gy=P.gy===undefined?gy:P.gy+(gy-P.gy)*Math.min(1,dt*9);}if(CINE)cineCam(dt);else{cam.position.set(P.x,1.65+P.gy,P.z);cam.rotation.set(P.pitch,P.yaw,0);}{const tt=performance.now()/1000,sw=Math.sin(tt*1.7)*.03;if(VMI&&VMI.lant.visible){VMI.flame.getWorldPosition(lantern.position);lantern.position.y+=.06;}else lantern.position.set(P.x-Math.sin(P.yaw)*.45+Math.cos(P.yaw)*(.32+sw),1.3+(P.gy||0)+Math.sin(tt*2.3)*.015,P.z-Math.cos(P.yaw)*.45-Math.sin(P.yaw)*(.32+sw));if(lantern.visible)lantern.intensity=16*(.9+.05*Math.sin(tt*7.3)+.03*Math.sin(tt*13.1+1)+.025*Math.sin(tt*31.7+2));}sun.position.set(P.x+sunDir.x*120,Math.max(sunDir.y,DUSK?.035:.15)*120,P.z+sunDir.z*120);sun.target.position.set(P.x,0,P.z);
  near=null;let best=2.7;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const o of inter){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(d<1.1||(dx*fx+dz*fz)/d>.35)){best=d;near=o;}}
  const pr=$('#prompt');if(near&&!S.ui){pr.innerHTML=`<b>${TOUCH?'Usa':'E'}</b> · ${esc(near.name)}`;pr.style.display='block';}else pr.style.display='none';document.body.classList.toggle('near',!!(near&&!S.ui));}
-let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;animAtmo(dt,tt);FIRE_T.value=tt;emberTick(dt);flick.forEach((f,i)=>{const k=.84+.07*Math.sin(tt*7.3+i*1.7)+.05*Math.sin(tt*13.9+i*2.3)+.035*Math.sin(tt*23.7+i*.7)+.04*Math.sin(tt*2.3+i*3.1);f.l.intensity=f.b*k;if(!f.p0)f.p0=f.l.position.clone();f.l.position.set(f.p0.x+Math.sin(tt*5.1+i)*.035,f.p0.y+Math.sin(tt*6.7+i*2)*.03,f.p0.z+Math.cos(tt*4.3+i)*.035);});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{if(!f.userData.q)f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(Q==='bassa')R.render(scene,cam);else{godTick();heatTick();composer.render(dt);}vmRender();drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);const tt=t/1000;animAtmo(dt,tt);FIRE_T.value=tt;emberTick(dt);flick.forEach((f,i)=>{const k=.84+.07*Math.sin(tt*7.3+i*1.7)+.05*Math.sin(tt*13.9+i*2.3)+.035*Math.sin(tt*23.7+i*.7)+.04*Math.sin(tt*2.3+i*3.1);f.l.intensity=f.b*k;if(!f.p0)f.p0=f.l.position.clone();f.l.position.set(f.p0.x+Math.sin(tt*5.1+i)*.035,f.p0.y+Math.sin(tt*6.7+i*2)*.03,f.p0.z+Math.cos(tt*4.3+i)*.035);});animNPC(tt);animWalkers(dt,tt);FLAMES.forEach((f,i)=>{if(!f.userData.q)f.scale.y=1+.15*Math.sin(tt*14+i*2.1)+.08*Math.sin(tt*31+i);});if(DUST)DUST.position.y=Math.sin(tt*.25)*.2;if(PLX)PLX();else{if(Q==='bassa')R.render(scene,cam);else{godTick();heatTick();composer.render(dt);}vmRender();}drawLabels();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 
 /* ---------- zone ---------- */
 let Z={};
@@ -709,10 +745,12 @@ function buildZone(id){clearWorld();S.zone=id;GY=()=>0;P.gy=undefined;S.visited[
  if(id==='D')[[-12,10],[0,12],[12,10],[-20,4],[18,6]].forEach(([x,z],i)=>SNDPTS.push({t:'talk',x,z,f:i===3,v:S.f.act4?.7:1}));
  SND.zone({A:'susa',C:'notte',D:S.f.act4?'tramonto':'cantiere',E:'citta'}[id],SNDPTS);$('#act').textContent=ACTS[id==='D'&&S.f.act4?'D2':id];}
 /* cambio di zona: dissolvenza in nero, costruzione della zona, inquadratura d'apertura la prima volta, poi il controllo al giocatore */
-function loadZone(id,intro,after){if(NOCINE||!S.started){buildZone(id);after&&after();if(intro)setTimeout(intro,60);return;}
+function loadZone(id,intro,after){if(id!=='A')plasticoLoad().catch(()=>{});else setTimeout(()=>plasticoLoad().catch(()=>{}),4000);/* il plastico si carica in anticipo */
+if(NOCINE||!S.started){buildZone(id);after&&after();if(intro)setTimeout(intro,60);return;}
  hush();S.ui=true;closePanel();S.ui=true;fade(1,450,()=>{buildZone(id);after&&after();const key=id==='D'&&S.f.act4?'D2':id,first=!S.f['cine'+key];S.f['cine'+key]=1;
   const go=()=>{if(first&&BRIEF[key])setTimeout(()=>briefing(key,intro||(()=>{})),80);else if(intro)setTimeout(intro,80);};
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(first)playCine(key,go);else{S.ui=false;go();}fade(0,first?1100:650);}));});}
+  const run=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(first)playCine(key,go);else{S.ui=false;go();}fade(0,first?1100:650);}));
+  if(first&&PLINTRO.has(key))plasticoIntro(key,run);else run();});}
 function place(x,z,yaw){P.x=x;P.z=z;P.yaw=yaw;P.pitch=0;}
 
 /* ===== Texture procedurali ===== */

@@ -540,3 +540,18 @@ Tre azioni hanno ora un peso visibile. Le simula Blender con i corpi rigidi (`to
 - Dai fotogrammi il gioco ricava gli urti, cioè il momento in cui un pezzo smette di cadere. Ogni urto ha il suo suono (tonfo di legno carbonizzato, colpo di pietra, fruscio di terra) e, per travi e macerie, la sua nuvola di polvere.
 - Rifarli: `python3 tools/crolli/crolli.py assets/crolli` (oppure solo `travi`, `macerie` o `cesta`).
 - Invenzione di gioco: la forma della catasta e il modo in cui cede, e i portatori che svuotano la cesta presso le mura.
+
+## Il plastico di Gerusalemme (piantina e introduzioni)
+
+In Blender (`tools/plastico/plastico.py`) c'è un plastico della città ai giorni di Neemia, come un modellino in gesso dipinto su un tavolo di legno:
+- le mura circondano la Città di Davide e il monte del tempio, con porte e torri nell'ordine di Neemia 3: Porta delle Pecore, Torre di Mea, Torre di Ananèl, Porta dei Pesci, Porta della Città Vecchia, Muro Largo, Torre dei Forni, Porta della Valle, Porta dei Mucchi di Cenere, Porta della Fonte, Scalinata della Città di Davide, Contrafforte, Porta delle Acque, Òfel, Porta dei Cavalli, Porta Orientale, Porta dell'Ispezione, Stanza in terrazza;
+- fuori dalle mura ci sono la valle del Chidron, il monte degli Ulivi, la valle di Hinnom e la collina occidentale con rovine, la Fonte della Grossa Serpe (Ne 2:13) e la Piscina del Re (Ne 2:14);
+- sul monte c'è il tempio ricostruito, con i cortili. Dentro le mura ci sono poche case e molte rovine, perché la città era grande ma con poca gente e le case non erano state ricostruite (Ne 7:4).
+
+**Piantina (M).** Sopra la piantina della zona c'è il plastico: si gira trascinando e si avvicina con la rotella. Una linea luminosa e una freccia segnano il tratto di mura dove si svolge l'atto, e le porte hanno il loro nome. Da Susa il plastico mostra la città che Neemia ricostruirà.
+
+**Introduzioni.** La prima volta che si entra in un atto a Gerusalemme (Atti II, III e IV, e l'enigma della Porta dei Pesci) la camera vola sul plastico verso il tratto di mura dell'atto, poi comincia la scena d'apertura. Le riprese sono dirette nello stesso script di Blender. Si saltano toccando o con un tasto. Il plastico si carica in anticipo; se non arriva in tempo, l'introduzione si salta da sola. È disegnato con il renderer del gioco, senza un secondo contesto grafico.
+
+- Versione PC: `assets/plastico/plastico_hd.glb` (terreno più fitto); versione telefono: `assets/plastico/plastico.glb`; `plastico.json` contiene porte, luoghi, tratti delle zone e riprese.
+- Rifarlo: `python3 tools/plastico/plastico.py <cartella> 220` (PC) e `... 130` (telefono), poi `gltf-transform optimize` con meshopt.
+- Invenzione di gioco: la posizione esatta di porte e torri lungo le mura (l'ordine è quello di Neemia 3), la forma del terreno, le case e le rovine. Che la collina occidentale restasse fuori dalle mura di Neemia è l'ipotesi più seguita, non un dato biblico.
