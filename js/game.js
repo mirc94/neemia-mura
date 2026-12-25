@@ -976,7 +976,7 @@ function charFor(name){if(name==='Neemia')return S.zone==='A'?['neemia_coppiere'
 try{MeshoptDecoder.useWorkers&&MeshoptDecoder.useWorkers(2);}catch(e){}// decodifica fuori dal thread principale
 const CHL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),CHCACHE={};
 /* versione PC: i modelli con una copia ad alta risoluzione (HDSET) si caricano da assets/<cartella>_hd; se manca o non si carica, si usa quella leggera */
-const HDSET=new Set(["kit/c_fond_a","kit/c_fond_b","kit/c_meta_a","kit/c_meta_b","kit/c_fine_a","kit/c_fine_b","kit/ponteggio_3","kit/ponteggio_5","kit/rampa","kit/dritto_a","kit/dritto_b","kit/dritto_c","kit/breccia","kit/porta","kit/torre","kit/roccia_a","kit/roccia_b","kit/roccia_c","characters/costruttore_anim","characters/ghesem_anim","characters/giudei_poveri","characters/giudei_poveri_lo","characters/guardia_mura_anim","characters/hanani_anim","characters/levita_cantore_anim","characters/messaggero_anim","characters/neemia_coppiere_anim","characters/neemia_governatore_anim","characters/portatore_anim","characters/re_artaserse_anim","characters/regina_anim","characters/sanballat_anim","characters/scorta_anim","characters/scriba_anim","characters/semaia_anim","characters/suonatore_corno","characters/suonatore_corno_lo","characters/tobia_anim","characters/uomo_di_giuda_2_anim","characters/uomo_di_giuda_anim","props/arco_faretra","props/attrezzi_muratore","props/battenti_porta_pesci","props/cesta_macerie","props/colonna_persiana","props/conci_pietra","props/corno_montone","props/cumuli_macerie","props/impalcature","props/lancia","props/rotoli_archivio","props/rotolo_sigillo","props/scala_pioli","props/scudo_rotondo","props/spada_fodero","props/travi_bruciate","props/trono_re"]);
+const HDSET=new Set(["kit/c_fond_a","kit/c_fond_b","kit/c_meta_a","kit/c_meta_b","kit/c_fine_a","kit/c_fine_b","kit/ponteggio_3","kit/ponteggio_5","kit/rampa","kit/dritto_a","kit/dritto_b","kit/dritto_c","kit/breccia","kit/porta","kit/torre","kit/roccia_a","kit/roccia_b","kit/roccia_c","characters/costruttore_anim","characters/ghesem_anim","characters/giudei_poveri","characters/giudei_poveri_lo","characters/guardia_mura_anim","characters/hanani_anim","characters/levita_cantore_anim","characters/messaggero_anim","characters/neemia_coppiere_anim","characters/neemia_governatore_anim","characters/portatore_anim","characters/portatrice_anim","characters/re_artaserse_anim","characters/regina_anim","characters/sanballat_anim","characters/scorta_anim","characters/scriba_anim","characters/semaia_anim","characters/suonatore_corno","characters/suonatore_corno_lo","characters/tobia_anim","characters/uomo_di_giuda_2_anim","characters/uomo_di_giuda_anim","props/arco_faretra","props/attrezzi_muratore","props/battenti_porta_pesci","props/cesta_macerie","props/colonna_persiana","props/conci_pietra","props/corno_montone","props/cumuli_macerie","props/impalcature","props/lancia","props/rotoli_archivio","props/rotolo_sigillo","props/scala_pioli","props/scudo_rotondo","props/spada_fodero","props/travi_bruciate","props/trono_re"]);
 function hdLoad(dir,id,ok,prog,err){const n=`assets/${dir}/${id}.glb`;if(!HD||!HDSET.has(dir+'/'+id))return CHL.load(n,ok,prog,err);CHL.load(`assets/${dir}_hd/${id}.glb`,ok,prog,()=>CHL.load(n,ok,prog,err));}
 function charModel(id){return CHCACHE[id]||(CHCACHE[id]=new Promise((res,rej)=>hdLoad('characters',id,g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8;}});
  g.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});const b=new THREE.Box3().setFromObject(g.scene),c=b.getCenter(new THREE.Vector3());g.scene.userData.fit={h:b.max.y-b.min.y,y0:b.min.y,cx:c.x,cz:c.z};g.scene.userData.clips=g.animations;res(g.scene);},undefined,rej)));}
@@ -986,10 +986,10 @@ function attachChar(g,name,opt={}){const cm=charFor(name);if(!cm||opt.sit)return
 /* due livelli di dettaglio: versione leggera (~6.000 triangoli, texture 512) oltre i 14 m, completa da vicino */
 function fitClone(src,shadow){const f=src.userData.fit,o=src.clone(true);o.position.set(-f.cx,-f.y0,-f.cz);if(!shadow)o.traverse(c=>{if(c.isMesh)c.castShadow=false;});return o;}
 /* personaggi con scheletro e movimenti veri (rigging e animazioni Meshy): un solo file <id>_anim.glb con le clip idle, walk, work */
-const ANIMGLB=new Set(['costruttore','re_artaserse','regina','neemia_coppiere','neemia_governatore','hanani','uomo_di_giuda','uomo_di_giuda_2','scorta','scriba','tobia','semaia','messaggero','portatore','guardia_mura','sanballat','ghesem','levita_cantore']);// suonatore_corno: Meshy non riesce a stimarne la posa, resta statico
+const ANIMGLB=new Set(['costruttore','re_artaserse','regina','neemia_coppiere','neemia_governatore','hanani','uomo_di_giuda','uomo_di_giuda_2','scorta','scriba','tobia','semaia','messaggero','portatore','portatrice','guardia_mura','sanballat','ghesem','levita_cantore']);// suonatore_corno: Meshy non riesce a stimarne la posa, resta statico
 /* la clip «Idle» di Meshy tiene il bacino girato di ~43°: lo riportiamo di fronte (ruotando rotazione e posizione di Hips attorno alla verticale) */
 /* chi tiene un oggetto in mano non dondola quel braccio: le clip non muovono la spalla, il braccio e la mano che reggono l'oggetto */
-const HOLD={re_artaserse:['Right'],neemia_coppiere:['Right'],neemia_governatore:['Right'],hanani:['Right'],scorta:['Right'],scriba:['Right','Left'],semaia:['Right'],portatore:['Left','Right'],guardia_mura:['Right','Left'],levita_cantore:['Left']};
+const HOLD={re_artaserse:['Right'],neemia_coppiere:['Right'],neemia_governatore:['Right'],hanani:['Right'],scorta:['Right'],scriba:['Right','Left'],semaia:['Right'],portatore:['Left','Right'],portatrice:['Left'],guardia_mura:['Right','Left'],levita_cantore:['Left']};
 /* ===== Gesti legati al racconto =====
    rotazioni aggiunte sopra l'animazione, nello spazio del personaggio (x = sua sinistra, y = su, z = avanti):
    [osso, beccheggio (+ = in avanti), imbardata (+ = verso la sua sinistra), rollio (+ = braccio verso la sua sinistra)] */
@@ -1041,7 +1041,7 @@ function heldTick(g,dt){for(const h of Object.values(g.userData.held||{})){const
  if(h.fall){h.fall.t=Math.min(1,h.fall.t+dt/.4);o.position.y=h.fall.y0+h.fall.dy*h.fall.t*h.fall.t*(3-2*h.fall.t);if(h.fall.t>=1){h.fall=null;puff(o.position.x,o.position.y+.05,o.position.z,12,.9);}}/* la cesta posata solleva un po' di polvere */
  if(h.rise){const r=h.rise;r.t=Math.min(1,r.t+dt/.42);const k=r.t*r.t*(3-2*r.t);h.bone.updateWorldMatrix(true,false);_hm.compose(h.p,h.q,h.s).premultiply(h.bone.matrixWorld).decompose(_hp,_hq,_hs);
   o.position.lerpVectors(r.p,_hp,k);o.quaternion.slerpQuaternions(r.q,_hq,k);o.scale.lerpVectors(r.s,_hs,k);if(r.t>=1){h.bone.add(o);o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.rise=null;}}}}
-const FREE={portatore:['Left']};// le mani che possono posare l'oggetto: nelle clip «_free» solo queste si muovono
+const FREE={portatore:['Left'],portatrice:['Left']};// le mani che possono posare l'oggetto: nelle clip «_free» solo queste si muovono
 /* oggetti sostituiti con un oggetto 3D migliore, allineato a quello di prima: il portatore tiene l'arma nell'altra mano (Ne 4:17), il costruttore ha la spada al fianco (Ne 4:18) */
 const SWAP={portatore:[['bastone','lancia',2.05,.5,.42,1]],costruttore:[['coltello','spada_fodero',.82,1,1]]};
 function heldSwap(src,id,cmh){const L=SWAP[id];if(!L)return Promise.resolve();const f=src.userData.fit,u=f.h/cmh;
@@ -1063,19 +1063,19 @@ function animPrep(src,id,cmh){return src.userData.prepP||(src.userData.prepP=(()
 /* folla senza cloni: le persone qualunque (muratori, portatori, guardie, leviti, scorte, scribi) usano lo stesso modello,
    ma ognuna ha la veste tinta in un altro colore naturale (quello scelto per lei nel gioco, con piccole differenze),
    un incarnato un po' diverso, a volte capelli e barba grigi, un'altra corporatura e un altro passo */
-const VARY=new Set(['costruttore','portatore','guardia_mura','levita_cantore','scorta','scriba','giudei_poveri','messaggero']);
+const VARY=new Set(['costruttore','portatore','portatrice','guardia_mura','levita_cantore','scorta','scriba','giudei_poveri','messaggero']);
 const DYES=['#7a3a2c','#43607e','#6a4a30','#9a7a3a','#5e6640','#7a6a58','#5a4a5e','#a8987a'];/* robbia, guado, mallo di noce, ocra, oliva, lana grezza, porpora povera, lino */
 let VARYN=0;
 function varyChar(g,m,id,root){if(!VARY.has(id))return 1;const look=g.userData.look||{};let sd=(Math.sin(g.position.x*12.9898+g.position.z*78.233+(VARYN++)*37.719)*43758.5453)%1;sd=Math.abs(sd);const rr=k=>{const v=Math.abs(Math.sin(sd*9301+k*49297)*233280)%1;return v;};
  const base=new THREE.Color(look.robe&&rr(1)<.4?look.robe:DYES[Math.floor(rr(2)*DYES.length)]);const hsl={};base.getHSL(hsl);base.setHSL((hsl.h+(rr(3)-.5)*.06+1)%1,THREE.MathUtils.clamp(hsl.s*(.8+rr(4)*.5),0,.7),THREE.MathUtils.clamp(hsl.l*(.85+rr(5)*.35),.12,.85));
- const white=id==='levita_cantore';/* i leviti cantori in lino bianco (1Cr 15:27) */const U={uDye:{value:base},uAmt:{value:white?.12:.7+rr(6)*.28},uSkin:{value:.86+rr(7)*.24},uGrey:{value:rr(8)<.28?.85:0},uY0:{value:0},uY1:{value:1}};
+ const white=id==='levita_cantore';/* i leviti cantori in lino bianco (1Cr 15:27) */const U={uDye:{value:base},uAmt:{value:white?.12:.7+rr(6)*.28},uSkin:{value:.86+rr(7)*.24},uGrey:{value:rr(8)<.28?.85:0},uKeep:{value:id==='portatrice'?1:0},/* il velo bianco della portatrice resta bianco */uY0:{value:0},uY1:{value:1}};
  root.traverse(q=>{if(!q.isMesh||/^Oggetto_/.test(q.name)||q.userData.held)return;const mt=q.material;if(!mt||!mt.map)return;q.geometry.boundingBox||q.geometry.computeBoundingBox();const bb=q.geometry.boundingBox;
   const n=mt.clone();n.userData.vary=U;const u={...U,uY0:{value:bb.min.y},uY1:{value:bb.max.y}};n.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
    sh.vertexShader='uniform float uY0,uY1;varying float vVy;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvVy=(position.y-uY0)/max(uY1-uY0,1e-4);');
-   sh.fragmentShader='uniform vec3 uDye;uniform float uAmt,uSkin,uGrey;varying float vVy;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   sh.fragmentShader='uniform vec3 uDye;uniform float uAmt,uSkin,uGrey,uKeep;varying float vVy;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     {vec3 c=diffuseColor.rgb;vec3 s=sqrt(max(c,0.));float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b));float sat=(mx-mn)/max(mx,1e-3);
      float skin=smoothstep(.2,.34,sat)*step(s.b,s.g)*step(s.g,s.r)*smoothstep(.3,.45,mx);
-     float cloth=smoothstep(.24,.12,sat)*smoothstep(.22,.38,mx);float lum=dot(c,vec3(.3,.59,.11));
+     float cloth=smoothstep(.24,.12,sat)*smoothstep(.22,.38,mx)*(1.-uKeep*smoothstep(.7,.82,mx));float lum=dot(c,vec3(.3,.59,.11));
      vec3 dy=uDye*uDye;vec3 dyed=dy*lum/max(dot(dy,vec3(.3,.59,.11)),.02);c=mix(c,dyed,cloth*uAmt);c*=mix(1.,uSkin,skin);
      float hair=smoothstep(.86,.9,vVy)*smoothstep(.3,.18,mx)*(1.-skin);c=mix(c,vec3(.2,.19,.18)*(.6+mx*1.6),hair*uGrey);diffuseColor.rgb=c;}`);};
   n.customProgramCacheKey=()=>'vary1';q.material=n;});
@@ -1955,7 +1955,7 @@ function siteWorks(fin){const z=-20,T=1.4;
  for(const [x,w] of [[-40,3.6],[-5.5,4]]){prop('impalcature',{x,z:-18.7,w,d:1.1});addCol(x-w/2,x+w/2,-19.3,-18.1);}
  for(const [cx,cz] of [[-16.4,-15.2],[8,-15.3],[25,-15.2]]){const tr=new THREE.Mesh(uvBox(1.2,.3,.7,1),mWood());tr.position.set(cx,.15,cz);tr.castShadow=true;world.add(tr);const mo=new THREE.Mesh(new THREE.BoxGeometry(1.08,.04,.58),mStd('malta',{color:'#cfc7b6',roughness:1}));mo.position.set(cx,.27,cz);world.add(mo);addCol(cx-.6,cx+.6,cz-.35,cz+.35);}}
 /* ===== Vita in città =====
-   Muratori al lavoro, portatori di ceste (Ne 4:10, 17), le figlie di Sallum (Ne 3:12), asini e un gregge vicino alla Porta delle Pecore (Ne 3:1).
+   Muratori al lavoro, portatori di ceste (Ne 4:10, 17), le figlie di Sallùm (Ne 3:12), asini e un gregge vicino alla Porta delle Pecore (Ne 3:1).
    Le figure e i loro percorsi sono una ricostruzione del gioco. */
 let MASONS=[],ANIMALS=[];
 function mason(x,z,face,c){const g=person({robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12',sleeves:0});g.position.set(x,0,z);g.rotation.y=face;
@@ -1968,7 +1968,7 @@ function carrier(path,c,opt={}){const o=Object.assign({robe:c,sash:'#6a4a2a',hat
  const bk=new THREE.Mesh(GEO.bask||(GEO.bask=new THREE.CylinderGeometry(.3,.22,.24,14,1,true)),mStd('vimini',{color:'#a07a44',roughness:.95,map:clothTex(),side:THREE.DoubleSide}));bk.position.y=2.0*(o.tall||1);g.add(bk);
  const fill=new THREE.Mesh(GEO.baskf||(GEO.baskf=new THREE.SphereGeometry(.27,10,6,0,Math.PI*2,0,Math.PI/2)),mPBR('ashlar','#e6dccb'));fill.scale.y=.45;fill.position.y=2.1*(o.tall||1);g.add(fill);
  for(const a of g.userData.arms){a.rotation.x=0;a.rotation.z=a.position.x<0?-2.75:2.75;}g.userData.armBase=g.userData.arms.map(a=>({x:a.rotation.x,z:a.rotation.z}));
- world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed:opt.speed||.55,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:[]});if(o.hat!=='veil')attachModel(g,['portatore',1.72],'walk');return g;}
+ world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed:opt.speed||.55,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:[]});attachModel(g,o.hat==='veil'?['portatrice',1.6]:['portatore',1.72],'walk');return g;}/* le figlie di Sallùm (Ne 3:12): modello della portatrice */
 /* guardia armata ferma: dietro le mura nei punti bassi (Ne 4:13) o in cima alle mura di notte (Ne 4:22) */
 /* leviti cantori sulle mura per l'inaugurazione (Ne 12:27, 31): compaiono con il finale */
 function levites(){for(const [x,i] of [[-25.5,0],[-23.5,1],[-21.5,2],[-19.5,3]]){const g=person({robe:'#e9e2d0',sash:'#2e5a8a',hat:'cloth',hatC:'#f0ead8',beard:'#2a1c12'});g.position.set(x,5.02,-20);g.rotation.y=0;world.add(g);attachModel(g,['levita_cantore',1.72-i*.02],'idle');}}
@@ -2000,10 +2000,10 @@ function lifeD(){const lo=Q==='bassa';
  // muratori dove si sentono i colpi del cantiere
  [[-24,-15.6,Math.PI],[-12,-15.6,Math.PI],[2,-16.4,Math.PI],[18,-15,Math.PI],[35,-15,Math.PI]].forEach(([x,z,f],i)=>{if(!lo)smoke(x,.35,z+.5,9,.16,'#cdb894');mason(x,z,f,['#7a6448','#5e5a48','#8a6a50','#6a5a6a','#7a5a40'][i]);});
  carrier([-20,-6,-21,-14.6],'#6e5a44');carrier([6,-4,5,-15.2],'#5c6a58',{speed:.45});if(!lo)carrier([26,-2,25,-14.6],'#80664a',{speed:.5});
- // le figlie di Sallum lavorano alle mura (Ne 3:12)
+ // le figlie di Sallùm lavorano alle mura (Ne 3:12)
  const fem={beard:null,hat:'veil',hatC:'#cdb89a',mantle:'#7a5a6a',sash:'#9a6a3a'};
  carrier([-2,-5,-3.6,-14.8],'#8a5a5a',Object.assign({},fem,{speed:.5}));carrier([1.4,-4,0,-15],'#6a5a7a',Object.assign({},fem,{hatC:'#e0d4bc',speed:.45}));
- act(-1,-9,'Osserva le figlie di Sallum',()=>say([N('Sallum, capo di metà del distretto di Gerusalemme, ripara il suo tratto di mura insieme alle sue figlie.','Ne 3:12'),N('Chi porta i carichi lavora con una mano e con l\'altra tiene un\'arma.','Ne 4:17')]));
+ act(-1,-9,'Osserva le figlie di Sallùm',()=>say([N('Sallùm, capo di metà del distretto di Gerusalemme, ripara il suo tratto di mura insieme alle sue figlie.','Ne 3:12'),N('Chi porta i carichi lavora con una mano e con l\'altra tiene un\'arma.','Ne 4:17')]));
  // asini
  const d1=donkey(-6,6,0);ANIMALS.push({g:d1,ph:1});addCol(-6.7,-5.3,5.6,6.4);
  if(!lo){const d2=donkey(14,4,0);WALKERS.push({g:d2,path:[14,4,14,-10],t:1.2,speed:.5,len:14,animal:true});

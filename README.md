@@ -99,7 +99,7 @@ Il pulsante «Mappa (M)» mostra la piantina della zona in cui ti trovi, con il 
 ## Personaggi e vita in città
 
 - **Personaggi**: sandali, orecchie, sopracciglia e bocca; gli israeliti portano un mantello con le frange e il cordone azzurro (Nu 15:38), i persiani no. Chi sta fermo respira, sposta il peso e si guarda intorno; chi parla nel dialogo gesticola, annuisce e muove la bocca. Chi cammina ha un passo vero (piedi alterni, braccia che oscillano) e si ferma a ogni capo del percorso come per posare il carico.
-- **Cantiere (Atto III)**: muratori con il martello nei punti da cui vengono i colpi, portatori di ceste di pietre (Ne 4:10, 17), le figlie di Sallum al lavoro (Ne 3:12, con un punto da osservare), un asino carico e uno condotto da un uomo, un gregge con il pastore fuori dalla Porta delle Pecore (Ne 3:1), fumo dai focolari delle case.
+- **Cantiere (Atto III)**: muratori con il martello nei punti da cui vengono i colpi, portatori di ceste di pietre (Ne 4:10, 17), le figlie di Sallùm al lavoro (Ne 3:12, con un punto da osservare), un asino carico e uno condotto da un uomo, un gregge con il pastore fuori dalla Porta delle Pecore (Ne 3:1), fumo dai focolari delle case.
 - **Residenza e tempio (Atto IV)**: un asino legato, persone che portano ceste, fumo dalle case.
 - Con la grafica «bassa» gregge, asino in cammino, alcuni portatori e fumo sono spenti.
 
@@ -572,3 +572,16 @@ Come si usa:
 Serve Playwright (`pip install playwright`, poi `playwright install chromium`); con `CHROME=<percorso>` si usa un altro browser, con `PORTA=<numero>` un'altra porta.
 
 Ultimo risultato: 88 controlli per versione, nessun errore su PC e su telefono.
+
+## La portatrice (le figlie di Sallùm, Ne 3:12)
+
+Le figlie di Sallùm che lavorano alle mura con il padre (Ne 3:12) erano figure semplici fatte di forme geometriche. Ora hanno un modello vero, preparato in Blender con `tools/personaggi/portatrice.py`:
+- parte dalla donna già modellata per il gioco: stesso scheletro, stessa camminata, stesso velo che si muove con il vento;
+- dalla texture spariscono gli ori (diadema, orecchini, bracciali), riempiti con i colori vicini;
+- la veste rossa diventa di lana grezza chiara, e nel gioco ogni portatrice la ha tinta di un colore naturale diverso; il velo resta bianco;
+- le pantofole dorate diventano sandali di cuoio;
+- nella mano sinistra c'è la cesta delle macerie dei portatori (dalla cesta si tolgono i pezzi della mano del portatore). Presso le mura la posa e la riprende come gli altri (Ne 4:10).
+
+File: `assets/characters_hd/portatrice_anim.glb` (PC), `assets/characters/portatrice_anim.glb` (telefono), `portatrice.glb` e `portatrice_lo.glb` (qualità bassa, senza animazione).
+
+Invenzione di gioco: l'aspetto della veste e del velo. La Bibbia dice solo che le figlie lavoravano con il padre.
