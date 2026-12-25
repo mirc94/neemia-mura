@@ -520,3 +520,13 @@ Nel palazzo di Susa (scriptorium, sala del banchetto, cancelleria) la luce delle
 - Il pulviscolo è quasi invisibile all'ombra e brilla quando attraversa un fascio, come accade davvero in una stanza buia con una finestra al sole.
 - Fasci: scriptorium (sole del pomeriggio dalla grata), sala del banchetto (sole dalle finestre alte), cancelleria (luce fredda del cielo dalla grata, debole).
 - Rifarli: `python3 tools/raggi/raggi.py assets/raggi_hd 1024` (la versione per telefono, in `assets/raggi`, è la stessa immagine ridotta a 512 px).
+
+## Folla senza cloni
+
+Muratori, portatori, guardie, leviti cantori, scorte e scribi usano pochi modelli ripetuti. Ora ogni copia è una persona diversa:
+- la veste è tinta in un colore naturale diverso (robbia, guado, mallo di noce, ocra, oliva, lana grezza, lino), spesso quello che il gioco aveva già scelto per quella persona, con piccole differenze di tono. I leviti cantori restano in lino bianco (1Cr 15:27);
+- l'incarnato cambia un poco; circa una persona su quattro ha capelli e barba grigi;
+- corporatura e statura cambiano (più robusto o più magro, più alto o più basso);
+- il ritmo dei gesti cambia, e chi cammina più svelto fa anche il passo più svelto, così due portatori non vanno mai a tempo.
+
+Come funziona: nel gioco una piccola aggiunta al materiale distingue nella texture le vesti (colori poco saturi), la pelle e i capelli (questi solo sulla testa) e li ritinge. Non servono modelli o texture in più: la folla non pesa di più neanche sul telefono. Blender qui non serve. I personaggi con un nome (Neemia, Hanàni, Tobia...) restano come sono.

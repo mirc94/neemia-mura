@@ -862,7 +862,7 @@ const CHAR={
  'Suonatore di corno':{robe:'#8a6a2a',sash:'#4a3018',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12',horn:1,sword:1}
 };
 const GEO={};
-function person(o){const g=new THREE.Group(),sk=mStd('skin',{color:'#c08a60',roughness:.6}),tall=o.tall||1,dy=o.sit?-.5:0;
+function person(o){const g=new THREE.Group();g.userData.look=o;const sk=mStd('skin',{color:'#c08a60',roughness:.6}),tall=o.tall||1,dy=o.sit?-.5:0;
  const prof=[[0,0],[.37,0],[.35,.2],[.31,.55],[.25,.9],[.23,.99],[.26,1.1],[.28,1.22],[.25,1.34],[.13,1.42],[.06,1.46],[0,1.46]];
  const body=o.sit?new THREE.Mesh(GEO.bodyS||(GEO.bodyS=new THREE.LatheGeometry([[0,.9],[.27,.9],[.26,1.1],[.28,1.22],[.25,1.34],[.13,1.42],[.06,1.46],[0,1.46]].map(p=>new THREE.Vector2(p[0],p[1])),32)),mCloth(o.robe)):new THREE.Mesh(GEO.body||(GEO.body=new THREE.LatheGeometry(prof.map(p=>new THREE.Vector2(p[0],p[1])),32)),mCloth(o.robe));body.scale.set(1,tall,.78);body.position.y=dy;g.add(body);
  if(o.sit){const C=mCloth(o.robe);const lap=new THREE.Mesh(GEO.lap||(GEO.lap=new THREE.BoxGeometry(.54,.22,.6)),C);lap.position.set(0,.5,.2);g.add(lap);const sh=new THREE.Mesh(GEO.shin||(GEO.shin=new THREE.BoxGeometry(.48,.48,.18)),C);sh.position.set(0,.25,.46);g.add(sh);for(const sx of [-1,1]){const f=new THREE.Mesh(GEO.foot||(GEO.foot=new THREE.BoxGeometry(.1,.06,.22)),mStd('leather',{color:'#4a3220'}));f.position.set(sx*.11,.03,.56);g.add(f);}}
@@ -1022,9 +1022,30 @@ function uprightClip(c){const qt=c.tracks.find(t=>/Hips\.quaternion$/.test(t.nam
  for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]).premultiply(cq);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w;}
  const pt=c.tracks.find(t=>/Hips\.position$/.test(t.name));if(pt){const p=pt.values,cs=Math.cos(-e.y),sn=Math.sin(-e.y),x0=p[0],z0=p[2];for(let i=0;i<p.length;i+=3){const x=p[i]-x0,z=p[i+2]-z0;p[i]=x0+x*cs+z*sn;p[i+2]=z0-x*sn+z*cs;}}}
 function animPrep(src,id,cmh){return src.userData.prepP||(src.userData.prepP=(()=>{heldPrepare(src);const cl=src.userData.clips||[];for(const c of [...cl]){uprightClip(c);if(HOLD[id]){const fr=c.clone();fr.name=c.name+'_free';const keep=HOLD[id].filter(s2=>!(FREE[id]||[]).includes(s2));if(FREE[id]&&keep.length)holdClip(fr,keep);cl.push(fr);holdClip(c,HOLD[id]);}}return heldSwap(src,id,cmh);})());}
+/* folla senza cloni: le persone qualunque (muratori, portatori, guardie, leviti, scorte, scribi) usano lo stesso modello,
+   ma ognuna ha la veste tinta in un altro colore naturale (quello scelto per lei nel gioco, con piccole differenze),
+   un incarnato un po' diverso, a volte capelli e barba grigi, un'altra corporatura e un altro passo */
+const VARY=new Set(['costruttore','portatore','guardia_mura','levita_cantore','scorta','scriba','giudei_poveri','messaggero']);
+const DYES=['#7a3a2c','#43607e','#6a4a30','#9a7a3a','#5e6640','#7a6a58','#5a4a5e','#a8987a'];/* robbia, guado, mallo di noce, ocra, oliva, lana grezza, porpora povera, lino */
+let VARYN=0;
+function varyChar(g,m,id,root){if(!VARY.has(id))return 1;const look=g.userData.look||{};let sd=(Math.sin(g.position.x*12.9898+g.position.z*78.233+(VARYN++)*37.719)*43758.5453)%1;sd=Math.abs(sd);const rr=k=>{const v=Math.abs(Math.sin(sd*9301+k*49297)*233280)%1;return v;};
+ const base=new THREE.Color(look.robe&&rr(1)<.4?look.robe:DYES[Math.floor(rr(2)*DYES.length)]);const hsl={};base.getHSL(hsl);base.setHSL((hsl.h+(rr(3)-.5)*.06+1)%1,THREE.MathUtils.clamp(hsl.s*(.8+rr(4)*.5),0,.7),THREE.MathUtils.clamp(hsl.l*(.85+rr(5)*.35),.12,.85));
+ const white=id==='levita_cantore';/* i leviti cantori in lino bianco (1Cr 15:27) */const U={uDye:{value:base},uAmt:{value:white?.12:.7+rr(6)*.28},uSkin:{value:.86+rr(7)*.24},uGrey:{value:rr(8)<.28?.85:0},uY0:{value:0},uY1:{value:1}};
+ root.traverse(q=>{if(!q.isMesh||/^Oggetto_/.test(q.name)||q.userData.held)return;const mt=q.material;if(!mt||!mt.map)return;q.geometry.boundingBox||q.geometry.computeBoundingBox();const bb=q.geometry.boundingBox;
+  const n=mt.clone();n.userData.vary=U;const u={...U,uY0:{value:bb.min.y},uY1:{value:bb.max.y}};n.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
+   sh.vertexShader='uniform float uY0,uY1;varying float vVy;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvVy=(position.y-uY0)/max(uY1-uY0,1e-4);');
+   sh.fragmentShader='uniform vec3 uDye;uniform float uAmt,uSkin,uGrey;varying float vVy;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    {vec3 c=diffuseColor.rgb;vec3 s=sqrt(max(c,0.));float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b));float sat=(mx-mn)/max(mx,1e-3);
+     float skin=smoothstep(.2,.34,sat)*step(s.b,s.g)*step(s.g,s.r)*smoothstep(.3,.45,mx);
+     float cloth=smoothstep(.24,.12,sat)*smoothstep(.22,.38,mx);float lum=dot(c,vec3(.3,.59,.11));
+     vec3 dy=uDye*uDye;vec3 dyed=dy*lum/max(dot(dy,vec3(.3,.59,.11)),.02);c=mix(c,dyed,cloth*uAmt);c*=mix(1.,uSkin,skin);
+     float hair=smoothstep(.86,.9,vVy)*smoothstep(.3,.18,mx)*(1.-skin);c=mix(c,vec3(.2,.19,.18)*(.6+mx*1.6),hair*uGrey);diffuseColor.rgb=c;}`);};
+  n.customProgramCacheKey=()=>'vary1';q.material=n;});
+ /* corporatura: un po' più alto o basso, più robusto o più magro */const hk=.95+rr(9)*.09,wk=.92+rr(10)*.17;m.scale.set(m.scale.x*wk,m.scale.y*hk,m.scale.z*wk);
+ return .88+rr(11)*.24;}
 function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>animPrep(src,cm[0],cm[1]).then(()=>src)).then(src=>{if(!g.parent)return;const f=src.userData.fit,k=cm[1]/f.h;
- const o=skClone(src);o.traverse(q=>{if(q.isMesh&&q.userData.cloth&&q.geometry.morphAttributes.position)clothPlay(q,JSON.parse(q.userData.cloth),Math.random()*5,1);});/* il velo della regina: movimento simulato in Blender */o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;
- const mx=new THREE.AnimationMixer(o),clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
+ const o=skClone(src);o.traverse(q=>{if(q.isMesh&&q.userData.cloth&&q.geometry.morphAttributes.position)clothPlay(q,JSON.parse(q.userData.cloth),Math.random()*5,1);});/* il velo della regina: movimento simulato in Blender */o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;let pace=varyChar(g,m,cm[0],o);if(anim==='walk')pace=1+(pace-1)*.5;g.userData.pace=pace;/* chi cammina più svelto fa anche il passo più svelto */
+ const mx=new THREE.AnimationMixer(o);mx.timeScale=pace;const clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
  for(const n of ['idle','walk','work','idle_free','walk_free','work_free']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(0);}}
  /* oggetti tenuti in mano (staccati dal corpo in tools/vesti): si possono posare e riprendere con heldDrop / heldTake */
  const HD_={};o.traverse(q=>{if(q.userData.held)HD_[q.userData.held]={obj:q,bone:q.parent,p:q.position.clone(),q:q.quaternion.clone(),s:q.scale.clone(),down:false};});g.userData.held=HD_;g.userData.free=false;g.userData.fw=0;
@@ -1041,7 +1062,7 @@ function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>animPrep(s
   if(act.idle_free||anim==='walk')weights(mv);
   g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc);gestTick(g,gb,gw,acc,tt,hs);heldTick(g,acc);acc=0;if(props.length)propTick();});}).catch(()=>attachModel(g,cm,anim,true));}
 function attachModel(g,cm,anim='idle',noAnim){if(!noAnim&&Q!=='bassa'&&ANIMGLB.has(cm[0]))return attachAnimated(g,cm,anim);Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
- const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
+ const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;varyChar(g,m,cm[0],inner);const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
  ACTORS.push((tt,dt)=>{if(anim==='work'){const h=Math.max(0,Math.sin(tt*3.1+ph));m.rotation.x=.04+h*h*.1;m.position.y=-h*.015;}
   else if(anim==='walk'){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,(dt||.016)*8);const st=tt*5.6+ph;m.position.y=Math.abs(Math.sin(st))*.035*mv;m.rotation.z=Math.sin(st)*.025*mv;m.rotation.x=.03*mv;}
   else{m.scale.y=k*(1+.005*Math.sin(tt*1.7+ph));m.rotation.z=Math.sin(tt*.6+ph)*.006;const u=g.userData;if(u.blow!==undefined){u.blow=Math.max(0,u.blow-(dt||.016));const bw=u.blowW=(u.blowW||0)+((u.blow>0?1:0)-(u.blowW||0))*Math.min(1,(dt||.016)*5);m.rotation.x=-.09*bw;m.position.y=bw*.01;}}});}).catch(()=>{});}
@@ -2035,7 +2056,7 @@ function crowdE(lo){
  stall(-6.8,16.2,0,1);stall(28,10.4,Math.PI*1.05,2);}
 
 function worker(path,c,load=true,speed=1.1){const o={robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12'};if(load)o.spearL=1;else o.sword=1;const g=person(o);if(load){const st=new THREE.Mesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'));st.scale.setScalar(.5);st.position.set(.12,1.9,0);st.rotation.z=-.06;g.add(st);const ra=g.userData.arms[1];ra.rotation.x=0;ra.rotation.z=3.0;}world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:load?[0]:[0,1]});}
-function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKERS){w.t+=dt*w.speed/w.len*.5;const c=w.t%2.8;let f,dir,moving=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;moving=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;moving=false;}
+function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKERS){w.t+=dt*w.speed*(w.g.userData.pace||1)/w.len*.5;const c=w.t%2.8;let f,dir,moving=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;moving=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;moving=false;}
  const sm=f*f*(3-2*f),x=w.path[0]+(w.path[2]-w.path[0])*sm,z=w.path[1]+(w.path[3]-w.path[1])*sm,gy=GY(x,z);
  const hc=w.g.userData.held&&w.g.userData.held.cesta;if(hc){const u=w.g.userData,stop=c>=1&&c<1.4,s=(c-1)/.4;// presso le mura si china, posa la cesta perché i costruttori prendano le pietre (Ne 4:10), poi la solleva di nuovo sulla spalla
   u.gpose=stop&&((s>.1&&s<.42)||(s>.56&&s<.8))?'stoop':null;u.freeT=hc.down||(stop&&s>.1&&s<.72);
