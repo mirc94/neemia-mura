@@ -702,7 +702,7 @@ let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000)
 /* ---------- zone ---------- */
 let Z={};
 let SNDPTS=[],FLOORS=[],RUBBLE=[],STEPD=0;
-function clearWorld(){DUSK=null;PIGS=[];SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];NOGROW.length=0;BEAMS.length=0;labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];MASONS=[];ACTORS=[];EMBERS.length=0;SPARK.S.forEach(o=>o.l=0);FISH.length=0;GUSTS.forEach(G=>scene.remove(G.sp));GUSTS.length=0;ANIMALS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
+function clearWorld(){DUSK=null;PIGS=[];SNDPTS=[];FLOORS=[];RUBBLE=[];DEC={};PSYS=[];BIRDS=[];HOUSES=[];PATHS=[];WATERS=[];NOGROW.length=0;BEAMS.length=0;DUMPS=0;labels.forEach(o=>o.el.remove());labels=[];NPCS=[];WALKERS=[];MASONS=[];ACTORS=[];EMBERS.length=0;SPARK.S.forEach(o=>o.l=0);FISH.length=0;GUSTS.forEach(G=>scene.remove(G.sp));GUSTS.length=0;ANIMALS=[];FLAMES=[];DUST=null;scene.remove(world);world=new THREE.Group();scene.add(world);cols=[];inter=[];triggers=[];Z={};}
 function buildZone(id){clearWorld();S.zone=id;GY=()=>0;P.gy=undefined;S.visited[id]=true;({A:zoneA,C:zoneC,D:zoneD,E:zoneE})[id]();flushDecals();applyBake(id);
  if(id==='D')[[-24,-16],[-12,-16],[2,-18],[18,-15],[35,-15]].forEach(([x,z])=>SNDPTS.push({t:'work',x,z}));
  if(id==='A')[[-2,-6],[6,-4],[-3,5],[7,6],[2,10]].forEach(([x,z],i)=>SNDPTS.push({t:'talk',x,z,f:i%2}));
@@ -2059,7 +2059,7 @@ function worker(path,c,load=true,speed=1.1){const o={robe:c,sash:'#6a4a2a',hat:'
 function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKERS){w.t+=dt*w.speed*(w.g.userData.pace||1)/w.len*.5;const c=w.t%2.8;let f,dir,moving=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;moving=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;moving=false;}
  const sm=f*f*(3-2*f),x=w.path[0]+(w.path[2]-w.path[0])*sm,z=w.path[1]+(w.path[3]-w.path[1])*sm,gy=GY(x,z);
  const hc=w.g.userData.held&&w.g.userData.held.cesta;if(hc){const u=w.g.userData,stop=c>=1&&c<1.4,s=(c-1)/.4;// presso le mura si china, posa la cesta perché i costruttori prendano le pietre (Ne 4:10), poi la solleva di nuovo sulla spalla
-  u.gpose=stop&&((s>.1&&s<.42)||(s>.56&&s<.8))?'stoop':null;u.freeT=hc.down||(stop&&s>.1&&s<.72);
+  u.gpose=stop&&((s>.1&&s<.42)||(s>.56&&s<.8))?'stoop':null;if(stop&&s>.12&&!w.dumped){w.dumped=true;basketDump(w.g);}else if(!stop)w.dumped=false;u.freeT=hc.down||(stop&&s>.1&&s<.72);
   if(stop&&s>.3&&s<.56&&!hc.down&&u.fw>.85)heldDrop(w.g,'cesta');else if(hc.down&&(!stop||s>=.68))heldTake(w.g,'cesta');}const step=Math.hypot(x-(w.px??x),z-(w.pz??z));w.px=x;w.pz=z;
  w.ph=(w.ph||0)+step/.62*Math.PI*(w.animal?1.3:1);const amt=Math.min(1,step/(dt*.35+1e-4));w.amt=(w.amt||0)+(amt-(w.amt||0))*.15;
  const bob=Math.abs(Math.sin(w.ph))*.035*w.amt;w.g.position.set(x,gy+(w.y0||0)+bob,z);
@@ -2336,7 +2336,7 @@ function zoneC(){sky('#0d1220','night');GY=heightCF;TH=heightCF;const rb='#5e554
  Z.bar=S.f.e5?null:box(14,1,15,.8,2,30,'#33402a');
  pool(28,14.5,6.4,4.4,.08);label('Piscina del Re',28,1.9,14.5);
  Z.rub=S.f.e6?null:ghost(box(33,1,4,2,2,7,'#5e5548'));ghost(box(33,1,18.5,2,2,23,'#5e5548'));
- if(!S.f.e6){Z.rubV=new THREE.Group();world.add(Z.rubV);TGT=Z.rubV;for(const zz of [1.6,4,6.4])rubbleHeap(33,zz,16,1.35,zz*31,.35);TGT=null;}
+ Z.rubV=rubbleSim(S.f.e6);
  for(let zz=9;zz<30;zz+=3.6)rubbleHeap(33+Math.sin(zz)*.3,zz,14,1.4,zz*17,.3);
  {const r=rng(97),B=[];for(let i=0;i<10;i++){const w=.5+r()*.4,h=.42+r()*.1;B.push({x:29.6+r()*2.4,y:h/2-.03,z:1.5+r()*5,w,h,d:.5+r()*.3,ry:r()*6.3,rz:(r()-.5)*.08,soot:r()<.5?.6:0});}blocks(B);}
  act(31.4,4,'Esamina le macerie',e6);});label('Valle del Chidron',42.5,3.2,-6);
@@ -2425,12 +2425,57 @@ function outcrops(pts){if(!pts.length)return;const by=[[],[],[]];pts.forEach((p,
   by[k].forEach((p,i)=>{const sc=p.s||(.6+p.r*.9);e.set((p.r2-.5)*.3,p.r3*6.28,(p.r-.5)*.25);q.setFromEuler(e);s.set(sc,sc*(.8+p.r2*.5),sc);v.set(p.x,GY(p.x,p.z)-K.box.max.y*sc*.32,p.z);m.compose(v,q,s);im.setMatrixAt(i,m);});
   im.castShadow=im.receiveShadow=true;im.userData.onGround=1;world.add(im);}).catch(()=>{}));}
 /* catasta di travi carbonizzate davanti alla Porta della Valle (enigma delle travi) */
+/* ===== crolli e macerie simulati in Blender (tools/crolli, corpi rigidi): ogni fotogramma registra posizione e rotazione di ogni corpo.
+   Il gioco li riproduce: i corpi sono veri pezzi della scena, fermi alla prima posa finché un'azione non fa partire la simulazione.
+   Dai fotogrammi si ricavano anche gli urti (quando un corpo smette di cadere), e ogni urto ha il suo suono e la sua polvere */
+const SIMS={};
+function simLoad(n){return SIMS[n]||(SIMS[n]=Promise.all([fetch(`assets/crolli/${n}.json`).then(r=>r.json()),fetch(`assets/crolli/${n}.bin`).then(r=>r.arrayBuffer())]).then(([j,b])=>{j.d=new Int16Array(b);
+ const B=j.bodies,at=(f,i,c)=>j.d[(f*B+i)*7+c];j.hits=[];/* urti: velocità verticale da forte verso il basso a quasi ferma */
+ for(let i=0;i<B;i++){let last=-99;for(let f=2;f<j.frames;f++){const v1=(at(f-1,i,1)-at(f-2,i,1))/1000*j.fps,v2=(at(f,i,1)-at(f-1,i,1))/1000*j.fps;if(v1<-1.1&&v2>v1*.45&&f-last>4){j.hits.push([f,i,Math.min(1,-v1/5)]);last=f;}}}
+ j.hits.sort((a,b)=>a[0]-b[0]);if(j.rocks)j.rgeo=j.rocks.v.map((v,k)=>{const pos=[];for(const fc of j.rocks.f[k])for(let t=1;t<fc.length-1;t++)for(const q of [fc[0],fc[t],fc[t+1]])pos.push(...v[q]);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos.map((x,ii)=>ii%3===1?x:x),3));/* da Blender (z in alto) al gioco (y in alto) */
+  const a=g.attributes.position;for(let ii=0;ii<a.count;ii++){const x=a.getX(ii),y=a.getY(ii),z=a.getZ(ii);a.setXYZ(ii,x,z,-y);}g.computeVertexNormals();return g;});return j;}));}
+function simBodies(j,grp,mk){const out=[];j.shapes.forEach((sh,i)=>{const m=mk(sh,i);m.castShadow=m.receiveShadow=true;grp.add(m);out.push(m);});return out;}
+function simPose(j,ms,f){f=THREE.MathUtils.clamp(f,0,j.frames-1);const f0=Math.floor(f),f1=Math.min(j.frames-1,f0+1),k=f-f0,B=j.bodies,d=j.d,o=j.origin||[0,0,0],qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+ for(let i=0;i<B;i++){const a=(f0*B+i)*7,b=(f1*B+i)*7,m=ms[i];m.position.set(o[0]+(d[a]+(d[b]-d[a])*k)/1000,o[1]+(d[a+1]+(d[b+1]-d[a+1])*k)/1000,o[2]+(d[a+2]+(d[b+2]-d[a+2])*k)/1000);
+  qa.set(d[a+3],d[a+4],d[a+5],d[a+6]).normalize();qb.set(d[b+3],d[b+4],d[b+5],d[b+6]).normalize();m.quaternion.slerpQuaternions(qa,qb,k);}}
+/* fa partire una simulazione: suoni e polvere agli urti; done alla fine */
+function simRun(j,ms,grp,kind,opt={}){let f=0,h=0;const zone=S.zone,wp=new THREE.Vector3(),sp=opt.speed||1;
+ const tick=(tt,dt)=>{if(S.zone!==zone||!grp.parent){ACTORS.splice(ACTORS.indexOf(tick),1);return;}f+=(dt||.016)*j.fps*sp;simPose(j,ms,f);
+  while(h<j.hits.length&&j.hits[h][0]<=f){const [hf,i,v]=j.hits[h++];ms[i].getWorldPosition(wp);const dc=wp.distanceTo(cam.position);if(dc<30){SND.impact(typeof kind==='function'?kind(i):kind,v*Math.min(1,6/(dc+1)));if(opt.dust)puff(wp.x,wp.y,wp.z,Math.round(2+v*6),.4+v*.5);}}
+  if(f>=j.frames-1){ACTORS.splice(ACTORS.indexOf(tick),1);opt.done&&opt.done();}};ACTORS.push(tick);return tick;}
+function rockMesh(j,sh,mat){const m=new THREE.Mesh(j.rgeo[sh.f],mat);m.scale.setScalar(sh.s);return m;}
 function beamPile(col){const CH=mPBR('charred','#ffffff');const r=rng(21);
  const L=[[0,-1.25,0,2.6,0,1.45,.05],[0,-1.0,.1,2.4,.3,1.5,-.08],[-.35,-.5,0,2.8,.9,1.2,.35],[.4,-.5,-.05,2.7,-.9,1.7,-.3],[0,-.05,.05,2.3,0,1.62,.12]];
  for(const [x,y,z,len,rz,ry,rx] of L){const b=new THREE.Mesh(uvBox(.28,.28,len,1),CH);b.position.set(x,y,z);b.rotation.set(rx,ry,rz);b.castShadow=b.receiveShadow=true;col.add(b);
   const e=new THREE.Mesh(GEO.tip||(GEO.tip=new THREE.ConeGeometry(.08,.22,4)),CH);e.scale.set(1.6,1.2,1.6);e.rotation.x=Math.PI/2;e.position.z=len/2;b.add(e);}
  for(let i=0;i<10;i++){const a=new THREE.Mesh(GEO.ash||(GEO.ash=new THREE.SphereGeometry(.2,7,5)),mStd('ash',{color:'#6d6862',roughness:1}));a.scale.set(1+r(),.25,1+r());a.position.set((r()-.5)*2.2,-1.38,(r()-.5)*1.4);col.add(a);}
+ /* la catasta vera: le stesse travi, nella posa in cui si sono fermate cadendo l'una sull'altra (simulazione) */
+ const stat=col.children.slice(0,L.length);simLoad('travi').then(j=>{if(!col.parent)return;for(const b of stat)col.remove(b);
+  const ms=simBodies(j,col,sh=>{const b=new THREE.Mesh(uvBox(sh.w,sh.h,sh.l,1),CH);const e=new THREE.Mesh(GEO.tip,CH);e.scale.set(1.6,1.2,1.6);e.rotation.x=Math.PI/2;e.position.z=sh.l/2;b.add(e);return b;});simPose(j,ms,0);
+  col.userData.sim={j,ms,run:false};});
  return col;}
+/* le macerie della Porta della Fonte (Ne 2:14): tre cumuli di terra coperti di pietre e conci, fermi nella posa trovata dalla simulazione.
+   Quando si apre il varco, le pietre vengono gettate di lato una dopo l'altra e rotolano giù; la terra dei cumuli si abbassa */
+function rubbleSim(done){const g=new THREE.Group();world.add(g);RUBBLE.push([33,4,4]);
+ simLoad('macerie').then(j=>{if(!g.parent)return;const M=j.mound,dirt=mPBR('dirtfloor','#bcae96'),RK=mPBR('rubble','#e8dfcf'),BM=blockMat(),BS=BM.clone();BS.color=new THREE.Color('#5a5048');
+  const mg=new THREE.SphereGeometry(1,28,10,0,Math.PI*2,0,Math.PI/2);const mounds=M.z.map(zz=>{const m=new THREE.Mesh(mg,dirt);m.scale.set(M.rx,M.h,M.rz);m.position.set(33,-.04,zz);m.receiveShadow=true;g.add(m);return m;});
+  const ms=simBodies(j,g,sh=>sh.k==='sasso'?rockMesh(j,sh,RK):(()=>{const b=new THREE.Mesh(GEO.blk||(GEO.blk=new THREE.BoxGeometry(1,1,1)),sh.soot?BS:BM);b.scale.set(sh.w,sh.h,sh.d);return b;})());
+  const sink=f=>{const [a,b,dy]=M.sink,k=THREE.MathUtils.clamp((f-a)/(b-a),0,1);for(const m of mounds){m.position.y=-.04-dy*k;}};
+  g.userData.sim={j,ms,sink};simPose(j,ms,done?j.frames-1:0);sink(done?j.frames:0);});return g;}
+function rubbleClear(g){const sd=g&&g.userData.sim;if(!sd)return;let f=0;const kind=i=>sd.j.shapes[i].k==='sasso'?'pietra':'pietra';
+ simRun(sd.j,sd.ms,g,kind,{dust:true});ACTORS.push(function t(tt,dt){f+=(dt||.016)*sd.j.fps;sd.sink(f);if(f>sd.j.frames)ACTORS.splice(ACTORS.indexOf(t),1);});
+ for(const zz of sd.j.mound.z)puff(33,.4,zz,14,1.2);}
+/* terra e sassi che scivolano dalla cesta quando il portatore la inclina presso le mura (simulazione): restano a terra qualche secondo, poi si confondono col suolo */
+let DUMPS=0;function basketDump(g){if(Q==='bassa'||DUMPS>=4||g.position.distanceTo(cam.position)>24)return;DUMPS++;
+ simLoad('cesta').then(j=>{const grp=new THREE.Group();grp.position.copy(g.position);grp.rotation.y=g.rotation.y;world.add(grp);
+  const E=mPBR('dryearth','#8a7458'),RK=mPBR('rubble','#d8cebc');const ms=simBodies(j,grp,sh=>rockMesh(j,sh,sh.k==='zolla'?E:RK));simPose(j,ms,0);
+  simRun(j,ms,grp,i=>j.shapes[i].k==='zolla'?'terra':'pietra',{dust:false,done:()=>{let k=1;const zone=S.zone;ACTORS.push(function t(tt,dt){if(S.zone!==zone){ACTORS.splice(ACTORS.indexOf(t),1);DUMPS--;return;}k-=(dt||.016)/7;
+   if(k<=0){world.remove(grp);ACTORS.splice(ACTORS.indexOf(t),1);DUMPS--;return;}if(k<.4)for(const m of ms)m.position.y-=(dt||.016)*.02;});}});
+  puff(g.position.x+Math.sin(g.rotation.y)*.4,GY(g.position.x,g.position.z)+.1,g.position.z+Math.cos(g.rotation.y)*.4,5,.5);}).catch(()=>DUMPS--);}
+/* la catasta cede (troppo rumore nell'enigma delle travi): le travi scivolano e cadono, poi nel buio la catasta torna com'era */
+function beamsCollapse(done){const c=Z.beams,sd=c&&c.userData.sim;if(!sd||sd.run){done&&done();return;}sd.run=true;
+ simRun(sd.j,sd.ms,c,'legno',{dust:true,done:()=>setTimeout(()=>fade(1,500,()=>{simPose(sd.j,sd.ms,0);sd.run=false;fade(0,700);done&&done();}),1300)});}
 /* porte bruciate: della Porta dei Mucchi di Cenere restano cardini e mozziconi; la Porta della Fonte ha i battenti carbonizzati */
 function burntGates(g9,g25){
  const a=new THREE.Group();a.position.y=-2;g9.add(a);burntLeaf(a,-1,1,1.1,.85,3,-1,.08);burntLeaf(a,1,1,.75,.55,4,1,-.12);
@@ -2440,7 +2485,7 @@ function burntGates(g9,g25){
  for(const sx of [-1,1])for(const yy of [.35,3.1]){const pin=new THREE.Mesh(GEO.pin,mIron());pin.position.set(sx*1.02,yy,0);b.add(pin);}}
 function beams(){if(S.f.e4)return;const ord=['as','ad','c','bs','bd'],nm={as:'in alto a sinistra',ad:'in alto a destra',c:'centrale',bs:'di base a sinistra',bd:'di base a destra'};let step=0,noise=0;
  const draw=()=>{const vis=id=>ord.indexOf(id)>=step;openPanel(`<h2>Travi bruciate</h2><p>Travi annerite dal fuoco, appoggiate l'una sull'altra. Toglile senza far rumore.</p><svg viewBox="0 0 320 170" style="width:100%;max-width:420px;background:#14110e;border-radius:8px">${vis('bs')?'<rect x="20" y="140" width="130" height="16" rx="3" fill="#4a3a2a"/>':''}${vis('bd')?'<rect x="170" y="140" width="130" height="16" rx="3" fill="#4a3a2a"/>':''}${vis('c')?'<rect x="60" y="112" width="200" height="16" rx="3" fill="#5a4630"/>':''}${vis('as')?'<rect x="50" y="60" width="16" height="56" rx="3" fill="#5a4630" transform="rotate(-25 58 88)"/>':''}${vis('ad')?'<rect x="254" y="60" width="16" height="56" rx="3" fill="#5a4630" transform="rotate(25 262 88)"/>':''}</svg><div class="chips">${ord.map(id=>vis(id)?`<button class="sec" data-b="${id}">Trave ${nm[id]}</button>`:'').join('')}</div><p class="small">Rumore: ${'● '.repeat(noise)}${'○ '.repeat(3-noise)}</p><div class="row"><button class="sec" id="cl">Chiudi</button></div>`);
-  $('#cl').onclick=closePanel;panel.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(b.dataset.b===ord[step]){step++;if(step===5){S.f.e4=true;closePanel();rm(Z.beams);say([N('Di notte Neemia esce dalla Porta della Valle.','Ne 2:13')],()=>{addInv('Mappa delle brecce (da completare)');setObj('o5');});return;}}else{noise++;if(noise>=3){step=0;noise=0;toast('Le travi crollano con un gran rumore. Ricomincia prima che arrivi qualcuno.');}else toast('La catasta scricchiola. Qualcuno potrebbe sentire.');}draw();});};draw();}
+  $('#cl').onclick=closePanel;panel.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(b.dataset.b===ord[step]){step++;if(step===5){S.f.e4=true;closePanel();rm(Z.beams);say([N('Di notte Neemia esce dalla Porta della Valle.','Ne 2:13')],()=>{addInv('Mappa delle brecce (da completare)');setObj('o5');});return;}}else{noise++;if(noise>=3){step=0;noise=0;closePanel();toast('Le travi crollano con un gran rumore. Ricomincia prima che arrivi qualcuno.');beamsCollapse();return;}else toast('La catasta scricchiola. Qualcuno potrebbe sentire.');}draw();});};draw();}
 function e5(){if(S.f.e5)return toast('La mappa è già completa per questo tratto.');if(!S.f.e4)return;if(!(S.f.p1&&S.f.p2&&S.f.p3&&S.f.p4))return toast('Prima esamina con la lanterna tutti e quattro i punti segnati.');
  const PT=['Punto 1 · Porta della Valle','Punto 2 · primo tratto','Punto 3 · secondo tratto','Punto 4 · Porta dei Mucchi di Cenere'],OK=['p','m','m','p'];
  openPanel(`<h2>Mappa delle brecce</h2><p>Per ogni punto scegli che cosa hai visto.</p><div class="grid2">${PT.map((p,i)=>`<span>${esc(p)}</span><select data-i="${i}"><option value="">—</option><option value="m">Muro diroccato</option><option value="p">Porta consumata dal fuoco</option></select>`).join('')}</div><div class="row"><button id="ok">Annota</button><button class="sec" id="cl">Chiudi</button></div>`);
@@ -2448,7 +2493,7 @@ function e5(){if(S.f.e5)return toast('La mappa è già completa per questo tratt
 function e6(){if(S.f.e6)return;const pcs={an:{r:2,c:0,l:2,h:1},p1:{r:1,c:3,l:2,h:0},p2:{r:2,c:4,l:3,h:0},p3:{r:5,c:3,l:2,h:1},p4:{r:0,c:0,l:2,h:1},p5:{r:3,c:1,l:2,h:0}};let sel='an';
  const occ=(skip)=>{const g={};for(const k in pcs){if(k===skip)continue;const p=pcs[k];for(let i=0;i<p.l;i++)g[(p.r+(p.h?0:i))+','+(p.c+(p.h?i:0))]=1;}return g;};
  const mv=d=>{const p=pcs[sel],g=occ(sel);const nr=p.r+(p.h?0:d),nc=p.c+(p.h?d:0);for(let i=0;i<p.l;i++){const r=nr+(p.h?0:i),c=nc+(p.h?i:0);if(r<0||r>5||c<0||c>5||g[r+','+c])return;}p.r=nr;p.c=nc;if(pcs.an.c===4){win();return;}draw();};
- const win=()=>{closePanel();S.f.e6=true;rm(Z.rub);rm(Z.rubV);setObj('o6b');toast('Il varco è aperto: prosegui verso la valle.');};
+ const win=()=>{closePanel();S.f.e6=true;rm(Z.rub);rubbleClear(Z.rubV);setObj('o6b');toast('Il varco è aperto: prosegui verso la valle.');};
  const draw=()=>{openPanel(`<h2>Le macerie della Porta della Fonte</h2><p>Per l'animale non c'è abbastanza spazio per passare (Ne 2:14). Porta la pietra blu fino all'uscita a destra.</p><div style="overflow-x:auto"><div id="rh">${Array.from({length:36},(_,i)=>`<div class="cell" style="grid-row:${(i/6|0)+1};grid-column:${i%6+1}"></div>`).join('')}${Object.entries(pcs).map(([k,p])=>`<div class="pc ${k==='an'?'an':''} ${k===sel?'sel':''}" data-p="${k}" style="grid-row:${p.r+1}/span ${p.h?1:p.l};grid-column:${p.c+1}/span ${p.h?p.l:1}" title="${k==='an'?'Animale':'Pietra'}"></div>`).join('')}<div class="exit" style="top:${6+2*49}px"></div></div></div><div class="row">${pcs[sel].h?'<button class="sec" id="mL">← Sinistra</button><button class="sec" id="mR">Destra →</button>':'<button class="sec" id="mL">↑ Su</button><button class="sec" id="mR">Giù ↓</button>'}</div><div class="row"><button class="sec" id="foot">Scendi e prosegui a piedi</button><button class="sec" id="cl">Chiudi</button></div>`);
   panel.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{sel=e.dataset.p;draw();});$("#mL").onclick=()=>mv(-1);$("#mR").onclick=()=>mv(1);$('#cl').onclick=closePanel;$('#foot').onclick=()=>{closePanel();say([N('Neemia lascia l\'animale e prosegue a piedi lungo la valle.','Ne 2:15')],()=>{S.f.e6=true;rm(Z.rub);rm(Z.rubV);setObj('o6b');});};};draw();}
 function endAct2(){say([N('Di notte Neemia risale la valle ed esamina le mura; poi torna indietro e rientra dalla Porta della Valle.','Ne 2:15'),N('I governatori delegati non sanno dove è andato né che cosa ha fatto: Neemia non ha ancora detto niente a nessuno.','Ne 2:16'),T('Neemia','Ne 2:17','invita i giudei a ricostruire le mura per non restare nell\'umiliazione'),T('Neemia','Ne 2:18 (prima parte)','racconta che la mano di Dio è stata buona con lui e riferisce le parole del re'),T('Popolo','Ne 2:18 (seconda parte)','rispondono che si metteranno a costruire'),T('Sanballat, Tobia e Ghesem','Ne 2:19','si fanno beffe e chiedono se si stanno ribellando al re'),T('Neemia','Ne 2:20','l\'Iddio dei cieli darà successo; i suoi servitori costruiranno; gli oppositori non hanno parte a Gerusalemme')],()=>{addInv('Mappa delle brecce completa');addInv('Misure per i battenti (2/4)');card('Atto II concluso',[N('Il lavoro sta per cominciare.')],()=>{S.f.act2=true;loadZone('D',introD);});});}

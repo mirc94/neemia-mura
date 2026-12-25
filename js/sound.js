@@ -244,3 +244,16 @@ export async function _offline(sec,fn){const save={ctx,master,out,revIn,NZ,PL,wo
  const api={musicAll:(from,sec)=>{const bus=gain(MUSV);bus.connect(master);bus.connect(gain(.65)).connect(revIn);const P=musicParts(bus),bd=.75;score().list.forEach(e=>{const t=e.b*bd-from;if(t>=0&&t<sec)e.f(t,bd,P);});},step,shofar,pluck:(t,m,v,i)=>pluck(master,t,m,v,i),cymbal:(t,v,l)=>cymbal(master,t,v,l),score,choirPart:(n,v,l)=>choirPart(master,n,v,l),hammer:(t,v)=>hammer(master,t,v),chisel:(t,v)=>chisel(master,t,v),setRoom:k=>setRoom(k,true)};
  fn(api,off);const buf=await off.startRendering();({ctx,master,out,revIn,NZ,PL,world,sendBig,sendSmall,OCC}=save);return [buf.getChannelData(0),buf.getChannelData(1)];}
 export function _probe(){if(!ctx)return null;const a=ctx.createAnalyser();a.fftSize=2048;master.connect(a);const rec=ctx.createMediaStreamDestination?ctx.createMediaStreamDestination():null;if(rec)master.connect(rec);return{a,rec,ctx};}
+
+/* ---------- urti dei corpi simulati (crolli, macerie, terra dalla cesta) ----------
+   kind: 'legno' tonfo sordo di trave carbonizzata; 'pietra' colpo secco con schegge; 'terra' fruscio di zolle. v: forza 0-1 */
+export function impact(kind,v,at0){if(!ctx||!ON||(live()&&ctx.state!=='running'))return;const t=at0??now()+.005,o=gain(Math.min(1,v)*.8);o.connect(world||master);
+ if(kind==='legno'){const os=ctx.createOscillator(),g=gain(0);os.frequency.setValueAtTime(rr(70,95),t);os.frequency.exponentialRampToValueAtTime(42,t+.25);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);os.connect(g).connect(o);os.start(t);os.stop(t+.34);
+  const n=shot('brown',t,.3),lp=filt('lowpass',rr(380,520)),g2=gain(0);n.connect(lp).connect(g2).connect(o);g2.gain.setValueAtTime(.8,t);g2.gain.exponentialRampToValueAtTime(.001,t+.26);
+  const n3=shot('white',t,.12),bp=filt('bandpass',rr(1800,2600),1.2),g3=gain(0);n3.connect(bp).connect(g3).connect(o);g3.gain.setValueAtTime(.12,t);g3.gain.exponentialRampToValueAtTime(.001,t+.1);/* carbone che si sbriciola */
+  o.connect(gain(.35)).connect(revIn);}
+ else if(kind==='pietra'){const n=shot('brown',t,.14),lp=filt('lowpass',rr(260,420)),g=gain(0);n.connect(lp).connect(g).connect(o);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);
+  const os=ctx.createOscillator(),g1=gain(0);os.frequency.setValueAtTime(rr(160,260),t);os.frequency.exponentialRampToValueAtTime(90,t+.06);g1.gain.setValueAtTime(.35,t);g1.gain.exponentialRampToValueAtTime(.001,t+.08);os.connect(g1).connect(o);os.start(t);os.stop(t+.1);
+  for(let i=0;i<7;i++)grain(o,t+R()*.09,rr(.08,.3),rr(2400,6000));o.connect(gain(.2)).connect(revIn);}
+ else{const n=shot('pink',t,.35),bp=filt('bandpass',rr(900,1500),.6),g=gain(0);n.connect(bp).connect(g).connect(o);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.3);
+  const n2=shot('brown',t,.15),lp=filt('lowpass',300),g2=gain(0);n2.connect(lp).connect(g2).connect(o);g2.gain.setValueAtTime(.4,t);g2.gain.exponentialRampToValueAtTime(.001,t+.12);}}

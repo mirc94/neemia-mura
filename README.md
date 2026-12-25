@@ -530,3 +530,13 @@ Muratori, portatori, guardie, leviti cantori, scorte e scribi usano pochi modell
 - il ritmo dei gesti cambia, e chi cammina più svelto fa anche il passo più svelto, così due portatori non vanno mai a tempo.
 
 Come funziona: nel gioco una piccola aggiunta al materiale distingue nella texture le vesti (colori poco saturi), la pelle e i capelli (questi solo sulla testa) e li ritinge. Non servono modelli o texture in più: la folla non pesa di più neanche sul telefono. Blender qui non serve. I personaggi con un nome (Neemia, Hanàni, Tobia...) restano come sono.
+
+## Crolli e macerie simulati
+
+Tre azioni hanno ora un peso visibile. Le simula Blender con i corpi rigidi (`tools/crolli/crolli.py`): ogni fotogramma registra posizione e rotazione di ogni pezzo, e il gioco le riproduce.
+- **Travi bruciate alla Porta della Valle (Ne 2:13).** La catasta è fatta di travi a incastro: due di base, due di traverso, una in cima. Nella simulazione le travi cadono una alla volta e si fermano dove le mette la fisica: quella è la catasta del gioco. Se nell'enigma si fa troppo rumore, la base sinistra scivola via, i traversi si inclinano e la trave in cima rotola giù. Poi, nel buio, la catasta torna com'era e si ricomincia.
+- **Macerie della Porta della Fonte (Ne 2:14).** Tre cumuli di terra coperti di pietre e conci, nella posa in cui si sono fermati cadendo. Quando si apre il varco, le pietre vengono gettate di lato una dopo l'altra (da sud verso nord) e rotolano giù dai cumuli, mentre la terra dei cumuli si abbassa.
+- **Terra dalla cesta (Atti III e IV).** Quando un portatore si china presso le mura e inclina la cesta, zolle e sassi scivolano fuori davanti a lui. Restano a terra qualche secondo, poi si confondono col suolo.
+- Dai fotogrammi il gioco ricava gli urti, cioè il momento in cui un pezzo smette di cadere. Ogni urto ha il suo suono (tonfo di legno carbonizzato, colpo di pietra, fruscio di terra) e, per travi e macerie, la sua nuvola di polvere.
+- Rifarli: `python3 tools/crolli/crolli.py assets/crolli` (oppure solo `travi`, `macerie` o `cesta`).
+- Invenzione di gioco: la forma della catasta e il modo in cui cede, e i portatori che svuotano la cesta presso le mura.
