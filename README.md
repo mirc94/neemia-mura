@@ -591,8 +591,22 @@ Invenzione di gioco: l'aspetto della veste e del velo. La Bibbia dice solo che l
 Le figure semplici che restavano sono state sostituite con i modelli animati già presenti, ricolorati dalla «folla senza cloni» così che nessuno sia identico all'altro:
 
 - **Guardie del palazzo di Susa** → modello della *scorta* (soldato persiano con lancia).
-- **Operai sulle mura** (Atto IV) → modello del *costruttore* che cammina con la pietra in mano e la spada al fianco, come in Neemia 4:17, 18.
+- **Operai sulle mura** (Atto III) → modello del *costruttore* che cammina con la pietra in mano e la spada al fianco, come in Neemia 4:17, 18.
 - **Donne che impastano la malta** → modello della *portatrice* senza cesta, con un bastone nella mano destra che gira nell'impasto.
 - **Bancarelle**: il venditore è ora in piedi dietro il banco (modello del *messaggero*); chi compra è una donna (modello della *portatrice*) o un operaio (*costruttore*).
 
 *Invenzione del gioco:* l'aspetto delle comparse, i loro gesti e la presenza di un mercato nel cantiere sono ricostruzioni d'ambiente, non descrizioni bibliche.
+
+## Nuovi personaggi fatti in Blender dai modelli esistenti
+
+Script in `tools/personaggi/` (Blender come modulo Python; funzioni comuni in `comune.py`, compressione con `comprimi.sh`). Ogni personaggio parte da un modello già nel gioco: si ridipinge la texture per zone del corpo, si aggiungono oggetti legati alle ossa, e dove serve si costruisce una clip di animazione nuova.
+
+- **Eliasìb, il sommo sacerdote, e i sacerdoti** alla Porta delle Pecore (Ne 3:1), Atto III, accanto al gregge. Corpo con veste lunga e copricapo avvolto (lo stesso di Semaia, senza la ciotola). I sacerdoti hanno veste e copricapo di lino bianco, la cintura a righe blu, porpora e scarlatto e un martello in mano. Eliasìb porta le vesti descritte in Esodo 28: mantello blu senza maniche con l'orlo a melagrane e campanelli d'oro, efod d'oro e colori con le onici sulle spalle, pettorale con dodici pietre in quattro file, lamina d'oro sul turbante. Ha barba e capelli grigi e un rotolo in mano. Avvicinandosi: «Osserva i sacerdoti».
+- **Esdra, il copista** (Ne 12:36): dallo scriba, con capelli e barba grigi e il mantello blu scuro. Cammina davanti al primo coro sulle mura nella scena dell'inaugurazione e sta davanti ai leviti nel finale.
+- **I nobili**: dal corpo di un uomo ricco, con il mantello tinto di verde scuro e ogni nobile ricolorato in modo diverso. Tre stanno davanti ai Giudei poveri nell'Atto IV (Ne 5:7). Due nobili di Tecoa stanno in disparte, voltati, vicino alla Porta dei Pesci nell'Atto III (Ne 3:5), con «Osserva i nobili di Tecoa».
+- **Le donne alla macina**: dalla portatrice, senza cesta, con una clip nuova costruita in Blender. Stanno in ginocchio, il busto si piega a ogni spinta e le braccia restano tese sulla pietra, che nel gioco segue le mani.
+- **Le bambine con la giara**: dalla portatrice, con proporzioni da bambina nelle animazioni (testa più grande, gambe e braccia più corte) e una piccola giara in mano.
+
+*Limite:* i bambini maschi restano figure semplici. I modelli adulti hanno barba e lineamenti scolpiti nella forma, e ridipingerli non basta: per loro servirebbe un modello nuovo (per esempio con Meshy).
+
+*Invenzioni del gioco:* l'aspetto di tutti questi personaggi, i colori, i gesti e gli oggetti in mano. La Bibbia non descrive Eliasìb mentre lavora: le vesti sacre servono a riconoscerlo, e il loro aspetto viene da Esodo 28, non da Neemia 3. Non descrive nemmeno l'aspetto di Esdra. La macina e le bambine sono dettagli della vita in città, non episodi di Neemia.
