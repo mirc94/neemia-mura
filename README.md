@@ -625,11 +625,12 @@ Lo scheletro ha gli stessi nomi delle ossa degli altri personaggi; attesa e camm
 
 Con questi non restano più figure semplici tra le persone del gioco. Script: `tools/personaggi/altri.py` (Blender), dai modelli già presenti.
 
-- **Neemia, due uomini e un solo animale** (Atto II, Ne 2:12): seguono il giocatore passo per passo e gli si mettono accanto quando si ferma, senza bloccare il cammino. Vicino alla Piscina del Re l'animale resta indietro (Ne 2:14), con «Osserva l'animale». Codice: `nightParty()`.
+- **Neemia in groppa all'unico animale, con due uomini** (Atto II, Ne 2:12): seguono il giocatore passo per passo e gli si mettono accanto quando si ferma, senza bloccare il cammino. Vicino alla Piscina del Re l'animale non passa più (Ne 2:14): Neemia smonta e prosegue a piedi, e compare «Osserva l'animale». Codice: `nightParty()`; posa in sella: `tools/personaggi/cavalca.py` e `cavalca_json.mjs` → `assets/characters/neemia_cavalca.json`. Nella qualità bassa Neemia resta a piedi accanto all'animale.
+- **L'asino**: modellato da zero in Blender (`tools/personaggi/asino.py`), con passo a quattro tempi, coperta e cavezza. Sostituisce tutti gli asini del gioco, che erano fatti di forme semplici.
 - **I due scribi seduti** della cancelleria di Susa (Atto I): posa seduta e movimento di scrittura costruiti in Blender.
 - **Il pastore** (dal modello di Hanàni) e **l'uomo che guida l'asino** (dall'uomo di Giuda), ricolorati.
 - **Un orefice e un profumiere** alle mura (Atto III, Ne 3:8), con grembiule di cuoio e un martelletto o un vasetto di alabastro.
 - **Il servitore di Sanballat** con la lettera non sigillata in mano (Atto IV, Ne 6:5), nello studio di Neemia.
 - **I sacerdoti con le trombe** all'inaugurazione delle mura (Ne 12:35, 41): due, dopo Esdra. Le trombe sono d'argento e diritte, come quelle di Numeri 10:2.
 
-*Invenzioni del gioco:* aspetto, vesti, gesti e oggetti in mano. Che gli uomini di Neemia siano due (la Bibbia dice «pochi»), che Neemia vada a piedi accanto all'animale invece di cavalcarlo, il punto del cantiere dove lavorano l'orefice e il profumiere, il materiale delle trombe in Neemia 12, e che il servitore aspetti nello studio.
+*Invenzioni del gioco:* aspetto, vesti, gesti e oggetti in mano. Che gli uomini di Neemia siano due (la Bibbia dice «pochi»), che l'animale sia un asino (la Bibbia dice solo «animale»), il gesto di smontare vicino alla Piscina del Re, il punto del cantiere dove lavorano l'orefice e il profumiere, il materiale delle trombe in Neemia 12, e che il servitore aspetti nello studio.

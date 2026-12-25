@@ -1086,6 +1086,7 @@ function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>animPrep(s
  const o=skClone(src);o.traverse(q=>{if(q.isMesh&&q.userData.cloth&&q.geometry.morphAttributes.position)clothPlay(q,JSON.parse(q.userData.cloth),Math.random()*5,1);});/* il velo della regina: movimento simulato in Blender */o.position.set(-f.cx,-f.y0,-f.cz);const m=new THREE.Group();m.add(o);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;let pace=varyChar(g,m,cm[0],o);if(anim==='walk')pace=1+(pace-1)*.5;g.userData.pace=pace;/* chi cammina più svelto fa anche il passo più svelto */
  const mx=new THREE.AnimationMixer(o);mx.timeScale=pace;const clip=n=>(src.userData.clips||[]).find(c=>c.name===n),act={};
  for(const n of ['idle','walk','work','idle_free','walk_free','work_free']){const c=clip(n);if(c){act[n]=mx.clipAction(c);act[n].play();act[n].setEffectiveWeight(0);}}
+ if(g.userData.rideClip){act.ride=mx.clipAction(g.userData.rideClip);act.ride.play();act.ride.setEffectiveWeight(0);}/* in groppa all'asino */
  /* oggetti tenuti in mano (staccati dal corpo in tools/vesti): si possono posare e riprendere con heldDrop / heldTake */
  const HD_={};o.traverse(q=>{if(q.userData.held)HD_[q.userData.held]={obj:q,bone:q.parent,p:q.position.clone(),q:q.quaternion.clone(),s:q.scale.clone(),down:false};});for(const n of g.userData.hideHeld||[])if(HD_[n]){HD_[n].obj.visible=false;delete HD_[n];}/* oggetti che questa comparsa non porta */g.userData.held=HD_;if(g.userData.onGlb)g.userData.onGlb(o);g.userData.free=false;g.userData.fw=0;
  const base=act[anim]?anim:'idle';const setW=(n,w)=>{const fr=act[n+'_free']?g.userData.fw:0;if(act[n])act[n].setEffectiveWeight(w*(1-fr));if(act[n+'_free'])act[n+'_free'].setEffectiveWeight(w*fr);};// fw: quanto le braccia sono libere (passaggio graduale: il braccio scende o solleva la cesta)
@@ -1098,7 +1099,7 @@ function attachAnimated(g,cm,anim){charModel(cm[0]+'_anim').then(src=>animPrep(s
  ACTORS.push((tt,dt)=>{dt=dt||.016;acc+=dt;
   if(anim==='walk'&&act.walk){const d=Math.hypot(g.position.x-lx,g.position.z-lz);lx=g.position.x;lz=g.position.z;mv+=((d>.001?1:0)-mv)*Math.min(1,dt*8);if(g.userData.stride){const r=d>.001?Math.max(.45,Math.min(1.7,d/dt/g.userData.stride)):1;wr+=(r-wr)*Math.min(1,dt*6);}}
   const u=g.userData,ft=(u.freeT!==undefined?u.freeT:u.free)?1:0;u.fw+=(ft-u.fw)*Math.min(1,dt*3.2);
-  if(act.idle_free||anim==='walk')weights(mv);
+  if(act.idle_free||anim==='walk')weights(mv);if(act.ride){const r=u.rideW||0;act.ride.setEffectiveWeight(r);for(const n in act)if(n!=='ride')act[n].setEffectiveWeight(act[n].getEffectiveWeight()*(1-r));if(r>.5&&mv<.3)wr+=(.12-wr)*Math.min(1,dt*6);}
   g.getWorldPosition(wp);const far=wp.distanceTo(cam.position)>30;if(far&&acc<.1)return;mx.update(acc*wr);gestTick(g,gb,gw,acc,tt,hs);heldTick(g,acc);acc=0;if(props.length)propTick();});}).catch(()=>attachModel(g,cm,anim,true));}
 function attachModel(g,cm,anim='idle',noAnim){if(!noAnim&&Q!=='bassa'&&ANIMGLB.has(cm[0]))return attachAnimated(g,cm,anim);Promise.any([charModel(cm[0]+'_lo'),charModel(cm[0])]).then(()=>Promise.allSettled([charModel(cm[0]+'_lo'),charModel(cm[0])])).then(rs=>{if(!g.parent)return;const lo=rs[0].status==='fulfilled'?rs[0].value:null,hi=rs[1].status==='fulfilled'?rs[1].value:null;const src=hi||lo;if(!src)return;
  const f=src.userData.fit,k=cm[1]/f.h;const m=new THREE.Group(),inner=new THREE.LOD();if(hi)inner.addLevel(fitClone(hi,true),0);if(lo)inner.addLevel(fitClone(lo,false),hi?14:0);m.add(inner);m.scale.setScalar(k);g.children.forEach(c=>c.visible=false);g.add(m);g.userData.glb=m;varyChar(g,m,cm[0],inner);inner.traverse(q=>{if(q.isMesh&&(g.userData.hideHeld||[]).some(n=>q.name==='Oggetto_'+n))q.visible=false;});if(g.userData.onGlb)g.userData.onGlb(inner);const ph=Math.random()*6;let lx=g.position.x,lz=g.position.z,mv=0;
@@ -1989,14 +1990,19 @@ function donkey(x,z,face,load=true){const g=new THREE.Group(),C=mStd('asino',{co
  const mane=new THREE.Mesh(GEO.dkmn||(GEO.dkmn=new THREE.BoxGeometry(.05,.42,.04)),D);mane.position.set(.4,1.08,0);mane.rotation.z=-.75;g.add(mane);
  const tail=new THREE.Group();tail.position.set(-.55,.85,0);const tm=new THREE.Mesh(GEO.dkt||(GEO.dkt=new THREE.CylinderGeometry(.015,.025,.45,6)),D);tm.position.y=-.22;tail.add(tm);g.add(tail);
  if(load){const S=mStd('sacco',{color:'#b8a07a',roughness:1,map:clothTex()});for(const sz of [-1,1]){const sk=new THREE.Mesh(GEO.dks||(GEO.dks=new THREE.CapsuleGeometry(.14,.22,4,8)),S);sk.position.set(0,.78,sz*.3);g.add(sk);}const bl=new THREE.Mesh(GEO.dkbl||(GEO.dkbl=new THREE.BoxGeometry(.6,.04,.5)),mStd('coperta',{color:'#7a3a2a',roughness:.9,map:clothTex()}));bl.position.y=.96;g.add(bl);}
- g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});g.userData={head,tail,legs,body};g.position.set(x,0,z);g.rotation.y=face;world.add(g);return g;}
+ g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});g.userData={head,tail,legs,body};g.position.set(x,0,z);g.rotation.y=face;world.add(g);
+ /* modello fatto in Blender (tools/personaggi/asino.py); se non si carica resta la figura semplice. Come le altre bestie, guarda verso +x */
+ const u=g.userData;charModel('asino_anim').then(src=>{if(!g.parent)return;const o=skClone(src),mx=new THREE.AnimationMixer(o),A={};for(const n of ['idle','walk']){const c=(src.userData.clips||[]).find(c=>c.name===n);A[n]=mx.clipAction(c);A[n].play();}
+  for(const c of g.children)if(!(load&&c.geometry===GEO.dks))c.visible=false;/* restano i sacchi del carico */o.rotation.y=Math.PI/2;g.add(o);let w=0,it=Math.random()*4;u.don={ph:0,amt:0,o};
+  ACTORS.push((tt,dt)=>{dt=Math.min(dt||.016,.1);w+=(u.don.amt-w)*Math.min(1,dt*7);u.don.amt=0;it+=dt;A.walk.setEffectiveWeight(w);A.idle.setEffectiveWeight(1-w);A.walk.time=(((u.don.ph/(Math.PI*2))%1)+1)%1*A.walk.getClip().duration;A.idle.time=it%A.idle.getClip().duration;mx.update(0);});}).catch(()=>{});
+ return g;}
 function sheep(x,z){const g=new THREE.Group(),W=mStd('lana',{color:'#ddd4c2',roughness:1,flatShading:true}),D=mStd('pecoraScura',{color:'#2c2622',roughness:.9});
  if(!GEO.shb){const gg=new THREE.IcosahedronGeometry(.32,3),p=gg.attributes.position,r=rng(77);for(let i=0;i<p.count;i++){const k=1+(r()-.5)*.16;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k);}gg.computeVertexNormals();GEO.shb=gg;}
  const b=new THREE.Mesh(GEO.shb,W);b.scale.set(1.35,.95,1);b.position.y=.55;g.add(b);
  const head=new THREE.Group();head.position.set(.42,.62,0);g.add(head);const h=new THREE.Mesh(GEO.shh||(GEO.shh=new THREE.CapsuleGeometry(.07,.14,4,8)),D);h.rotation.z=Math.PI/2-.6;h.position.set(.05,-.04,0);head.add(h);
  const legs=[];for(const [lx,lz] of [[.22,.12],[.22,-.12],[-.22,.12],[-.22,-.12]]){const l=new THREE.Group();l.position.set(lx,.36,lz);const m=new THREE.Mesh(GEO.shl||(GEO.shl=new THREE.CylinderGeometry(.03,.025,.36,6)),D);m.position.y=-.18;l.add(m);g.add(l);legs.push(l);}
  g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});g.userData={head,legs,body:b};g.position.set(x,0,z);g.rotation.y=Math.random()*6.28;world.add(g);return g;}
-function animalGait(g,ph,amt,t){const u=g.userData;if(!u.legs)return;u.legs.forEach((l,i)=>{l.rotation.z=Math.sin(ph+(i===0||i===3?0:Math.PI))*.42*amt;});if(u.body)u.body.position.y=(u.body.userData.y0??(u.body.userData.y0=u.body.position.y))+Math.abs(Math.sin(ph))*.02*amt;}
+function animalGait(g,ph,amt,t){const u=g.userData;if(u.don){u.don.ph=ph;u.don.amt=amt;return;}if(!u.legs)return;u.legs.forEach((l,i)=>{l.rotation.z=Math.sin(ph+(i===0||i===3?0:Math.PI))*.42*amt;});if(u.body)u.body.position.y=(u.body.userData.y0??(u.body.userData.y0=u.body.position.y))+Math.abs(Math.sin(ph))*.02*amt;}
 function lifeD(){const lo=Q==='bassa';
  // muratori dove si sentono i colpi del cantiere
  [[-24,-15.6,Math.PI],[-12,-15.6,Math.PI],[2,-16.4,Math.PI],[18,-15,Math.PI],[35,-15,Math.PI]].forEach(([x,z,f],i)=>{if(!lo)smoke(x,.35,z+.5,9,.16,'#cdb894');mason(x,z,f,['#7a6448','#5e5a48','#8a6a50','#6a5a6a','#7a5a40'][i]);});
@@ -2114,24 +2120,36 @@ function crowdE(lo){
  stall(-6.8,16.2,0,1);stall(28,10.4,Math.PI*1.05,2);}
 
 function worker(path,c,load=true,speed=1.1){const o={robe:c,sash:'#6a4a2a',hat:'cloth',hatC:'#d6c9a8',beard:'#2a1c12'};if(load)o.spearL=1;else o.sword=1;const g=person(o);if(load){const st=new THREE.Mesh(GEO.blk||(GEO.blk=uvBox(.78,.42,.46,1)),mPBR('ashlar','#fbf5ea'));st.scale.setScalar(.5);st.position.set(.12,1.9,0);st.rotation.z=-.06;g.add(st);const ra=g.userData.arms[1];ra.rotation.x=0;ra.rotation.z=3.0;}world.add(g);WALKERS.push({g,path,t:Math.random()*2.8,speed,len:Math.hypot(path[2]-path[0],path[3]-path[1]),free:load?[0]:[0,1]});attachModel(g,['costruttore',1.72],'walk');}/* operai con la pietra in mano e la spada al fianco (Ne 4:17-18): modello del costruttore */
-/* Atto II: Neemia, pochi uomini e l'unico animale (Ne 2:12) seguono il giocatore passo per passo; quando si ferma gli si mettono accanto.
-   Vicino alla Piscina del Re l'animale non passa più e resta indietro (Ne 2:14). Nessuno blocca il cammino. */
-function nightParty(){const T=[],M=[];let len=0,lx=P.x,lz=P.z,still=0,dk=null;
- const reset=()=>{T.length=0;const bx=Math.sin(P.yaw),bz=Math.cos(P.yaw);let n=0;while(n<7&&!hit(P.x+bx*(n+1)*.6,P.z+bz*(n+1)*.6))n++;for(let i=n;i>=0;i--)T.push([P.x+bx*i*.6,P.z+bz*i*.6,(n-i)*.6]);len=n*.6;for(const m of M)if(!m.stop)m.s=Math.max(0,len-m.d);lx=P.x;lz=P.z;};
+/* Neemia in groppa: rotazioni delle ossa preparate in Blender (tools/personaggi/cavalca.py), da mescolare alle sue clip */
+let RIDEC=null;const rideClip=()=>RIDEC||(RIDEC=fetch('assets/characters/neemia_cavalca.json').then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{const t=Float32Array.from({length:j.n},(_,i)=>i/j.fps);
+ return new THREE.AnimationClip('ride',-1,Object.entries(j.tracks).map(([n,v])=>new (/quaternion$/.test(n)?THREE.QuaternionKeyframeTrack:THREE.VectorKeyframeTrack)(n,t,v)));}));
+/* Atto II: Neemia sull'unico animale e pochi uomini (Ne 2:12) seguono il giocatore passo per passo; quando si ferma gli si mettono accanto.
+   Vicino alla Piscina del Re l'animale non passa più (Ne 2:14): Neemia smonta e prosegue a piedi. Nessuno blocca il cammino. */
+function nightParty(){const T=[],M=[];let len=0,lx=P.x,lz=P.z,still=0;
+ const reset=()=>{T.length=0;const bx=Math.sin(P.yaw),bz=Math.cos(P.yaw);let n=0;while(n<8&&!hit(P.x+bx*(n+1)*.6,P.z+bz*(n+1)*.6))n++;for(let i=n;i>=0;i--)T.push([P.x+bx*i*.6,P.z+bz*i*.6,(n-i)*.6]);len=n*.6;for(const m of M)if(!m.stop)m.s=Math.max(0,len-m.d);lx=P.x;lz=P.z;};
  const at=s=>{s=Math.max(0,Math.min(len,s));let i=T.length-1;while(i>0&&T[i-1][2]>=s)i--;const b=T[i],a=T[Math.max(0,i-1)],k=b[2]>a[2]?(s-a[2])/(b[2]-a[2]):0;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];};
- const add=(cm,d,side,o)=>{const g=person(Object.assign({sash:'#5a4030',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12'},o));g.userData.vary=cm[0]==='neemia_governatore'?0:1;g.userData.stride=1.25;world.add(g);attachModel(g,cm,'walk');M.push({g,d,side,s:0});};
- add(['neemia_governatore',1.77],1.9,1,{robe:'#2f5d9e'});add(['uomo_di_giuda_2',1.7],2.9,-1,{robe:'#5a4a38'});add(['messaggero',1.7],3.7,1,{robe:'#4a4436'});
- dk=donkey(P.x,P.z,0,false);M.push({g:dk,d:5,side:0,s:0,animal:true,ph:0});reset();for(const m of M){const [x,z]=at(m.s);m.g.position.set(x,GY(x,z),z);}
+ const add=(cm,d,side,w,o)=>{const g=person(Object.assign({sash:'#5a4030',hat:'cloth',hatC:'#cfc2a4',beard:'#2a1c12'},o));g.userData.vary=cm[0]==='neemia_governatore'?0:1;g.userData.stride=1.25;world.add(g);const m={g,d,side,w,s:0};M.push(m);return m;};
+ const dk={g:donkey(P.x,P.z,0,false),d:2.3,side:1,w:1.9,s:0,animal:true,ph:0};M.push(dk);
+ const ne=add(['neemia_governatore'],2,1,1.6,{robe:'#2f5d9e'}),NC=['neemia_governatore',1.77],ug=ne.g.userData;
+ if(Q!=='bassa'&&!S.f.e6){ne.ride=1;ug.rideW=1;ug.stride=.95;ne.g.visible=false;ug.onGlb=()=>{ne.g.visible=true;};rideClip().then(c=>{ug.rideClip=c;}).catch(()=>{ne.ride=0;ug.rideW=0;ug.stride=1.25;ne.g.visible=true;}).then(()=>attachModel(ne.g,NC,'walk'));}
+ else attachModel(ne.g,NC,'walk');// qualità bassa: modelli senza scheletro, Neemia resta a piedi accanto all'animale
+ attachModel(add(['uomo_di_giuda_2'],3.6,-1,1.6,{robe:'#5a4a38'}).g,['uomo_di_giuda_2',1.7],'walk');attachModel(add(['messaggero'],4.5,-1,2.2,{robe:'#4a4436'}).g,['messaggero',1.7],'walk');
+ const rein=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,1,5).translate(0,.5,0),mStd('corda',{color:'#8a7450',roughness:1}));rein.visible=false;world.add(rein);const ra=new THREE.Vector3(),rb=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);let rh=null,rm2=null;
+ reset();for(const m of M){const [x,z]=at(m.s);m.g.position.set(x,GY(x,z),z);}
  ACTORS.push((tt,dt)=>{dt=Math.min(dt||.016,.1);const mv=Math.hypot(P.x-lx,P.z-lz);if(mv>3)reset();else if(mv>.12){len+=mv;T.push([P.x,P.z,len]);lx=P.x;lz=P.z;still=0;}else still+=dt;
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
   for(const m of M){const q=m.g.position;let x=q.x,z=q.z;
-   if(m.animal&&!m.stop&&(q.x>26||S.f.e6)){m.stop=true;act(q.x,q.z,'Osserva l\'animale',()=>say([N('Vicino alla Piscina del Re non c\'è abbastanza spazio perché passi l\'animale che Neemia cavalca.','Ne 2:14')]));}
+   if(m===dk&&!m.stop&&(q.x>26||S.f.e6)){m.stop=true;if(ne.ride){ne.ride=0;ne.off=1;ne.s=m.s;ug.stride=1.25;const h=m.g.rotation.y+Math.PI/2,c=Math.cos(h),n=-Math.sin(h),k=hit(q.x+c*.95,q.z+n*.95)?-1:1;ne.p0=[q.x,q.z];ne.p1=[q.x+c*.95*k,q.z+n*.95*k];}
+    act(q.x,q.z,'Osserva l\'animale',()=>say([N('Vicino alla Piscina del Re non c\'è abbastanza spazio perché passi l\'animale che Neemia cavalca.','Ne 2:14')]));}
+   if(m===ne&&m.ride){q.copy(dk.g.position);m.g.rotation.y=dk.g.rotation.y+Math.PI/2;continue;}/* in groppa */
+   if(m===ne&&m.off){m.off=Math.max(0,m.off-dt/1.3);const k=m.off,e=k*k*(3-2*k);ug.rideW=e;q.x=m.p1[0]+(m.p0[0]-m.p1[0])*e;q.z=m.p1[1]+(m.p0[1]-m.p1[1])*e;q.y=GY(q.x,q.z)+.16*Math.sin(Math.PI*k);continue;}/* smonta di lato */
    if(!m.stop){const goal=len-m.d;m.s+=Math.max(0,Math.min(goal-m.s,dt*(goal-m.s>3?6:3.4)));[x,z]=at(m.s);
-    if(m.side){const w=1.6,a=still>1.2?1:0,k0=a?[P.x+fz*-m.side*w*(1+.35*(m.d>3?1:0))+fx*(2.5-m.d*.35),P.z+fx*m.side*w*(1+.35*(m.d>3?1:0))+fz*(2.5-m.d*.35)]:null;
-     if(a&&m.alo===undefined)m.alo=!hit(k0[0],k0[1])&&!hit((k0[0]+P.x)/2,(k0[1]+P.z)/2)?k0:null;if(!a)m.alo=undefined;if(m.alo){x=m.alo[0];z=m.alo[1];}}}
+    const fw=m.animal?3.3:2.6-m.d*.32,a=still>1.2;if(a&&m.alo===undefined){const k0=[P.x-fz*m.side*m.w+fx*fw,P.z+fx*m.side*m.w+fz*fw];m.alo=!hit(k0[0],k0[1])&&!hit((k0[0]+P.x)/2,(k0[1]+P.z)/2)?k0:null;}if(!a)m.alo=undefined;if(m.alo){x=m.alo[0];z=m.alo[1];}}
    const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz),st=Math.min(d,dt*(d>4?7:m.alo?1.5:3.6));if(d>.02){q.x+=dx/d*st;q.z+=dz/d*st;}q.y=GY(q.x,q.z);
-   const go=st>dt*.25,r=go?Math.atan2(dx,dz):m.stop?m.g.rotation.y:Math.atan2(P.x+fx*3-q.x,P.z+fz*3-q.z);let e=r-m.g.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));m.g.rotation.y+=e*Math.min(1,dt*6);
-   if(m.animal){m.ph+=st/.62*Math.PI*1.3;animalGait(m.g,m.ph,go?1:0,tt);}}});}
+   const go=st>dt*.25,off=m.animal?Math.PI/2:0,r=go?Math.atan2(dx,dz)-off:m.stop?m.g.rotation.y:(m.animal?P.yaw+Math.PI:Math.atan2(P.x+fx*3-q.x,P.z+fz*3-q.z))-off;let e=r-m.g.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));m.g.rotation.y+=e*Math.min(1,dt*(m.animal?3:6));
+   if(m.animal){m.ph+=st/.62*Math.PI*1.3;animalGait(m.g,m.ph,go?1:0,tt);}}
+  /* la corda, dalla cavezza alla mano */
+  const dn=dk.g.userData.don;if(ne.ride&&dn&&ug.glb&&ne.g.visible){rh=rh||ug.glb.getObjectByName('LeftHand');rm2=rm2||dn.o.getObjectByName('Testa');if(rh&&rm2){rm2.updateWorldMatrix(true,false);rh.updateWorldMatrix(true,false);ra.set(.07,.2,0).applyMatrix4(rm2.matrixWorld);rh.getWorldPosition(rb);rein.position.copy(ra);rb.sub(ra);rein.scale.set(1,rb.length(),1);rein.quaternion.setFromUnitVectors(UP,rb.normalize());rein.visible=true;}}else rein.visible=false;});}
 function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKERS){w.t+=dt*w.speed*(w.g.userData.pace||1)/w.len*.5;const c=w.t%2.8;let f,dir,moving=true;if(c<1){f=c;dir=1;}else if(c<1.4){f=1;dir=1;moving=false;}else if(c<2.4){f=1-(c-1.4);dir=-1;}else{f=0;dir=-1;moving=false;}
  const sm=f*f*(3-2*f),x=w.path[0]+(w.path[2]-w.path[0])*sm,z=w.path[1]+(w.path[3]-w.path[1])*sm,gy=GY(x,z);
  const hc=w.g.userData.held&&w.g.userData.held.cesta;if(hc){const u=w.g.userData,stop=c>=1&&c<1.4,s=(c-1)/.4;// presso le mura si china, posa la cesta perché i costruttori prendano le pietre (Ne 4:10), poi la solleva di nuovo sulla spalla
@@ -2139,12 +2157,12 @@ function animWalkers(dt,tt){for(const a of ACTORS)a(tt,dt);for(const w of WALKER
   if(stop&&s>.3&&s<.56&&!hc.down&&u.fw>.85)heldDrop(w.g,'cesta');else if(hc.down&&(!stop||s>=.68))heldTake(w.g,'cesta');}const step=Math.hypot(x-(w.px??x),z-(w.pz??z));w.px=x;w.pz=z;
  w.ph=(w.ph||0)+step/.62*Math.PI*(w.animal?1.3:1);const amt=Math.min(1,step/(dt*.35+1e-4));w.amt=(w.amt||0)+(amt-(w.amt||0))*.15;
  const bob=Math.abs(Math.sin(w.ph))*.035*w.amt;w.g.position.set(x,gy+(w.y0||0)+bob,z);
- if(moving)w.g.rotation.y=Math.atan2((w.path[2]-w.path[0])*dir,(w.path[3]-w.path[1])*dir);
+ if(moving)w.g.rotation.y=Math.atan2((w.path[2]-w.path[0])*dir,(w.path[3]-w.path[1])*dir)-(w.animal?Math.PI/2:0);/* le bestie guardano verso +x */
  if(w.animal)animalGait(w.g,w.ph,w.amt,tt);else{gait(w.g,w.ph,w.amt,w.free||[0,1]);const u=w.g.userData;if(u.body)u.body.rotation.x=moving?0:Math.min(.22,(u.body.rotation.x||0)+dt*.4);if(moving&&u.body)u.body.rotation.x*=.9;}}
  for(const m of MASONS){const k=(tt*m.sp+m.ph)%1,hit=k<.18?k/.18:1-(k-.18)/.82,a=m.g.userData.arms[1];a.rotation.x=-1.9+Math.pow(hit,2)*1.2;m.g.userData.body.rotation.x=.12+hit*.05;}
  for(const a of ANIMALS){const u=a.g.userData;if(u.head)u.head.rotation.x=a.graze?(.55+Math.sin(tt*.7+a.ph)*.35):Math.sin(tt*.6+a.ph)*.08;if(u.tail)u.tail.rotation.z=Math.sin(tt*2.3+a.ph)*.35;
   if(a.wander){a.t-=1/60;if(a.t<0){a.t=4+Math.random()*7;a.tx=a.cx+(Math.random()-.5)*a.r*2;a.tz=a.cz+(Math.random()-.5)*a.r;a.graze=Math.random()<.6;}
-   const dx=a.tx-a.g.position.x,dz=a.tz-a.g.position.z,d=Math.hypot(dx,dz);if(d>.3&&!a.graze){const v=Math.min(d,.012);a.g.position.x+=dx/d*v;a.g.position.z+=dz/d*v;a.g.position.y=GY(a.g.position.x,a.g.position.z);a.g.rotation.y=Math.atan2(dx,dz);a.ph2=(a.ph2||0)+.09;animalGait(a.g,a.ph2,1,tt);}else animalGait(a.g,a.ph2||0,0,tt);}}}
+   const dx=a.tx-a.g.position.x,dz=a.tz-a.g.position.z,d=Math.hypot(dx,dz);if(d>.3&&!a.graze){const v=Math.min(d,.012);a.g.position.x+=dx/d*v;a.g.position.z+=dz/d*v;a.g.position.y=GY(a.g.position.x,a.g.position.z);a.g.rotation.y=Math.atan2(dx,dz)-Math.PI/2;a.ph2=(a.ph2||0)+.09;animalGait(a.g,a.ph2,1,tt);}else animalGait(a.g,a.ph2||0,0,tt);}}}
 /* ===== Arredo delle zone esterne ===== */
 function dressC(){const core=[-46,49,-12,33];
  terrain(2,0,'#b9ad98',heightCF,
