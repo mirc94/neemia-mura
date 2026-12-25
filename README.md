@@ -605,8 +605,18 @@ Script in `tools/personaggi/` (Blender come modulo Python; funzioni comuni in `c
 - **Esdra, il copista** (Ne 12:36): dallo scriba, con capelli e barba grigi e il mantello blu scuro. Cammina davanti al primo coro sulle mura nella scena dell'inaugurazione e sta davanti ai leviti nel finale.
 - **I nobili**: dal corpo di un uomo ricco, con il mantello tinto di verde scuro e ogni nobile ricolorato in modo diverso. Tre stanno davanti ai Giudei poveri nell'Atto IV (Ne 5:7). Due nobili di Tecoa stanno in disparte, voltati, vicino alla Porta dei Pesci nell'Atto III (Ne 3:5), con «Osserva i nobili di Tecoa».
 - **Le donne alla macina**: dalla portatrice, senza cesta, con una clip nuova costruita in Blender. Stanno in ginocchio, il busto si piega a ogni spinta e le braccia restano tese sulla pietra, che nel gioco segue le mani.
-- **Le bambine con la giara**: dalla portatrice, con proporzioni da bambina nelle animazioni (testa più grande, gambe e braccia più corte) e una piccola giara in mano.
+- **I bambini del cantiere** (Atto IV): vedi la sezione seguente.
 
-*Limite:* i bambini maschi restano figure semplici. I modelli adulti hanno barba e lineamenti scolpiti nella forma, e ridipingerli non basta: per loro servirebbe un modello nuovo (per esempio con Meshy).
+*Invenzioni del gioco:* l'aspetto di tutti questi personaggi, i colori, i gesti e gli oggetti in mano. La Bibbia non descrive Eliasìb mentre lavora: le vesti sacre servono a riconoscerlo, e il loro aspetto viene da Esodo 28, non da Neemia 3. Non descrive nemmeno l'aspetto di Esdra. La macina e i bambini sono dettagli della vita in città, non episodi di Neemia.
 
-*Invenzioni del gioco:* l'aspetto di tutti questi personaggi, i colori, i gesti e gli oggetti in mano. La Bibbia non descrive Eliasìb mentre lavora: le vesti sacre servono a riconoscerlo, e il loro aspetto viene da Esodo 28, non da Neemia 3. Non descrive nemmeno l'aspetto di Esdra. La macina e le bambine sono dettagli della vita in città, non episodi di Neemia.
+## I bambini del cantiere (Atto IV)
+
+Tre modelli 3D caricati dall'autore del gioco, alleggeriti da circa 2 milioni a circa 43.000 triangoli e animati in Blender con `tools/personaggi/bimbi.py`:
+
+- **il bambino delle pietre**: il modello era senza tunica, quindi la sua testa è stata messa sul corpo vestito dell'altro bambino, con la tunica ritinta in lana beige; porta una pietra con le due mani;
+- **il bambino con il copricapo**: porta una giara d'acqua con le due mani;
+- **la bambina con le trecce**: tiene una giara per il manico.
+
+Lo scheletro ha gli stessi nomi delle ossa degli altri personaggi; attesa e camminata si ricavano dalle clip degli adulti. Pietra e giare sono rigide, legate a un solo osso: non si deformano, e sono le mani a seguirle. La velocità della camminata si adatta a quella vera, così i piedi non scivolano.
+
+*Invenzione del gioco:* Neemia 3 parla di famiglie al lavoro (Ne 3:12) ma non descrive bambini che portano pietre o acqua.
