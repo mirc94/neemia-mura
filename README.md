@@ -620,3 +620,16 @@ Tre modelli 3D caricati dall'autore del gioco, alleggeriti da circa 2 milioni a 
 Lo scheletro ha gli stessi nomi delle ossa degli altri personaggi; attesa e camminata si ricavano dalle clip degli adulti. Pietra e giare sono rigide, legate a un solo osso: non si deformano, e sono le mani a seguirle. La velocità della camminata si adatta a quella vera, così i piedi non scivolano.
 
 *Invenzione del gioco:* Neemia 3 parla di famiglie al lavoro (Ne 3:12) ma non descrive bambini che portano pietre o acqua.
+
+## Gli ultimi personaggi
+
+Con questi non restano più figure semplici tra le persone del gioco. Script: `tools/personaggi/altri.py` (Blender), dai modelli già presenti.
+
+- **Neemia, due uomini e un solo animale** (Atto II, Ne 2:12): seguono il giocatore passo per passo e gli si mettono accanto quando si ferma, senza bloccare il cammino. Vicino alla Piscina del Re l'animale resta indietro (Ne 2:14), con «Osserva l'animale». Codice: `nightParty()`.
+- **I due scribi seduti** della cancelleria di Susa (Atto I): posa seduta e movimento di scrittura costruiti in Blender.
+- **Il pastore** (dal modello di Hanàni) e **l'uomo che guida l'asino** (dall'uomo di Giuda), ricolorati.
+- **Un orefice e un profumiere** alle mura (Atto III, Ne 3:8), con grembiule di cuoio e un martelletto o un vasetto di alabastro.
+- **Il servitore di Sanballat** con la lettera non sigillata in mano (Atto IV, Ne 6:5), nello studio di Neemia.
+- **I sacerdoti con le trombe** all'inaugurazione delle mura (Ne 12:35, 41): due, dopo Esdra. Le trombe sono d'argento e diritte, come quelle di Numeri 10:2.
+
+*Invenzioni del gioco:* aspetto, vesti, gesti e oggetti in mano. Che gli uomini di Neemia siano due (la Bibbia dice «pochi»), che Neemia vada a piedi accanto all'animale invece di cavalcarlo, il punto del cantiere dove lavorano l'orefice e il profumiere, il materiale delle trombe in Neemia 12, e che il servitore aspetti nello studio.
