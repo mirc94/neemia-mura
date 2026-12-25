@@ -585,3 +585,14 @@ Le figlie di Sallùm che lavorano alle mura con il padre (Ne 3:12) erano figure 
 File: `assets/characters_hd/portatrice_anim.glb` (PC), `assets/characters/portatrice_anim.glb` (telefono), `portatrice.glb` e `portatrice_lo.glb` (qualità bassa, senza animazione).
 
 Invenzione di gioco: l'aspetto della veste e del velo. La Bibbia dice solo che le figlie lavoravano con il padre.
+
+## Comparse con i modelli 3D (riuso dei personaggi esistenti)
+
+Le figure semplici che restavano sono state sostituite con i modelli animati già presenti, ricolorati dalla «folla senza cloni» così che nessuno sia identico all'altro:
+
+- **Guardie del palazzo di Susa** → modello della *scorta* (soldato persiano con lancia).
+- **Operai sulle mura** (Atto IV) → modello del *costruttore* che cammina con la pietra in mano e la spada al fianco, come in Neemia 4:17, 18.
+- **Donne che impastano la malta** → modello della *portatrice* senza cesta, con un bastone nella mano destra che gira nell'impasto.
+- **Bancarelle**: il venditore è ora in piedi dietro il banco (modello del *messaggero*); chi compra è una donna (modello della *portatrice*) o un operaio (*costruttore*).
+
+*Invenzione del gioco:* l'aspetto delle comparse, i loro gesti e la presenza di un mercato nel cantiere sono ricostruzioni d'ambiente, non descrizioni bibliche.
