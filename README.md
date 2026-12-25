@@ -555,3 +555,20 @@ In Blender (`tools/plastico/plastico.py`) c'è un plastico della città ai giorn
 - Versione PC: `assets/plastico/plastico_hd.glb` (terreno più fitto); versione telefono: `assets/plastico/plastico.glb`; `plastico.json` contiene porte, luoghi, tratti delle zone e riprese.
 - Rifarlo: `python3 tools/plastico/plastico.py <cartella> 220` (PC) e `... 130` (telefono), poi `gltf-transform optimize` con meshopt.
 - Invenzione di gioco: la posizione esatta di porte e torri lungo le mura (l'ordine è quello di Neemia 3), la forma del terreno, le case e le rovine. Che la collina occidentale restasse fuori dalle mura di Neemia è l'ipotesi più seguita, non un dato biblico.
+
+## Prove complete dei 12 enigmi
+
+In `tools/prove` c'è una prova che gioca tutta la storia come un giocatore, un atto alla volta, sulla versione PC e su quella per telefono.
+- Per ogni interazione porta il giocatore vicino al punto e preme «usa», così controlla anche che il punto si possa raggiungere. Poi risponde nei pannelli e manda avanti i dialoghi.
+- Per ogni enigma prova prima almeno una risposta sbagliata: deve comparire l'avviso giusto e il gioco non deve andare avanti. Poi dà la risposta giusta e controlla che cosa cambia: porte che si aprono, fuochi accesi, muro che cresce, simulazioni di crolli e macerie, passaggio all'atto seguente, schermata finale.
+- La soluzione dell'enigma delle macerie (Porta della Fonte) non è scritta nella prova: la prova la cerca da sola sulla stessa griglia del gioco, poi la gioca con i pulsanti.
+- Durante la prova la scena non si disegna (`window.__norender`), così un atto dura pochi secondi.
+
+Come si usa:
+1. `python3 tools/prove/prepara.py` (crea una copia in `/tmp/neemia-prova` con l'accesso alle funzioni del gioco);
+2. `python3 -m http.server 8790 -d /tmp/neemia-prova`;
+3. `python3 tools/prove/prova.py pc` e `python3 tools/prove/prova.py telefono` (oppure solo alcuni atti: `A C D E F`).
+
+Serve Playwright (`pip install playwright`, poi `playwright install chromium`); con `CHROME=<percorso>` si usa un altro browser, con `PORTA=<numero>` un'altra porta.
+
+Ultimo risultato: 88 controlli per versione, nessun errore su PC e su telefono.

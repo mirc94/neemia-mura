@@ -1609,7 +1609,7 @@ const STF={};
 function stoffa(id){return STF[id]||(STF[id]=new Promise((res,rej)=>CHL.load('assets/stoffe/'+id+'.glb',g=>{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});
  const c=me.userData.cloth?JSON.parse(me.userData.cloth):null;g.scene.updateMatrixWorld(true);res({me,M:me.matrixWorld.clone(),c});},undefined,rej)));}/* la geometria è compressa (quantizzata): si tiene la trasformazione del nodo */
 function clothPlay(m,c,ph,amp=1){if(!c)return;m.morphTargetInfluences=new Array(c.k).fill(0);const F=c.w.length;
- ACTORS.push((tt)=>{const g=WIND&&WIND.g?WIND.g.value:.5,a=amp*(.75+g*.5),f=((tt+ph)*c.fps)%F,i=Math.floor(f),u=f-i,A=c.w[i],B=c.w[(i+1)%F];
+ ACTORS.push((tt)=>{const g=WIND&&WIND.g?WIND.g.value:.5,a=amp*(.75+g*.5),f0=(tt+ph)*c.fps;if(!isFinite(f0))return;const f=((f0%F)+F)%F,i=Math.floor(f)%F,u=f-Math.floor(f),A=c.w[i],B=c.w[(i+1)%F];if(!A||!B)return;/* tempo negativo o non valido: nessun fotogramma */
   for(let k=0;k<c.k;k++)m.morphTargetInfluences[k]=(A[k]+(B[k]-A[k])*u)*a;});}
 function clothMesh(id,mat,place,ph,amp){stoffa(id).then(S2=>{if(!place.parent&&place!==world)return;const m=new THREE.Mesh(S2.me.geometry,mat);S2.M.decompose(m.position,m.quaternion,m.scale);m.castShadow=true;m.receiveShadow=true;place.add(m);clothPlay(m,S2.c,ph,amp);}).catch(()=>{});}
 /* drappo dello stendardo: porpora con bordo d'oro e una fila di rosette (motivo dei palazzi persiani) */
